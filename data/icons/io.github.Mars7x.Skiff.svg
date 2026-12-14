@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Skiff</title>
+  <!-- A whale tossing up a star, a D-pad and a button with its spout. Each part
+       has a darker copy of its own colour just below it, as Aera's icon does,
+       for a little depth. The mouth is where the jaw meets the back. -->
+  <defs>
+    <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="100"><stop offset="0" stop-color="#46d0c1"/><stop offset="1" stop-color="#27a9a4"/></linearGradient>
+    <linearGradient id="belly" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="130"><stop offset="0" stop-color="#f4fcfa"/><stop offset="1" stop-color="#d9f0ec"/></linearGradient>
+    <clipPath id="whale"><path d="M6 75C6 50 27 39 50 39C78 39 85 66 99 66C104.5 66 107 62.5 107 59Q107 55.200 103 54C95.5 51.5 90.3 45 90 36.5Q89.800 32.5 94 32.600C102 33 108 36.5 111.5 42.5C114 35.5 119 31 126 29.800Q130 29.3 130 33.5C130 43 126.5 50.5 121 53.800Q118 55.600 118.3 59.5C120.5 90 95 114 54 114C23 114 6 98 6 75Z"/></clipPath>
+  </defs>
+  <g transform="translate(2.7 15.4) scale(.902)">
+    <g fill="none" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M47 46V36C46 27.5 40 23.5 35 27.5M47 36C48 27.5 54 23.5 59 27.5" stroke="#4fb4cb" transform="translate(0 4)"/>
+      <path d="M47 46V36C46 27.5 40 23.5 35 27.5M47 36C48 27.5 54 23.5 59 27.5" stroke="#8fe3f1"/>
+    </g>
+    <g clip-path="url(#whale)" transform="translate(0 4)">
+      <path d="M6 75C6 50 27 39 50 39C78 39 85 66 99 66C104.5 66 107 62.5 107 59Q107 55.200 103 54C95.5 51.5 90.3 45 90 36.5Q89.800 32.5 94 32.600C102 33 108 36.5 111.5 42.5C114 35.5 119 31 126 29.800Q130 29.3 130 33.5C130 43 126.5 50.5 121 53.800Q118 55.600 118.3 59.5C120.5 90 95 114 54 114C23 114 6 98 6 75Z" fill="#14747c"/>
+      <path d="M-3 76C8 88.5 22 92 33 84C35.5 93.5 46 99.5 60 98.5C87 96.5 106 84 124 60V130H-3Z" fill="#9fccc9" transform="translate(0 -4)"/>
+    </g>
+    <path d="M6 75C6 50 27 39 50 39C78 39 85 66 99 66C104.5 66 107 62.5 107 59Q107 55.200 103 54C95.5 51.5 90.3 45 90 36.5Q89.800 32.5 94 32.600C102 33 108 36.5 111.5 42.5C114 35.5 119 31 126 29.800Q130 29.3 130 33.5C130 43 126.5 50.5 121 53.800Q118 55.600 118.3 59.5C120.5 90 95 114 54 114C23 114 6 98 6 75Z" fill="url(#back)"/>
+    <g clip-path="url(#whale)">
+      <path d="M-3 76C8 88.5 22 92 33 84C35.5 93.5 46 99.5 60 98.5C87 96.5 106 84 124 60V130H-3Z" fill="url(#belly)"/>
+      <path d="M-3 76C8 88.5 22 92 33 84" fill="none" stroke="#0b4a54" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+    <path d="M57 86.5C57 84 59 83 61.5 83.200C73 84.5 81 92 82.5 102C82.900 105 81.5 106.5 79 106.700C67 107.5 57.5 99 57 86.5Z" fill="#0f626c" transform="translate(0 4)"/>
+    <path d="M57 86.5C57 84 59 83 61.5 83.200C73 84.5 81 92 82.5 102C82.900 105 81.5 106.5 79 106.700C67 107.5 57.5 99 57 86.5Z" fill="#1c969a"/>
+    <circle cx="29.5" cy="69" r="5.6" fill="#073640"/>
+    <circle cx="31.5" cy="66.9" r="2" fill="#fff"/>
+    <g stroke-width="1.7" stroke-linejoin="round">
+      <path d="M22.0 7.7L24.3 12.3L29.4 13.1L25.7 16.7L26.6 21.8L22.0 19.4L17.4 21.8L18.3 16.7L14.6 13.1L19.7 12.3Z" fill="#5f4bc9" stroke="#5f4bc9" transform="translate(0 3)"/>
+      <path d="M22.0 7.7L24.3 12.3L29.4 13.1L25.7 16.7L26.6 21.8L22.0 19.4L17.4 21.8L18.3 16.7L14.6 13.1L19.7 12.3Z" fill="#9483f8" stroke="#9483f8"/>
+    </g>
+    <path d="M46.2 -6.8h1.6a2.2 2.2 0 0 1 2.2 2.2V-1h3.6a2.2 2.2 0 0 1 2.2 2.2v1.6a2.2 2.2 0 0 1-2.2 2.2H50v3.6a2.2 2.2 0 0 1-2.2 2.2h-1.6a2.2 2.2 0 0 1-2.2-2.2V5h-3.6a2.2 2.2 0 0 1-2.2-2.2V1.2a2.2 2.2 0 0 1 2.2-2.2H44v-3.6a2.2 2.2 0 0 1 2.2-2.2Z" fill="#cb473c" transform="translate(0 3)"/>
+    <path d="M46.2 -6.8h1.6a2.2 2.2 0 0 1 2.2 2.2V-1h3.6a2.2 2.2 0 0 1 2.2 2.2v1.6a2.2 2.2 0 0 1-2.2 2.2H50v3.6a2.2 2.2 0 0 1-2.2 2.2h-1.6a2.2 2.2 0 0 1-2.2-2.2V5h-3.6a2.2 2.2 0 0 1-2.2-2.2V1.2a2.2 2.2 0 0 1 2.2-2.2H44v-3.6a2.2 2.2 0 0 1 2.2-2.2Z" fill="#ff8170"/>
+    <circle cx="72" cy="18.5" r="7" fill="#d4961f"/>
+    <circle cx="72" cy="15.5" r="7" fill="#ffce4d"/>
+  </g>
+</svg>

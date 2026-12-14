@@ -1,0 +1,66 @@
+# Builds Skiff's Flatpak for x86_64 with Flathub's builder, as
+# scripts/install-flatpak.sh does, and keeps the bundle as an artifact. A
+# pushed tag (v0.1.0) also publishes it as that tag's GitHub release.
+#
+# Workaround: on the runner itself, not in flathub-infra's container, whose
+# preinstalled SDK can't be updated on GitHub's Docker ("Invalid cross-device
+# link"). Back to flatpak/flatpak-github-actions once that's fixed.
+name: Flatpak
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      # Skaera, the UI toolkit, is a path dependency beside the repository.
+      - run: git clone --depth 1 https://github.com/Mars7x/skaera ../skaera
+      # The runner's preinstalled SDKs make room for Flatpak's.
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      - name: Install Flatpak and Flathub's builder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak dbus
+          # Ubuntu's AppArmor stops bubblewrap's user namespaces otherwise.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.flatpak.Builder
+      - uses: actions/cache@v4
+        with:
+          path: .flatpak-builder/downloads
+          key: flatpak-downloads-${{ hashFiles('packaging/flatpak/io.github.Mars7x.Skiff.yml') }}
+      - name: Build
+        run: |
+          # The builder installs the SDK through flatpak, which needs a
+          # session bus; the runner has none.
+          dbus-run-session -- flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse \
+            --install-deps-from=flathub --repo=repo \
+            --state-dir=.flatpak-builder \
+            build packaging/flatpak/io.github.Mars7x.Skiff.yml
+          flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
+            repo skiff-x86_64.flatpak io.github.Mars7x.Skiff master
+      - uses: actions/upload-artifact@v4
+        with:
+          name: skiff-x86_64
+          path: skiff-x86_64.flatpak
+      - uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: Skiff ${{ github.ref_name }}
+          files: skiff-x86_64.flatpak
+          body: |
+            Skiff as a Flatpak for x86_64. Download `skiff-x86_64.flatpak` and open it, or:
+
+            ```sh
+            flatpak install --user skiff-x86_64.flatpak
+            ```
+
+            Its runtime comes from Flathub, which is added if it isn't there. What's new is in [CHANGELOG.md](https://github.com/Mars7x/Skiff/blob/main/CHANGELOG.md).
