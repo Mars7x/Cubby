@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Mars7x.Skiff</id>
+  <name>Skiff</name>
+  <summary>Install and play your Epic and Steam games</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT OR Apache-2.0</project_license>
+  <developer id="io.github.mars7x">
+    <name>Mars7x</name>
+  </developer>
+  <description>
+    <p>
+      Skiff keeps your Epic Games Store and Steam games, and games you add
+      yourself, in one library. It installs and updates them, runs Windows
+      games with Proton, and keeps their cloud saves in step.
+    </p>
+    <ul>
+      <li>Downloads keep going after the window closes</li>
+      <li>Achievements, friends and each game's news and Workshop</li>
+      <li>The stores' own sites, signed in, inside the app</li>
+    </ul>
+  </description>
+  <launchable type="desktop-id">io.github.Mars7x.Skiff.desktop</launchable>
+  <url type="homepage">https://github.com/Mars7x/Skiff</url>
+  <url type="bugtracker">https://github.com/Mars7x/Skiff/issues</url>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/library-dark.png</image>
+      <caption>The library</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/game-dark.png</image>
+      <caption>A game's page</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/downloads-dark.png</image>
+      <caption>Downloads</caption>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <requires>
+    <display_length compare="ge">800</display_length>
+  </requires>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+  </supports>
+  <releases>
+    <release version="0.1.0" date="2026-12-14"/>
+  </releases>
+</component>

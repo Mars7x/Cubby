@@ -1,0 +1,236 @@
+# Skiff as a Flatpak (decision 0022). Build and install locally with:
+#   flatpak run org.flatpak.Builder --user --install --force-clean \
+#     target/flatpak-build packaging/flatpak/io.github.Mars7x.Skiff.yml
+# cargo-sources.json comes from Cargo.lock: regenerate it whenever the lock
+# changes (packaging/flatpak/README.md).
+id: io.github.Mars7x.Skiff
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: skiff
+
+finish-args:
+  - --share=network
+  - --share=ipc
+  - --socket=wayland
+  # Only for Valve's Steam client, which Skiff runs hidden: it has no
+  # Wayland support and won't start without X11. Skiff and the Windows
+  # games it starts draw on Wayland alone (decision 0025). Remove when
+  # Steam's client runs on Wayland.
+  - --socket=x11
+  - --socket=pulseaudio
+  # Controllers need hidraw and uinput, which --device=input doesn't give.
+  - --device=all
+  - --allow=multiarch
+  - --allow=per-app-dev-shm
+  # pressure-vessel and Wine use ptrace and personality(2).
+  - --allow=devel
+  # HOME isn't redirected: games' ~/.name folders are kept in the app's own.
+  - --persist=.
+  - --filesystem=/run/media
+  - --filesystem=/media
+  - --filesystem=/mnt
+  - --filesystem=/run/udev:ro
+  - --filesystem=xdg-config/MangoHud:ro
+  - --talk-name=org.freedesktop.ScreenSaver
+  # The Steam client Skiff runs hidden (decision 0023): its runtime
+  # container registers names of Valve's own on the session bus.
+  - --own-name=com.steampowered.*
+  # Wine reads the time zone from the system, not TZ; the others would
+  # steer the Steam runtime and SDL away from the sandbox's own.
+  - --unset-env=TZ
+  - --unset-env=ALSA_CONFIG_PATH
+  - --unset-env=STEAM_RUNTIME
+  - --unset-env=SDL_VIDEODRIVER
+  - --env=PROTON_DEBUG_DIR=/var/tmp
+  # The runtime's MangoHud and gamescope Vulkan-layer extensions, and the
+  # 32-bit GL drivers' configuration.
+  - --env=PATH=/app/bin:/usr/bin:/usr/lib/extensions/vulkan/MangoHud/bin:/usr/lib/extensions/vulkan/gamescope/bin
+  - --env=LD_LIBRARY_PATH=/usr/lib/extensions/vulkan/gamescope/lib
+  - --env=XDG_DATA_DIRS=/app/share:/usr/lib/extensions/vulkan/share:/usr/share:/usr/share/runtime/share:/run/host/user-share:/run/host/share
+  - --env=XDG_CONFIG_DIRS=/etc/xdg:/usr/lib/x86_64-linux-gnu/GL:/usr/lib/i386-linux-gnu/GL
+  # Chromium for the store, built into the app (decision 0017).
+  - --env=SKIFF_CEF=/app/cef
+  - --env=ZYPAK_CEF_LIBRARY_PATH=/app/cef/libcef.so
+
+add-extensions:
+  # 32-bit libraries and GL drivers for 32-bit Windows games, as
+  # com.valvesoftware.Steam declares them.
+  org.freedesktop.Platform.Compat.i386:
+    directory: lib/i386-linux-gnu
+    version: '26.08'
+  org.freedesktop.Platform.Compat.i386.Debug:
+    directory: lib/debug/lib/i386-linux-gnu
+    version: '26.08'
+    no-autodownload: true
+  org.freedesktop.Platform.GL32:
+    directory: lib/i386-linux-gnu/GL
+    version: '1.4'
+    versions: 26.08;26.08-extra;1.4
+    subdirectories: true
+    no-autodownload: true
+    autodelete: false
+    add-ld-path: lib
+    merge-dirs: vulkan/icd.d;glvnd/egl_vendor.d;egl/egl_external_platform.d;OpenCL/vendors;lib/dri;lib/d3d;lib/gbm;vulkan/explicit_layer.d;vulkan/implicit_layer.d;vdpau
+    download-if: active-gl-driver
+    enable-if: active-gl-driver
+    autoprune-unless: active-gl-driver
+  # Proton builds packaged for Flathub (Proton-GE and others).
+  com.valvesoftware.Steam.CompatibilityTool:
+    directory: share/steam/compatibilitytools.d
+    subdirectories: true
+    version: stable
+    versions: stable;beta;test
+    no-autodownload: true
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/man
+  - /cef-sdk
+
+modules:
+  # Mount points for the 32-bit extensions above.
+  - name: i386-mount-points
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/lib/i386-linux-gnu/GL /app/lib/debug/lib/i386-linux-gnu
+      - mkdir -p /app/share/steam/compatibilitytools.d
+    sources: []
+
+  # Chromium's sandbox inside Flatpak: renderers go into Flatpak
+  # sub-sandboxes (decision 0022).
+  - name: zypak
+    sources:
+      - type: git
+        url: https://github.com/refi64/zypak
+        tag: v2025.09
+        commit: 693a71c5ffa80ec9c9ce2ae03b1ccc493c698e53
+
+  # CEF, pinned to the build cef-dll-sys 158.0.0 expects. Its runtime files go
+  # to /app/cef; the headers and wrapper sources to /app/cef-sdk, for the
+  # build only (removed by cleanup).
+  - name: cef
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/cef /app/cef-sdk
+      - cp -a Release/. Resources/. /app/cef/
+      # Workaround: CEF's setuid sandbox helper can't be setuid in a
+      # Flatpak; zypak replaces it. Remove once CEF stops shipping it.
+      - rm -f /app/cef/chrome-sandbox
+      - cp -a Release/. Resources/. include cmake libcef_dll CMakeLists.txt /app/cef-sdk/
+      # cef-dll-sys checks the archive it's given by this file, the one its
+      # own download writes.
+      - printf '{"type":"minimal","name":"cef_binary_158.0.6+g23f1736+chromium-158.0.8127.89_linux64_minimal.tar.bz2","sha1":"ec558d6b418d5e31c8ee630f53c3983128d1cbe0"}\n' > /app/cef-sdk/archive.json
+      - install -Dm644 LICENSE.txt /app/share/licenses/io.github.Mars7x.Skiff/cef-LICENSE.txt
+    sources:
+      - type: archive
+        url: https://cef-builds.spotifycdn.com/cef_binary_158.0.6%2Bg23f1736%2Bchromium-158.0.8127.89_linux64_minimal.tar.bz2
+        sha256: c0bac72cf0bc15e49940d5e59768c6c83f5a0b883e7ae01b025bf3bb6963db07
+
+  # umu-launcher runs Proton (decision 0005), at a pinned release.
+  - name: umu-launcher
+    buildsystem: simple
+    build-commands:
+      - install -Dm755 umu-run /app/bin/umu-run
+    sources:
+      - type: archive
+        url: https://github.com/Open-Wine-Components/umu-launcher/releases/download/1.4.4/umu-launcher-1.4.4-zipapp.tar
+        sha256: eb590691841f7fad3fc3ad8fd5db4ccb87849fe7948e62b28ece7a4ee48cc851
+
+  # Fossilize replays Steam's shader caches before a game starts.
+  - name: fossilize
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DFOSSILIZE_TESTS=OFF
+    sources:
+      - type: git
+        url: https://github.com/ValveSoftware/Fossilize
+        commit: 556da9ff7d7616704dda515756219ab1dab693ec
+
+  # vulkaninfo tells which GPU and driver a shader cache was prepared for.
+  # Matched to the runtime's Vulkan headers (1.4.357).
+  - name: vulkan-tools
+    buildsystem: cmake-ninja
+    config-opts:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_CUBE=OFF
+      - -DBUILD_ICD=OFF
+      - -DBUILD_TESTS=OFF
+    sources:
+      - type: git
+        url: https://github.com/KhronosGroup/Vulkan-Tools
+        tag: vulkan-sdk-1.4.357.0
+        commit: 286299bb6b732e4b22771cfb9d7d421542d40501
+
+  - name: skiff
+    buildsystem: simple
+    # Skaera sits beside the launcher, where Cargo.toml's skaera path
+    # dependency (../skaera/crates/skaera) expects it.
+    subdir: launcher
+    build-options:
+      append-path: /usr/lib/sdk/rust-stable/bin
+      env:
+        CARGO_HOME: /run/build/skiff/cargo
+        CARGO_NET_OFFLINE: 'true'
+        CEF_PATH: /app/cef-sdk
+    build-commands:
+      - cargo build --release --locked --offline -p skiff -p skiffd
+      # Chromium's library is found through the program itself (an rpath),
+      # not LD_LIBRARY_PATH, which zypak's sub-sandboxes don't carry over
+      # to the processes it starts there (decision 0022).
+      - cargo rustc --release --locked --offline -p skiff-web --features engine --bin skiff-web -- -C link-arg=-Wl,-rpath,/app/cef
+      - install -Dm755 -t /app/bin target/release/skiff target/release/skiffd target/release/skiff-web
+      - install -Dm644 data/io.github.Mars7x.Skiff.desktop /app/share/applications/io.github.Mars7x.Skiff.desktop
+      - install -Dm644 data/io.github.Mars7x.Skiff.metainfo.xml /app/share/metainfo/io.github.Mars7x.Skiff.metainfo.xml
+      - install -Dm644 data/icons/io.github.Mars7x.Skiff.svg /app/share/icons/hicolor/scalable/apps/io.github.Mars7x.Skiff.svg
+    sources:
+      # The working trees: Skiff isn't published on Flathub, so it's always
+      # built from them.
+      - type: dir
+        path: ../..
+        dest: launcher
+        skip:
+          - target
+          - research_notes
+          - reports
+          - .git
+      - type: dir
+        path: ../../../skaera
+        dest: skaera
+        skip:
+          - target
+          - .git
+      - cargo-sources.json
+
+  # Valve's Steam launcher (decision 0023), as com.valvesoftware.Steam builds
+  # it: on first start it downloads the Steam client into Skiff's folder and
+  # keeps it up to date itself. Games Skiff starts attach to that client,
+  # running hidden, for Steam's API. Last, so changing it rebuilds nothing
+  # else.
+  - name: steam
+    buildsystem: simple
+    build-commands:
+      - make install-bin install-bootstrap PREFIX=/app
+      # No `steam` on PATH: Skiff starts the launcher by its own path
+      # (`LAUNCHER` in skiffd's `services/steam/client.rs`), and nothing
+      # else in the sandbox should.
+      - rm /app/bin/steam
+      # Steam checks the system's packages with steamdeps; the runtime is
+      # what it gets.
+      - ln -sf /bin/true /app/bin/steamdeps
+      # The launcher compares its bootstrap with cmp, which the runtime
+      # doesn't have.
+      - install -Dm755 /usr/bin/cmp /app/bin/cmp
+      - install -Dm644 COPYING /app/share/licenses/io.github.Mars7x.Skiff/steam-launcher-COPYING
+    sources:
+      - type: archive
+        url: https://repo.steampowered.com/steam/archive/stable/steam_1.0.0.87.tar.gz
+        sha256: 649375d2f9377f8009aaf3e2ff09978041eb9114897d9c5a3886f1d82e27ba1f
+        x-checker-data:
+          type: html
+          url: https://repo.steampowered.com/steam/archive/stable/
+          pattern: (steam_([\d.-]+).tar.gz)

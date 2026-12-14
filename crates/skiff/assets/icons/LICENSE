@@ -1,0 +1,36 @@
+Icons in this folder
+
+Drawn for Skiff, from its design mockups (MIT OR Apache-2.0, as Skiff):
+library, heart, heart-filled, store, folder, download, runners,
+search, sort, plus, close, back, chevron-down, chevron-up, grip, play, news,
+more, check, trophy, cloud, pause, gauge, monitor, drive, home,
+lock, history, swap, external, stop, people, forward.
+
+From Simple Icons (https://simpleicons.org), CC0 1.0: epic, Epic Games'
+logo, from the `simple-icons` package (13.0.0, icons/epicgames.svg),
+scaled to the icons' margins as Aera's brand logos are. The drawing is in the public domain; the mark is Epic Games'
+trademark, shown only to name the Epic Games source, one colour, unaltered,
+as their brand guidelines ask.
+
+From Aera (MIT OR Apache-2.0, by Skiff's author), so the two apps' window
+buttons match: window-close.
+
+From Lucide (https://lucide.dev), as adjusted for Aera, used for empty and
+error states: circle-alert, gamepad, refresh-cw; and settings, Lucide's gear
+as Aera has it, at Skiff's line weight. Lucide's licence follows.
+
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.

@@ -1,0 +1,68 @@
+[workspace]
+members = ["crates/skiff-core", "crates/skiff-proto", "crates/skiff-epic", "crates/skiff-steam", "crates/skiff-install", "crates/skiff-runner", "crates/skiffd", "crates/skiff", "crates/skiff-web"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+# Already built for Skaera, with these formats; Skiff reads key art's
+# brightness with it, to choose frosted glass that reads over it.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "ico", "bmp"] }
+skiff-core = { path = "crates/skiff-core" }
+skiff-proto = { path = "crates/skiff-proto" }
+skiff-epic = { path = "crates/skiff-epic" }
+skiff-steam = { path = "crates/skiff-steam" }
+skiff-install = { path = "crates/skiff-install" }
+skiff-runner = { path = "crates/skiff-runner" }
+serde = { version = "1", default-features = false, features = ["derive", "std"] }
+postcard = { version = "1", default-features = false, features = ["use-std"] }
+serde_json = "1"
+tokio = { version = "1", default-features = false }
+tempfile = "3"
+# Skaera, the UI toolkit shared with Aera, beside this repository; see
+# docs/decisions/0003-shared-gpui-fork.md. Its widgets (`skaera::widgets`)
+# hold the design tokens (Skiff's `Theme`), motion, press fills, icons and
+# the typeface.
+skaera = { path = "../skaera/crates/skaera" }
+# Skaera's picture decoders and their sandboxed workers, with no UI: the
+# daemon decodes the icons and covers it puts in the app grid through them.
+skaera-decode = { path = "../skaera/crates/skaera-decode" }
+async-channel = "2"
+# The portal crate Skaera itself uses, for the window's portals (background,
+# app grid, documents, restarting the Flatpak).
+ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
+futures-lite = "2"
+# Local times ("Today at 14:05") in the system's time zone, read from
+# /etc/localtime and the zoneinfo database; pure Rust.
+jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+todo = "warn"
+unwrap_used = "warn"
+
+# Optimised as one program: Skaera, Taffy and Skiff inline into one another,
+# about 5% less work a frame (measured on the library and long lists), at
+# the cost of slower release builds.
+[profile.release]
+lto = "fat"
+codegen-units = 1
+
+# Dependencies, Skaera's crates among them, are optimised in debug builds too:
+# a debug window starts in about 76 ms instead of 433 and scrolls smoothly,
+# while the app's own code keeps fast rebuilds and full debug info. The first
+# debug build of the dependencies takes about two minutes longer.
+[profile.dev.package."*"]
+opt-level = 2

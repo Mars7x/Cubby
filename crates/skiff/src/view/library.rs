@@ -1,0 +1,815 @@
+use super::art_colours::{GameColours, hex, palette};
+use super::navigation::{Place, Sort};
+use super::parts::icon;
+use super::root::Skiff;
+use crate::store::Status;
+use crate::theme::{Theme, size};
+use skaera::prelude::*;
+use skaera::widgets::collections::lift;
+use skaera::widgets::navigation::breakpoints::{self, Layout};
+use skaera::widgets::preferences::page_padding;
+use skaera::widgets::{
+    Button, ButtonSize, GridLayout, GridView, Item, MenuButton, SelectionMode, Windowing,
+};
+use skaera::widgets::{SearchBar, SearchEntry, StatusPage, Tag, ToolbarView, Tooltip};
+use skaera::{
+    AnyElement, App, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window, div, px,
+};
+use skiff_core::{Game, InstallState, Job, JobState, Platform, Source};
+
+/// The page beside the sidebar: its header, then the chosen place.
+/// The bar for a service that signed out unasked, opening into place and
+/// fading in, and out again once dealt with.
+fn signed_out_bar(
+    skiff: &Skiff,
+    window: &Window,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> Vec<AnyElement> {
+    let shown = (!skiff.place.is_page() && skiff.place.shop().is_none())
+        .then(|| super::accounts::signed_out(skiff, cx))
+        .flatten();
+    let animate = super::motion::animate(cx);
+    if skiff
+        .signed_out_reveal
+        .borrow_mut()
+        .sync(shown.map(|shown| ((), shown)), animate)
+    {
+        super::motion::next_frame(window);
+    }
+    let reveal = skiff.signed_out_reveal.borrow();
+    reveal
+        .rows()
+        .filter_map(|row| {
+            let bar = super::accounts::signed_out_bar(skiff, row.value, theme, cx)?;
+            Some(super::motion::gap(&row, bar))
+        })
+        .collect()
+}
+
+pub(super) fn page(
+    skiff: &Skiff,
+    window: &mut Window,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> impl IntoElement {
+    // Whether the grid's list is drawn: its scroll handle otherwise still
+    // measures the last place's, which would show a scrollbar over nothing.
+    let mut grid_drawn = false;
+    let body = match skiff.store.read(cx).status().clone() {
+        Status::Connecting => StatusPage::new("connecting", "Connecting to Skiff's service")
+            .icon("refresh-cw")
+            .description("Starting skiffd if it isn't running.")
+            .build(theme)
+            .into_any_element(),
+        Status::Failed(message) => {
+            let store = skiff.store.clone();
+            StatusPage::new("not-answering", "Skiff's service isn't answering")
+                .icon("circle-alert")
+                .description(message)
+                .child(
+                    Button::new("retry")
+                        .primary()
+                        .label("Try again")
+                        .build(theme)
+                        .on_click(move |_, _, cx| store.update(cx, |store, cx| store.connect(cx))),
+                )
+                .build(theme)
+                .into_any_element()
+        }
+        Status::Ready if skiff.place == Place::Downloads => {
+            super::downloads::body(skiff, header_width(window), window, theme, cx)
+        }
+        Status::Ready if skiff.place.shop().is_some() => super::shop_page::body(skiff, theme, cx),
+        Status::Ready if skiff.place == Place::Friends => {
+            super::friends::page(skiff, header_width(window), theme, cx)
+        }
+        Status::Ready if matches!(skiff.place, Place::Wishlist(_)) => {
+            let Place::Wishlist(source) = skiff.place else {
+                unreachable!()
+            };
+            super::wishlist::body(skiff, source, header_width(window), theme, cx)
+        }
+        Status::Ready => {
+            let (body, drawn) = grid(skiff, window, theme, cx);
+            grid_drawn = drawn;
+            body
+        }
+    };
+
+    let (scroll, bar) = if skiff.place.is_page() {
+        (skiff.page_scroll.clone(), &skiff.page_bar)
+    } else {
+        (skiff.grid_scroll.clone(), &skiff.grid_bar)
+    };
+    div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        // Clear: the window's colour is under it (`Skiff::render`), so a
+        // game's art can fade out behind it.
+        .relative()
+        .flex()
+        .flex_col()
+        // Friends: the list's column, a shade between the sidebar's and the
+        // page's, from the top, its title over it (option DV). Not where
+        // the list is a page of its own.
+        .when(
+            skiff.place == Place::Friends
+                && !super::friends::collapsed(header_width(window))
+                && matches!(skiff.store.read(cx).status(), Status::Ready),
+            |page| {
+                page.child(
+                    div()
+                        .absolute()
+                        .top_0()
+                        .bottom_0()
+                        .left_0()
+                        .w(px(super::friends::LIST_WIDTH))
+                        .bg(theme.pane),
+                )
+            },
+        )
+        .child({
+            // Skaera's toolbar view, as every page: the header and the rows
+            // under it on top, casting the standard shadow over the page
+            // once it's scrolled under them. The store runs into the header
+            // and draws its own scrollbar (for the web page's scrolling);
+            // the grid scrolls its own list; the other pages share one,
+            // which still holds where the last page was.
+            let shared_scroll = skiff.place.shop().is_none()
+                && skiff.place != Place::Friends
+                && (skiff.place.is_page() || grid_drawn);
+            let content = div()
+                .flex_1()
+                .min_h_0()
+                .relative()
+                // Another place comes in rising; the header stays.
+                .child(super::motion::appear("page-body", skiff.place, body).rise())
+                .when(shared_scroll, |page| {
+                    page.children(bar.overlay(scroll.clone(), "page-scrollbar", theme))
+                });
+            let mut view = ToolbarView::new("library-page")
+                .palette(theme)
+                .top_bar(header(skiff, header_width(window), theme, cx))
+                .top_bar(search_row(skiff, header_width(window), theme, cx))
+                .content(content);
+            for bar in signed_out_bar(skiff, window, theme, cx) {
+                view = view.top_bar(bar);
+            }
+            if shared_scroll {
+                view = view.scroll(&scroll);
+            }
+            view.build(theme).flex_1().min_h_0()
+        })
+}
+
+/// The page's header: the place's name in its middle, as every header's
+/// title, and Search, Sort, Add a
+/// game and the close button at its end. Dragging any empty part of it moves the window.
+///
+/// Search is an icon, as in Aera's toolbar: it (or Ctrl+F, or typing over
+/// the library) opens the search bar under the header; Escape or its clear
+/// button closes it.
+fn header(
+    skiff: &Skiff,
+    width: f32,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> impl IntoElement {
+    let library = !skiff.place.is_page();
+    let searching = library && skiff.searching();
+    // Collapsed, the page is alone: Back to the sidebar at its start, and
+    // the window buttons GNOME puts there. On a phone the header's room is
+    // tight, so its controls sit closer.
+    let collapsed = skiff.collapsed();
+    let phone = Layout::of(width) == Layout::Phone;
+    // Its middle is the page's title, as every header's.
+    let title = skiff.place.title(skiff.store.read(cx));
+    let middle = skaera::widgets::navigation::page_title("page-title", title, theme);
+    // Friends beside a conversation is a split view: each lane has its own
+    // header, so "Friends" is centred over the list's lane, not over both
+    // (the conversation brings its own).
+    let friends_split = skiff.place == Place::Friends && !super::friends::collapsed(width);
+
+    // The sidebar's header has the window buttons GNOME puts at the start.
+    skaera::widgets::HeaderBar::new("header")
+        .palette(theme)
+        .lit(skiff.menu.is_some())
+        .start_buttons(collapsed)
+        .gap(px(if phone { 4. } else { 12. }))
+        .when(skiff.page_has_back(), |header| {
+            header.back(
+                skaera::widgets::navigation::back_button(
+                    "page-back",
+                    None,
+                    "back",
+                    false,
+                    theme,
+                    cx,
+                )
+                .on_click(cx.listener(|skiff, _, _, cx| skiff.page_back(cx))),
+            )
+        })
+        // The store's page has its own history: Back, Forward, Reload
+        // before its name, as a browser's toolbar (option BB).
+        .when(skiff.place.shop().is_some(), |header| {
+            header.start(super::shop_page::navigation(
+                skiff.web.as_ref(),
+                collapsed,
+                theme,
+                cx,
+            ))
+        })
+        .map(|header| {
+            if friends_split {
+                // The list's lane less the header's padding either side,
+                // so the title sits on the lane's middle.
+                header.start(
+                    div()
+                        .flex_none()
+                        .w(px(super::friends::LIST_WIDTH
+                            - 2. * skaera::widgets::header_bar::padding(false)))
+                        .flex()
+                        .justify_center()
+                        .child(middle),
+                )
+            } else {
+                header.title(middle)
+            }
+        })
+        .when(library, |header| {
+            header
+                .end(
+                    // Lit while the search row is open, as Aera's; a second
+                    // press closes it.
+                    Button::new("search")
+                        .flat()
+                        .size(ButtonSize::Icon)
+                        .icon("search")
+                        .label("Search library")
+                        .tooltip(Tooltip::new("Search library").shortcut("ctrl-f"))
+                        .chosen(searching)
+                        .build(theme)
+                        .debug_selector(|| "search".into())
+                        .aria_toggled(if searching {
+                            skaera::Toggled::True
+                        } else {
+                            skaera::Toggled::False
+                        })
+                        .on_click(cx.listener(move |skiff, _, window, cx| {
+                            if searching {
+                                skiff.close_search(window, cx)
+                            } else {
+                                skiff.open_search(window, cx)
+                            }
+                        })),
+                )
+                .end({
+                    let rows: Vec<super::menu::MenuRow> = Sort::ALL
+                        .map(|sort| {
+                            super::menu::MenuRow::new(
+                                sort.label(),
+                                super::menu::MenuAction::Sort(sort),
+                            )
+                            .checked(skiff.sort == sort)
+                        })
+                        .to_vec();
+                    MenuButton::new("sort")
+                        .icon("sort")
+                        .label("Sort")
+                        .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
+                        .min_width(220.)
+                        .palette(theme)
+                        .open(skiff.menu_open_from("sort"))
+                        .on_toggle(cx.listener(|skiff, open: &bool, _, cx| {
+                            skiff.toggle_menu_button("sort", *open, cx)
+                        }))
+                })
+                .end(
+                    Button::new("add-game")
+                        .flat()
+                        .size(ButtonSize::Icon)
+                        .icon("plus")
+                        .label("Add game")
+                        .tooltip("Add game")
+                        .build(theme)
+                        .debug_selector(|| "add-game".into())
+                        .on_click(cx.listener(|skiff, _, window, cx| skiff.add_game(window, cx))),
+                )
+        })
+        .when(skiff.place == Place::Downloads, |header| {
+            header.end(super::downloads::header_actions(
+                skiff,
+                width < NARROW_HEADER,
+                theme,
+                cx,
+            ))
+        })
+        // The people button, beside Close in every header.
+        .when_some(
+            super::account::account_button(skiff, theme, cx),
+            |header, people| header.trailing(people),
+        )
+}
+
+/// Below this header width, the Downloads page's actions fold to their
+/// shortest forms.
+const NARROW_HEADER: f32 = 560.;
+
+/// The search bar under the library's header, as Aera's: it slides down
+/// open as search opens and up as it closes (the toolkit's `SearchBar`,
+/// at once with animations off).
+fn search_row(
+    skiff: &Skiff,
+    page_width: f32,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> SearchBar {
+    let open = !skiff.place.is_page() && skiff.searching();
+    SearchBar::new("search-row", open)
+        .inset(page_padding(page_width))
+        .entry(SearchEntry::new("library-search", skiff.search.clone()).build(theme, cx))
+}
+
+/// Whether `title` matches a search: every word of `query` appears in it,
+/// ignoring case.
+pub(super) fn matches_query(title: &str, query: &str) -> bool {
+    let title = title.to_lowercase();
+    query
+        .split_whitespace()
+        .all(|word| title.contains(&word.to_lowercase()))
+}
+
+/// How long the pointer rests on a cover before its page's facts are asked
+/// for ahead.
+const REST: std::time::Duration = std::time::Duration::from_millis(200);
+
+/// The page's width: the window's less the frame and, beside it, the
+/// sidebar. Collapsed (a phone, or too narrow for both), the page is the
+/// window's whole width.
+pub(super) fn header_width(window: &Window) -> f32 {
+    let room = breakpoints::available_width(window);
+    if Layout::of(room).collapsed() {
+        room
+    } else {
+        room - f32::from(size::SIDEBAR)
+    }
+}
+
+/// The covers in the chosen place, installed games first and the rest
+/// after (faded), as many across as fit; and whether that's the scrolled list, not a notice with none.
+fn grid(
+    skiff: &Skiff,
+    window: &mut Window,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> (AnyElement, bool) {
+    let store = skiff.store.read(cx);
+    let games: Vec<Game> = store
+        .games()
+        .into_iter()
+        .filter(|game| skiff.place.holds(game))
+        .filter(|game| matches_query(&game.title, &skiff.query))
+        .cloned()
+        .collect();
+    let mut games = games;
+    skiff.sort.apply(&mut games);
+    // Installed games (and those installing) first, then the rest, each in
+    // the sort's order: what can be played is what comes first.
+    games.sort_by_key(|game| {
+        game.install.installation().is_none() && store.job_for(&game.id).is_none()
+    });
+    let jobs: std::collections::HashMap<skiff_core::GameId, Job> = games
+        .iter()
+        .filter_map(|game| Some((game.id.clone(), store.job_for(&game.id)?.clone())))
+        .collect();
+    // Each service's mark for its games' covers, where games of more than
+    // one store show together.
+    let mixed = matches!(skiff.place, Place::All | Place::Favourites);
+    let badges: std::collections::HashMap<Source, SharedString> = store
+        .services()
+        .iter()
+        .map(|service| (service.source, service.badge.clone().into()))
+        .collect();
+    if games.is_empty() {
+        let nothing_local = skiff.place == Place::Imported
+            && !store
+                .games()
+                .iter()
+                .any(|game| game.id.source() == Source::Imported);
+        let (heading, detail, add): (SharedString, SharedString, bool) =
+            if store.games().is_empty() || (nothing_local && skiff.query.is_empty()) {
+                ("No games yet".into(), "".into(), true)
+            } else if !skiff.query.is_empty() {
+                (
+                    "No matches".into(),
+                    format!(
+                        "No game here has \u{201c}{}\u{201d} in its title.",
+                        skiff.query
+                    )
+                    .into(),
+                    false,
+                )
+            } else {
+                ("Nothing here".into(), "".into(), false)
+            };
+        let action = add.then(|| {
+            Button::new("add-first-game")
+                .primary()
+                .icon("plus")
+                .label("Add game")
+                .build(theme)
+                .debug_selector(|| "add-first-game".into())
+                .on_click(cx.listener(|skiff, _, window, cx| skiff.add_game(window, cx)))
+        });
+        return (
+            StatusPage::new("library-empty", heading)
+                .icon("gamepad")
+                .description(detail)
+                .children(action)
+                .build(theme)
+                .into_any_element(),
+            false,
+        );
+    }
+
+    // Covers are one size at any window width (`size::COVER`): resizing
+    // changes how many fit across, and the row's spare width is shared
+    // between the gaps, so the grid still meets the page's padding on both
+    // sides. Only where two wouldn't fit (a phone) are they smaller, two
+    // across.
+    let padding = page_padding(header_width(window));
+    let width = header_width(window) - 2. * padding;
+    let (cover, gap) = cover_size(width);
+    // Each cover on its card (option G): the card's padding round it.
+    let card = cover + 2. * CARD_PAD;
+    let row_height = cover * 4. / 3. + TILE_TEXT + 2. * CARD_PAD + CARD_FOOT;
+    let layout = GridLayout::spread_gaps(
+        width,
+        card,
+        row_height,
+        (gap - 2. * CARD_PAD).max(CARD_GAP),
+        size::GRID_GAP_Y - CARD_PAD,
+    );
+
+    // Skaera's grid in the page, which scrolls as a whole: only the rows
+    // near the screen are built, so a large library costs no more per
+    // frame than a small one, and covers off screen aren't decoded. The
+    // covers keep their own look (they lift under the pointer, with no
+    // fill or marks), their own Tab stops and clicks.
+    let count = games.len();
+    let games = std::rc::Rc::new(games);
+    let theme_for_items = theme.clone();
+    let skiff_entity = cx.entity().downgrade();
+    let item = move |index: usize, _: &mut Window, cx: &mut skaera::App| {
+        let game = &games[index];
+        // Its card in its game's colours, as its page has them, read from
+        // the same art once it's in view.
+        let colours = game
+            .art
+            .hero
+            .as_ref()
+            .or(game.art.cover.as_ref())
+            .and_then(|path| super::key_art::colours_for(path, theme_for_items.light, cx));
+        let job = jobs.get(&game.id).cloned();
+        // Reading a game's key art, and asking for its achievements and
+        // saves, starts under the pointer, so they're usually there by the
+        // time its page opens rather than arriving after.
+        let art = game.art.hero.clone().or_else(|| game.art.cover.clone());
+        let prefetch = game.id.clone();
+        // Its store's mark only where stores mix.
+        let badge = mixed.then(|| {
+            badges
+                .get(&game.id.source())
+                .cloned()
+                .unwrap_or_else(|| match game.platforms.first() {
+                    Some(Platform::Windows) => "WINDOWS".into(),
+                    _ => "LINUX".into(),
+                })
+        });
+        let (hovering, opening) = (skiff_entity.clone(), skiff_entity.clone());
+        let open = {
+            let (id, opening) = (game.id.clone(), opening.clone());
+            move |_: &skaera::ClickEvent, _: &mut Window, cx: &mut App| {
+                let id = id.clone();
+                opening.update(cx, |skiff, cx| skiff.open_game(id, cx)).ok();
+            }
+        };
+        let content = tile(
+            game.clone(),
+            cover,
+            colours,
+            badge,
+            job,
+            &theme_for_items,
+            open,
+        )
+        .on_hover(move |hovered: &bool, _, cx| {
+            let hovered = *hovered;
+            let (art, prefetch) = (art.clone(), prefetch.clone());
+            hovering
+                .update(cx, |skiff, cx| {
+                    if let Some(art) = art.as_ref().filter(|_| hovered) {
+                        skiff.art(art, cx);
+                    }
+                    // Asked ahead once the pointer rests on it, not as
+                    // it sweeps across the grid.
+                    if hovered {
+                        let game = prefetch.clone();
+                        skiff.resting_on = Some(game.clone());
+                        cx.spawn(async move |skiff, cx| {
+                            cx.background_executor().timer(REST).await;
+                            let _ = skiff.update(cx, |skiff, cx| {
+                                if skiff.resting_on.as_ref() == Some(&game) {
+                                    skiff
+                                        .store
+                                        .update(cx, |store, cx| store.prefetch_page(game, cx));
+                                }
+                            });
+                        })
+                        .detach();
+                    } else if skiff.resting_on.as_ref() == Some(&prefetch) {
+                        skiff.resting_on = None;
+                    }
+                })
+                .ok();
+        });
+        Item::new(game.title.clone(), content)
+    };
+    let covers = GridView::new(
+        "library-grid",
+        Windowing::in_page(&skiff.lazy, &skiff.grid_scroll),
+        count,
+        layout,
+        item,
+    )
+    .label("Library")
+    .mode(SelectionMode::None)
+    .fill(None)
+    .build(theme, window, cx);
+    let list = div()
+        .id("library")
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(&skiff.grid_scroll)
+        .px(px(padding))
+        .pt(px(size::PAGE_TOP))
+        .pb(px(size::PAGE_BOTTOM))
+        .child(covers);
+    (list.into_any_element(), true)
+}
+
+/// The covers' width in a grid `room` points across, and the least gap
+/// between them: [`size::COVER`] wherever two cards fit side by side; on a
+/// phone, two cards across that share the room, closer together.
+fn cover_size(room: f32) -> (f32, f32) {
+    /// The least gap between covers on a phone.
+    const PHONE_GAP: f32 = 16.;
+    if room >= 2. * (size::COVER + 2. * CARD_PAD) + CARD_GAP {
+        (size::COVER, size::GRID_GAP_X)
+    } else {
+        let card = ((room - CARD_GAP) / 2.).floor();
+        ((card - 2. * CARD_PAD).max(1.), PHONE_GAP)
+    }
+}
+
+/// A card's padding round its cover, and the least gap between cards.
+/// The cover's corners are the card's less its padding, so the two curves
+/// run side by side.
+const CARD_PAD: f32 = 8.;
+const CARD_GAP: f32 = 12.;
+/// A little more room under a card's words than round its cover.
+const CARD_FOOT: f32 = 4.;
+
+/// One game: its cover with badges, its title, and a line of status.
+/// `mark` is the game's service's badge, `None` for an imported game.
+/// The height under a cover: a line of title and one of what it says
+/// (an update, a download), kept whether or not it's used, so a row of
+/// covers lines up.
+const TILE_TEXT: f32 = 10. + TITLE_LINE + 2. + 17.;
+/// A title line's height under a cover.
+const TITLE_LINE: f32 = 19.;
+
+fn tile(
+    game: Game,
+    width: f32,
+    colours: Option<GameColours>,
+    mark: Option<SharedString>,
+    job: Option<Job>,
+    theme: &Theme,
+    open: impl Fn(&skaera::ClickEvent, &mut Window, &mut App) + 'static,
+) -> skaera::Stateful<skaera::Div> {
+    let installation = game.install.installation();
+    let installed = installation.is_some();
+    let update = installation.is_some_and(|i| i.update.is_some());
+    // A download shows on the cover as a bar and in the status line; work
+    // with no bar to show (uninstalling, checking files) as a spinner there.
+    let uninstalling = job
+        .as_ref()
+        .is_some_and(|job| matches!(job.kind, skiff_core::JobKind::Uninstall { .. }));
+    let checking = job
+        .as_ref()
+        .is_some_and(|job| matches!(job.kind, skiff_core::JobKind::Verify { .. }));
+    let progress = job.as_ref().and_then(|job| match job.state {
+        JobState::Running(progress) | JobState::Paused(progress) if !uninstalling && !checking => {
+            Some(progress.fraction())
+        }
+        _ => None,
+    });
+    let busy = job.as_ref().is_some_and(|job| {
+        uninstalling
+            || checking
+            || matches!(job.state, JobState::Running(progress)
+            if progress.phase != skiff_core::ProgressPhase::Downloading)
+    });
+    // A second line only when it says something: not "Not installed" under
+    // nearly every cover of a store's library.
+    let status = match (&job, &game.install) {
+        (Some(_), _) if uninstalling => "Uninstalling…".to_owned(),
+        (Some(_), _) if checking => "Checking files…".to_owned(),
+        (Some(job), _) if matches!(job.kind, skiff_core::JobKind::Move { .. }) => {
+            "Moving…".to_owned()
+        }
+        (Some(job), _) => match job.state {
+            JobState::Running(progress)
+                if progress.phase == skiff_core::ProgressPhase::Downloading =>
+            {
+                "Downloading".to_owned()
+            }
+            JobState::Running(_) => "Getting ready…".to_owned(),
+            JobState::Paused(_) => "Paused".to_owned(),
+            _ => "Queued".to_owned(),
+        },
+        (None, InstallState::NotInstalled) => String::new(),
+        // In words: the cover takes no badge.
+        (None, InstallState::Installed(_)) if update => "Update ready".to_owned(),
+        // Nothing else: the card's colour and the cover say it's there.
+        (None, InstallState::Installed(_)) => String::new(),
+    };
+
+    let favourite = game.favourite;
+    // Its card (option G, from mockups): its game's colour, the colour its
+    // page opens in, once read, and the text in that palette; a game not
+    // installed (nor on its way) a grey card.
+    let coloured = colours.filter(|_| installed || job.is_some());
+    let card_theme = coloured.map(|colours| palette(theme, &colours));
+    let theme = card_theme.as_ref().unwrap_or(theme);
+    let card = coloured.map_or_else(
+        || theme.text.opacity(0.05),
+        |colours| skaera::rgb(hex(colours.top)).into(),
+    );
+
+    let picture: AnyElement = match &game.art.cover {
+        // The cover clips it to its rounded corners; it's drawn from a copy
+        // shrunk to the pixels it fills (`motion::picture`).
+        Some(path) => super::motion::picture(
+            skaera::SharedString::from(format!("cover-{}", game.id)),
+            path,
+            width,
+        )
+        .size_full()
+        .object_fit(ObjectFit::Cover)
+        .into_any_element(),
+        None => div()
+            .size_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(icon("gamepad", 40., theme.muted))
+            .into_any_element(),
+    };
+
+    // A favourite carries a small heart in its line under the cover:
+    // nothing goes over a game's art. Favouriting is on the game's page.
+    let heart = favourite.then(|| {
+        div()
+            .debug_selector({
+                let id = game.id.clone();
+                move || format!("favourite-{id}")
+            })
+            .child(icon("heart-filled", 12., theme.muted))
+    });
+
+    let selector = format!("tile-{}", game.id);
+    div()
+        .id(skaera::ElementId::Name(selector.clone().into()))
+        .debug_selector(move || selector)
+        // Under the pointer, or the keyboard's focus, the card lifts a
+        // little.
+        .child(lift(
+            skaera::ElementId::Name(format!("lift-{}", game.id).into()),
+            // nothing-custom: game-art, the cover on a card of its game's
+            // own colour (option G; docs/design.md, the library).
+            div()
+                .id(skaera::ElementId::Name(format!("card-{}", game.id).into()))
+                .flex()
+                .flex_col()
+                .gap(px(10.))
+                .p(px(CARD_PAD))
+                .pb(px(CARD_PAD + CARD_FOOT))
+                .rounded(px(skaera::widgets::style::radius::SURFACE))
+                .bg(card)
+                // The card is what the keyboard focuses and opens, so the
+                // focus ring is round it, at its corners, rising with it.
+                .tab_index(0)
+                .on_click(open)
+                .role(skaera::Role::Button)
+                .aria_label(game.title.clone())
+                // nothing-custom: game-art, the cover clipped to its card.
+                .child(
+                    div()
+                        .debug_selector({
+                            let id = game.id.clone();
+                            move || format!("cover-{id}")
+                        })
+                        .relative()
+                        .w(px(width))
+                        .h(px(width * 4. / 3.))
+                        .rounded(size::COVER_RADIUS)
+                        .overflow_hidden()
+                        .bg(theme.fill)
+                        // A game that isn't installed is faded (docs/design.md);
+                        // one on its way in, less.
+                        .when(!installed, |cover| {
+                            cover.opacity(if job.is_some() { 0.7 } else { 0.45 })
+                        })
+                        .child(picture)
+                        .children(progress.map(|fraction| {
+                            div()
+                                .absolute()
+                                .left(px(10.))
+                                .right(px(10.))
+                                .bottom(px(40.))
+                                .child(super::downloads::bar(
+                                    skaera::ElementId::Name(
+                                        format!("cover-bar-{}", game.id).into(),
+                                    ),
+                                    fraction,
+                                    4.,
+                                    theme,
+                                ))
+                        })),
+                )
+                .child(
+                    div()
+                        // The cover's width: a long title ends in an ellipsis there
+                        // rather than running past it.
+                        .w(px(width))
+                        .px(px(2.))
+                        .flex()
+                        .flex_col()
+                        .gap(px(2.))
+                        // One line: the cover, wider now, says the rest.
+                        .child(
+                            div()
+                                .h(px(TITLE_LINE))
+                                .line_height(px(TITLE_LINE))
+                                .truncate()
+                                .font_weight(FontWeight::MEDIUM)
+                                // Muted with its faded cover, not installed.
+                                .when(!installed && job.is_none(), |title| {
+                                    title.text_color(theme.muted)
+                                })
+                                .child(game.title.clone()),
+                        )
+                        .child(
+                            div()
+                                .flex()
+                                .items_center()
+                                .gap(px(6.))
+                                .text_size(skaera::widgets::text::CAPTION.px())
+                                .text_color(theme.muted)
+                                .font_weight(FontWeight::NORMAL)
+                                .h(px(17.))
+                                .children(heart)
+                                .when(busy, |line| {
+                                    line.child(skaera::widgets::Spinner::new(
+                                        skaera::ElementId::Name(format!("busy-{}", game.id).into()),
+                                        12.,
+                                        theme.muted,
+                                    ))
+                                })
+                                // Its store's mark beside the words, never on the
+                                // cover: nothing goes over a game's art.
+                                .children(
+                                    mark.map(|label| Tag::new(label).max_width(80.).build(theme)),
+                                )
+                                .child(div().min_w_0().truncate().child(status)),
+                        ),
+                ),
+        ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::matches_query;
+
+    #[test]
+    fn search_matches_every_word() {
+        assert!(matches_query("Hollow Meridian", "meri hol"));
+        assert!(matches_query("Hollow Meridian", ""));
+        assert!(!matches_query("Hollow Meridian", "meridian x"));
+    }
+}
