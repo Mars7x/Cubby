@@ -74,6 +74,8 @@ struct Details {
     result: Option<u32>,
     #[prost(uint64, optional, tag = "2")]
     publishedfileid: Option<u64>,
+    #[prost(fixed64, optional, tag = "3")]
+    creator: Option<u64>,
     #[prost(uint32, optional, tag = "5")]
     consumer_appid: Option<u32>,
     #[prost(string, optional, tag = "7")]
@@ -82,16 +84,172 @@ struct Details {
     file_size: Option<u64>,
     #[prost(string, optional, tag = "10")]
     file_url: Option<String>,
+    #[prost(string, optional, tag = "11")]
+    preview_url: Option<String>,
     #[prost(fixed64, optional, tag = "14")]
     hcontent_file: Option<u64>,
     #[prost(string, optional, tag = "16")]
     title: Option<String>,
+    #[prost(string, optional, tag = "18")]
+    short_description: Option<String>,
     #[prost(uint32, optional, tag = "20")]
     time_updated: Option<u32>,
     #[prost(bool, optional, tag = "28")]
     banned: Option<bool>,
     #[prost(uint32, optional, tag = "34")]
     file_type: Option<u32>,
+    #[prost(uint32, optional, tag = "36")]
+    subscriptions: Option<u32>,
+    #[prost(message, repeated, tag = "52")]
+    tags: Vec<Tag>,
+}
+
+#[derive(Clone, PartialEq, Message)]
+struct Tag {
+    #[prost(string, optional, tag = "1")]
+    tag: Option<String>,
+}
+
+#[derive(Clone, PartialEq, Message)]
+struct QueryFilesRequest {
+    #[prost(uint32, optional, tag = "1")]
+    query_type: Option<u32>,
+    #[prost(uint32, optional, tag = "2")]
+    page: Option<u32>,
+    #[prost(uint32, optional, tag = "3")]
+    numperpage: Option<u32>,
+    #[prost(uint32, optional, tag = "5")]
+    appid: Option<u32>,
+    #[prost(string, repeated, tag = "7")]
+    excludedtags: Vec<String>,
+    #[prost(string, optional, tag = "11")]
+    search_text: Option<String>,
+    #[prost(uint32, optional, tag = "12")]
+    filetype: Option<u32>,
+    #[prost(uint32, optional, tag = "14")]
+    days: Option<u32>,
+    #[prost(bool, optional, tag = "18")]
+    return_tags: Option<bool>,
+    #[prost(bool, optional, tag = "22")]
+    return_short_description: Option<bool>,
+}
+
+#[derive(Clone, PartialEq, Message)]
+struct QueryFilesResponse {
+    #[prost(uint32, optional, tag = "1")]
+    total: Option<u32>,
+    #[prost(message, repeated, tag = "2")]
+    publishedfiledetails: Vec<Details>,
+}
+
+/// One item a search found: where its files are ([`Item`]), and what a
+/// listing of it shows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Listing {
+    /// Its id, title, size and files.
+    pub item: Item,
+    /// Its preview picture, on Steam's servers.
+    pub preview_url: Option<String>,
+    /// Who made it (SteamID64), 0 if Steam didn't say.
+    pub creator: u64,
+    /// Its short description.
+    pub description: Option<String>,
+    /// Its tags, as the game's Workshop names them ("Scene", "Nature").
+    pub tags: Vec<String>,
+    /// How many accounts subscribe to it.
+    pub subscriptions: u32,
+}
+
+/// The order a search lists items in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Order {
+    /// The most popular of the last week, as the Workshop's front page.
+    Trending,
+    /// The newest first.
+    Newest,
+    /// The most subscribed to, of all time.
+    MostSubscribed,
+}
+
+/// A page of a search.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Found {
+    /// The items on this page.
+    pub listings: Vec<Listing>,
+    /// How many the search found in all.
+    pub total: u32,
+}
+
+/// Searches `appid`'s Workshop for `text` (every item when it's empty),
+/// page `page` (from 1) of `per_page`, leaving out items with any of
+/// `excluded_tags`. Text is ranked by how well it matches; `order` lists
+/// the rest.
+pub fn query(
+    session: &Session,
+    appid: u32,
+    text: &str,
+    order: Order,
+    page: u32,
+    per_page: u32,
+    excluded_tags: &[&str],
+) -> Result<Found> {
+    // EPublishedFileQueryType.
+    let (query_type, days) = match (text.trim().is_empty(), order) {
+        (false, _) => (12, None),
+        (true, Order::Trending) => (3, Some(7)),
+        (true, Order::Newest) => (1, None),
+        (true, Order::MostSubscribed) => (9, None),
+    };
+    let answer: QueryFilesResponse = session.connection.call(
+        "PublishedFile.QueryFiles#1",
+        &QueryFilesRequest {
+            query_type: Some(query_type),
+            page: Some(page.max(1)),
+            numperpage: Some(per_page.clamp(1, 100)),
+            appid: Some(appid),
+            excludedtags: excluded_tags.iter().map(|tag| (*tag).to_owned()).collect(),
+            search_text: Some(text.trim().to_owned()).filter(|text| !text.is_empty()),
+            // EPublishedFileInfoMatchingFileType: items, not collections.
+            filetype: Some(0),
+            days,
+            return_tags: Some(true),
+            return_short_description: Some(true),
+        },
+        true,
+    )?;
+    Ok(Found {
+        listings: answer
+            .publishedfiledetails
+            .into_iter()
+            .filter_map(listing)
+            .collect(),
+        total: answer.total.unwrap_or(0),
+    })
+}
+
+/// A listing from an item's details, unless Steam says it's gone.
+fn listing(details: Details) -> Option<Listing> {
+    let preview_url = details.preview_url.clone().filter(|url| !url.is_empty());
+    let creator = details.creator.unwrap_or(0);
+    let description = details
+        .short_description
+        .clone()
+        .filter(|text| !text.trim().is_empty());
+    let tags = details
+        .tags
+        .iter()
+        .filter_map(|tag| tag.tag.clone())
+        .filter(|tag| !tag.is_empty())
+        .collect();
+    let subscriptions = details.subscriptions.unwrap_or(0);
+    Some(Listing {
+        item: item(details)?,
+        preview_url,
+        creator,
+        description,
+        tags,
+        subscriptions,
+    })
 }
 
 /// How many items a page of the list holds.
@@ -224,5 +382,56 @@ mod tests {
             ..Details::default()
         };
         assert!(item(gone).is_none());
+    }
+
+    #[test]
+    fn a_listing_keeps_what_a_search_shows() {
+        let found = Details {
+            result: Some(1),
+            publishedfileid: Some(7),
+            title: Some("Rain".into()),
+            hcontent_file: Some(99),
+            preview_url: Some("https://images.steamusercontent.com/x".into()),
+            creator: Some(76561198000000000),
+            short_description: Some("   ".into()),
+            subscriptions: Some(12),
+            tags: vec![
+                Tag {
+                    tag: Some("Scene".into()),
+                },
+                Tag { tag: None },
+            ],
+            ..Details::default()
+        };
+        let shown = listing(found).unwrap();
+        assert_eq!(shown.item.files, Files::Manifest(99));
+        assert_eq!(shown.tags, ["Scene"]);
+        assert_eq!(shown.description, None);
+        assert_eq!(shown.subscriptions, 12);
+        assert!(
+            listing(Details {
+                result: Some(9),
+                ..Details::default()
+            })
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn a_search_asks_by_text_or_by_order() {
+        // Encoded as Steam reads it: the text search's query type when
+        // there's text, and a week's trend for the front page.
+        let encoded = QueryFilesRequest {
+            query_type: Some(3),
+            days: Some(7),
+            appid: Some(431960),
+            ..QueryFilesRequest::default()
+        }
+        .encode_to_vec();
+        let back = QueryFilesRequest::decode(encoded.as_slice()).unwrap();
+        assert_eq!(
+            (back.query_type, back.days, back.appid),
+            (Some(3), Some(7), Some(431960))
+        );
     }
 }

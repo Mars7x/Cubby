@@ -68,21 +68,22 @@ pub struct Tokens {
     pub guard_data: Option<String>,
 }
 
-/// How this computer names itself in the account's list of devices.
-fn device_name() -> String {
+/// How this computer names itself in the account's list of devices, as
+/// `app` ("Skiff on desk").
+fn device_name(app: &str) -> String {
     let host = std::fs::read_to_string("/proc/sys/kernel/hostname")
         .map(|name| name.trim().to_owned())
         .unwrap_or_default();
     if host.is_empty() {
-        "Skiff".to_owned()
+        app.to_owned()
     } else {
-        format!("Skiff on {host}")
+        format!("{app} on {host}")
     }
 }
 
-fn device() -> proto::DeviceDetails {
+fn device(app: &str) -> proto::DeviceDetails {
     proto::DeviceDetails {
-        device_friendly_name: Some(device_name()),
+        device_friendly_name: Some(device_name(app)),
         platform_type: Some(STEAM_CLIENT),
         os_type: Some(LINUX),
         // A desktop computer.
@@ -113,7 +114,7 @@ pub fn begin_with_password(
     let begun: proto::BeginViaCredentialsResponse = connection.call(
         "Authentication.BeginAuthSessionViaCredentials#1",
         &proto::BeginViaCredentialsRequest {
-            device_friendly_name: Some(device_name()),
+            device_friendly_name: Some(device_name("Skiff")),
             account_name: Some(account_name.to_owned()),
             encrypted_password: Some(encrypted),
             encryption_timestamp: key.timestamp,
@@ -121,7 +122,7 @@ pub fn begin_with_password(
             platform_type: Some(STEAM_CLIENT),
             persistence: Some(PERSISTENT),
             website_id: Some("Unknown".to_owned()),
-            device_details: Some(device()),
+            device_details: Some(device("Skiff")),
             guard_data: guard_data.map(str::to_owned),
         },
         false,
@@ -138,12 +139,19 @@ pub fn begin_with_password(
 
 /// Begins signing in by a QR code the Steam app scans.
 pub fn begin_with_qr(connection: &Connection) -> Result<Pending> {
+    begin_with_qr_as(connection, "Skiff")
+}
+
+/// Begins signing in by a QR code, the sign-in named for `app` in the
+/// account's list of devices ("Luma on desk"), for another program than
+/// Skiff using this crate.
+pub fn begin_with_qr_as(connection: &Connection, app: &str) -> Result<Pending> {
     let begun: proto::BeginViaQrResponse = connection.call(
         "Authentication.BeginAuthSessionViaQR#1",
         &proto::BeginViaQrRequest {
-            device_friendly_name: Some(device_name()),
+            device_friendly_name: Some(device_name(app)),
             platform_type: Some(STEAM_CLIENT),
-            device_details: Some(device()),
+            device_details: Some(device(app)),
             website_id: Some("Unknown".to_owned()),
         },
         false,
