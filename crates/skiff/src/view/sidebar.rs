@@ -36,7 +36,6 @@ pub(super) fn sidebar(
     });
     let games = store.games();
     let count = |place: Place| Some(games.iter().filter(|game| place.holds(game)).count());
-    let all = count(Place::All);
     let imported = count(Place::Imported);
     // A service's games show while it's signed in, or while games of it
     // are still installed; its shop only while signed in.
@@ -183,44 +182,41 @@ pub(super) fn sidebar(
     let card = current_card(current, theme, cx);
     let mut shops_by_row: std::collections::HashMap<ElementId, skiff_core::Source> =
         std::collections::HashMap::new();
-    let mut place = |place: Place, icon_name: &'static str, count: Option<usize>| {
+    // Each place by its name alone: no counts beside them.
+    let mut place = |place: Place, icon_name: &'static str| {
         let chosen = skiff.place == place;
         let title = titles.get(&place).cloned().unwrap_or_default();
         let id = ElementId::Name(title.clone());
         if let Some(source) = place.shop() {
             shops_by_row.insert(id.clone(), source);
         }
-        let row = SidebarItem::new(id, title)
+        SidebarItem::new(id, title)
             .icon(icon_name)
             .selected(chosen)
-            .on_activate(cx.listener(move |skiff, _, _, cx| skiff.choose_place(place, cx)));
-        match count {
-            Some(count) => row.suffix(count.to_string()),
-            None => row,
-        }
+            .on_activate(cx.listener(move |skiff, _, _, cx| skiff.choose_place(place, cx)))
     };
     // Your library, then each service's ("Libraries"), then you (friends
     // and downloads), then where you buy ("Shop"): named apart from Shop,
     // which "Stores" wasn't.
     let yours = SidebarSection::new()
-        .item(place(Place::All, "library", all))
-        .item(place(Place::Favourites, "heart", None));
+        .item(place(Place::All, "library"))
+        .item(place(Place::Favourites, "heart"));
     // A line icon from the set for each service: a service's logo can't be
     // read at 16 points, and the row's name says which it is. The logo
     // shows where it's large enough, on Settings.
     let mut libraries = SidebarSection::titled("Libraries").items(
         services
             .iter()
-            .map(|(service, count)| place(*service, "store", *count))
+            .map(|(service, _)| place(*service, "store"))
             .collect::<Vec<_>>(),
     );
     // Games added by hand: only once there are some (or it's open).
     if imported.is_some_and(|count| count > 0) || skiff.place == Place::Imported {
-        libraries = libraries.item(place(Place::Imported, "monitor", imported));
+        libraries = libraries.item(place(Place::Imported, "monitor"));
     }
     let mut you = SidebarSection::titled("You");
     if let Some((waiting, online)) = friends {
-        let row = place(Place::Friends, "people", None);
+        let row = place(Place::Friends, "people");
         // What waits for you first; else that a friend is online, in
         // words as well as green.
         you = you.item(if waiting > 0 {
@@ -236,17 +232,17 @@ pub(super) fn sidebar(
             row
         });
     }
-    let downloads = place(Place::Downloads, "download", None);
+    let downloads = place(Place::Downloads, "download");
     // The jobs still to do, in a neutral badge.
     you = you.item(downloads.count(to_do));
     let mut shop = SidebarSection::titled("Shop");
     if !shops.is_empty() || !wishlists.is_empty() {
-        for row in shops.iter().map(|shop| place(*shop, "store", None)) {
+        for row in shops.iter().map(|shop| place(*shop, "store")) {
             shop = shop.item(row);
         }
         // The wishlist, with how many of it are on sale.
         for (wishlist, on_sale) in &wishlists {
-            let row = place(*wishlist, "heart", None);
+            let row = place(*wishlist, "heart");
             shop = shop.item(if *on_sale > 0 {
                 row.end(
                     Tag::new(format!("{on_sale} on sale"))
