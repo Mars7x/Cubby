@@ -193,17 +193,18 @@ fn preview(message: &ChatMessage) -> String {
     }
 }
 
-/// The Chats tab: every conversation, the latest first, narrowed by the
-/// search.
-pub(super) fn conversation_rows(
+/// The Chats tab's conversations, the latest first, narrowed by the
+/// search, each with its name; or what the tab says instead (loading, or
+/// none). Each is made a row by [`conversation_row`], only near the screen.
+pub(super) fn conversations(
     skiff: &Skiff,
     query: &str,
     theme: &Theme,
     cx: &mut Context<'_, Skiff>,
-) -> Vec<AnyElement> {
+) -> Result<Vec<(Conversation, String)>, AnyElement> {
     let store = skiff.store.read(cx);
     let Some(conversations) = store.conversations() else {
-        return vec![super::friends::message("Loading chats…", theme).into_any_element()];
+        return Err(super::friends::message("Loading chats…", theme).into_any_element());
     };
     let conversations: Vec<Conversation> = conversations.into_iter().cloned().collect();
     let shown: Vec<(Conversation, String)> = conversations
@@ -225,36 +226,42 @@ pub(super) fn conversation_rows(
         } else {
             "No chat has that name."
         };
-        return vec![super::friends::message(text, theme).into_any_element()];
+        return Err(super::friends::message(text, theme).into_any_element());
     }
-    let now = UnixTime::now();
-    shown
-        .into_iter()
-        .map(|(conversation, name)| {
-            let chat = conversation.chat.clone();
-            let chosen = skiff.chat.as_ref() == Some(&chat);
-            let unread = skiff.store.read(cx).unread(&chat);
-            let key = chat_key(&chat);
-            let picture = chat_picture(skiff, &chat, &name, 36., theme, cx);
-            // The conversation open beside the list is filled, fading in
-            // where it is; each lights under the pointer.
-            ActionRow::new(name.clone())
-                .id(key)
-                .inset(true)
-                .selected(chosen)
-                .subtitle(conversation.last.as_ref().map(preview).unwrap_or_default())
-                .prefix(picture)
-                .when(conversation.at.0 > 0, |row| {
-                    row.value(super::format::short_time(conversation.at, now))
-                })
-                .suffixes(unread_badge(unread, theme))
-                .on_click(cx.listener(move |skiff, _, window, cx| {
-                    skiff.open_chat(chat.clone(), window, cx)
-                }))
-                .build(theme)
-                .into_any_element()
+    Ok(shown)
+}
+
+/// One conversation's row in the Chats tab, as of `now`.
+pub(super) fn conversation_row(
+    skiff: &Skiff,
+    conversation: Conversation,
+    name: String,
+    now: UnixTime,
+    theme: &Theme,
+    cx: &mut Context<'_, Skiff>,
+) -> AnyElement {
+    let chat = conversation.chat.clone();
+    let chosen = skiff.chat.as_ref() == Some(&chat);
+    let unread = skiff.store.read(cx).unread(&chat);
+    let key = chat_key(&chat);
+    let picture = chat_picture(skiff, &chat, &name, 36., theme, cx);
+    // The conversation open beside the list is filled, fading in where it
+    // is; each lights under the pointer.
+    ActionRow::new(name.clone())
+        .id(key)
+        .inset(true)
+        .selected(chosen)
+        .subtitle(conversation.last.as_ref().map(preview).unwrap_or_default())
+        .prefix(picture)
+        .when(conversation.at.0 > 0, |row| {
+            row.value(super::format::short_time(conversation.at, now))
         })
-        .collect()
+        .suffixes(unread_badge(unread, theme))
+        .on_click(cx.listener(move |skiff, _, window, cx| {
+            skiff.open_chat(chat.clone(), window, cx)
+        }))
+        .build(theme)
+        .into_any_element()
 }
 
 /// The open conversation: who or what it's with at the top, the
