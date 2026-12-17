@@ -444,14 +444,7 @@ pub(super) fn page(
                         skaera::widgets::LazyLayout::rows(ROW_HEIGHT),
                         &skiff.friends_scroll,
                         |(conversation, name)| {
-                            super::chat::conversation_row(
-                                skiff,
-                                conversation,
-                                name,
-                                now,
-                                theme,
-                                cx,
-                            )
+                            super::chat::conversation_row(skiff, conversation, name, now, theme, cx)
                         },
                     )
                 }
