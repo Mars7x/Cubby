@@ -10,7 +10,7 @@ use super::format::ago;
 use super::parts::icon;
 use super::root::Skiff;
 use super::settings_page::{speed_limit_label, speed_limit_rows};
-use crate::store::Store;
+use crate::store::{Store, UpdatesCheck};
 use crate::theme::{Theme, size};
 use skaera::prelude::*;
 use skaera::widgets::preferences::column_width;
@@ -114,6 +114,13 @@ pub(super) fn body(
                 .description(
                     "Installs and updates queue here, and keep going after the window closes.",
                 )
+                .child(check_updates(
+                    &handle,
+                    store.updates_check(),
+                    false,
+                    "check-updates-empty",
+                    theme,
+                ))
                 .build(theme),
         )
         .seconds(super::motion::LOAD)
@@ -233,11 +240,19 @@ pub(super) fn header_actions(
         .preferences()
         .map(|preferences| preferences.speed_limit);
     let handle = skiff.store.clone();
+    let check = check_updates(
+        &handle,
+        store.updates_check(),
+        narrow,
+        "check-updates",
+        theme,
+    );
     div()
         .flex()
         .flex_none()
         .items_center()
         .gap(px(10.))
+        .child(check)
         .children(limit.map(|limit| {
             let rows = speed_limit_rows(limit);
             let label = match limit {
@@ -290,6 +305,42 @@ pub(super) fn header_actions(
                     }),
             )
         })
+}
+
+/// "Check for updates": asks every store now, rather than at its hourly
+/// check, saying "Checking…" until they've answered and "Up to date" for a
+/// moment if nothing has an update. As an icon when `narrow`.
+fn check_updates(
+    handle: &Entity<Store>,
+    check: UpdatesCheck,
+    narrow: bool,
+    id: &'static str,
+    theme: &Theme,
+) -> impl IntoElement {
+    let label = match check {
+        UpdatesCheck::Idle => "Check for updates",
+        UpdatesCheck::Checking => "Checking…",
+        UpdatesCheck::UpToDate => "Up to date",
+    };
+    let button = if narrow {
+        Button::new(id)
+            .flat()
+            .size(ButtonSize::Icon)
+            .icon("refresh-cw")
+            .label(label)
+            .tooltip(label)
+            .build(theme)
+    } else {
+        Button::new(id)
+            .size(ButtonSize::Small)
+            .label(label)
+            .build(theme)
+            .h(px(36.))
+    };
+    let handle = handle.clone();
+    button
+        .debug_selector(move || id.into())
+        .on_click(move |_, _, cx| handle.update(cx, |store, cx| store.check_updates(cx)))
 }
 
 /// What a job acts on, for its row: the game (title and cover), or for a

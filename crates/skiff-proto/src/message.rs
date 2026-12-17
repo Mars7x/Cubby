@@ -57,6 +57,11 @@ pub enum Request {
     /// Ask the stores for changes to the library now, instead of waiting for
     /// the daemon's next scheduled refresh.
     Refresh,
+    /// Ask each store now whether the installed games have updates (the
+    /// "Check for updates" button), instead of waiting for its hourly
+    /// check. Answered with [`Response::Done`] once every store has
+    /// answered, its updates already announced as games changed.
+    CheckUpdates,
     /// Make way for a fresh Skiff, which sees what's been installed since
     /// this one's sandbox started (a Flatpak extension such as Gamescope):
     /// at once, or once no game is running or starting. The service says
