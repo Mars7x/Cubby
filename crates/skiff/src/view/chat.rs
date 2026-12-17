@@ -257,9 +257,9 @@ pub(super) fn conversation_row(
             row.value(super::format::short_time(conversation.at, now))
         })
         .suffixes(unread_badge(unread, theme))
-        .on_click(cx.listener(move |skiff, _, window, cx| {
-            skiff.open_chat(chat.clone(), window, cx)
-        }))
+        .on_click(
+            cx.listener(move |skiff, _, window, cx| skiff.open_chat(chat.clone(), window, cx)),
+        )
         .build(theme)
         .into_any_element()
 }
