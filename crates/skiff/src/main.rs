@@ -225,7 +225,6 @@ fn main() {
                 ))),
                 titlebar: Some(TitlebarOptions {
                     title: Some("Skiff".into()),
-                    ..Default::default()
                 }),
                 ..Default::default()
             };
@@ -255,7 +254,6 @@ fn open_launch_window(store: skaera::Entity<store::Store>, game: skiff_core::Gam
         is_resizable: false,
         titlebar: Some(TitlebarOptions {
             title: Some("Skiff".into()),
-            ..Default::default()
         }),
         ..Default::default()
     };

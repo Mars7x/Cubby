@@ -434,12 +434,28 @@ pub(super) fn page(
         // Only the rows near the screen are laid out: a list may be long.
         Some(FriendsState::Known(Some(_))) if skiff.friends_tab == FriendsTab::Chats => {
             let query = skiff.friend_query.to_lowercase();
-            skiff.lazy.made(
-                format!("chats-{query}"),
-                super::chat::conversation_rows(skiff, &query, theme, cx),
-                skaera::widgets::LazyLayout::rows(ROW_HEIGHT),
-                &skiff.friends_scroll,
-            )
+            match super::chat::conversations(skiff, &query, theme, cx) {
+                Err(instead) => vec![instead],
+                Ok(shown) => {
+                    let now = skiff_core::UnixTime::now();
+                    skiff.lazy.made(
+                        format!("chats-{query}"),
+                        shown,
+                        skaera::widgets::LazyLayout::rows(ROW_HEIGHT),
+                        &skiff.friends_scroll,
+                        |(conversation, name)| {
+                            super::chat::conversation_row(
+                                skiff,
+                                conversation,
+                                name,
+                                now,
+                                theme,
+                                cx,
+                            )
+                        },
+                    )
+                }
+            }
         }
         Some(FriendsState::Known(Some(friends))) => match skiff.friends_tab {
             FriendsTab::Chats => Vec::new(),
