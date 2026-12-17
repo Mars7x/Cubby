@@ -70,6 +70,12 @@ pub(crate) trait GameService: Sync {
     fn start(&self, _service: std::sync::Arc<Service>) {}
     /// Brings its games in the library up to date now (`Request::Refresh`).
     fn refresh(&self, _service: &Service) {}
+    /// Finds out now which installed games have updates, marking them and
+    /// queueing those that update on their own (`Request::CheckUpdates`).
+    /// Returns once it knows; a store not signed in has nothing to check.
+    fn check_updates(&self, _service: &Service) -> Result<(), Error> {
+        Ok(())
+    }
     /// Its games' source.
     fn source(&self) -> Source;
     /// What the window shows of it.

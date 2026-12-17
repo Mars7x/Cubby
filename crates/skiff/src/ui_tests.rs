@@ -487,6 +487,18 @@ fn heard(window: &mut VisualTestContext, role: skaera::Role, label: &str) -> boo
         .any(|node| node.role() == role && node.label() == Some(label))
 }
 
+/// Downloads offers "Check for updates" in its header and, with nothing
+/// downloading, on its empty page too; either asks the service to check now.
+#[skaera::test]
+fn downloads_check_for_updates_on_request(cx: &mut TestAppContext) {
+    let (_, window) = open(cx, library());
+    click(window, "place-Downloads");
+    assert!(window.debug_bounds("downloads-empty-page").is_some());
+    assert!(window.debug_bounds("check-updates").is_some());
+    click(window, "check-updates-empty");
+    assert_eq!(last_sent(), Some(skiff_proto::Request::CheckUpdates));
+}
+
 /// The last request the window sent the service.
 fn last_sent() -> Option<skiff_proto::Request> {
     Store::sent_for_test().pop()

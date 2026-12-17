@@ -7,7 +7,10 @@
 
 use crate::client::{Connection, Opened, RequestError};
 use skaera::{AppContext, Context, EventEmitter, SharedString, Task};
-use skiff_core::{Game, GameId, GameSettings, Job, JobId, JobState, Preferences, Source, Tool};
+use skiff_core::{
+    Game, GameId, GameSettings, InstallState, Job, JobId, JobKind, JobState, Preferences, Source,
+    Tool,
+};
 use skiff_proto::{
     Account, Achievements, Chat, Event, Features, Friend, FriendProfile, Friends, InstallOptions,
     Person, Request, Response, RunnerSetup, Runners, SaveStatus, ServiceInfo, SetupStep,
@@ -217,6 +220,20 @@ struct Loaded {
 }
 
 /// The library as the service last reported it.
+/// Where "Check for updates" stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum UpdatesCheck {
+    /// Not checking: the button offers to.
+    Idle,
+    /// Asked, and the stores haven't all answered.
+    Checking,
+    /// Just checked, and nothing has an update.
+    UpToDate,
+}
+
+/// How long the button says a check found nothing.
+const UP_TO_DATE_SHOWN: std::time::Duration = std::time::Duration::from_secs(4);
+
 pub(crate) struct Store {
     status: Status,
     /// The service stopped so a fresh Skiff can start (`restart.rs`): the
@@ -230,6 +247,8 @@ pub(crate) struct Store {
     loading: HashSet<GameId>,
     /// The download queue, in the service's order.
     jobs: Vec<Job>,
+    /// Where the Downloads page's "Check for updates" stands.
+    updates_check: UpdatesCheck,
     /// The user's preferences, once loaded.
     preferences: Option<Preferences>,
     /// The tools that run alongside games, as the service found them.
@@ -309,6 +328,7 @@ impl Store {
             settings: HashMap::new(),
             loading: HashSet::new(),
             jobs: Vec::new(),
+            updates_check: UpdatesCheck::Idle,
             preferences: None,
             tools: Vec::new(),
             proton_builds: Vec::new(),
@@ -379,6 +399,7 @@ impl Store {
                 .collect(),
             loading: HashSet::new(),
             jobs,
+            updates_check: UpdatesCheck::Idle,
             preferences: Some(Preferences::default()),
             tools: ["Gamescope", "MangoHud", "GameMode"]
                 .into_iter()
@@ -872,6 +893,64 @@ impl Store {
     }
 
     /// Leaves a group chat: once the service has, it's gone from the list.
+    /// Where "Check for updates" stands.
+    pub(crate) fn updates_check(&self) -> UpdatesCheck {
+        self.updates_check
+    }
+
+    /// Asks every store now whether the installed games have updates. Ones
+    /// found show on the Downloads page (or queue, if they update on their
+    /// own) as the service announces them; none found, the button says so
+    /// for a few seconds.
+    pub(crate) fn check_updates(&mut self, cx: &mut Context<'_, Store>) {
+        if self.updates_check == UpdatesCheck::Checking {
+            return;
+        }
+        self.updates_check = UpdatesCheck::Checking;
+        cx.notify();
+        let reply = self.request(Request::CheckUpdates, cx);
+        cx.spawn(async move |this, cx| {
+            let reply = reply.await;
+            let found = this.update(cx, |store, cx| {
+                let found = match reply {
+                    Ok(_) => Some(store.has_updates()),
+                    Err(err) => {
+                        cx.emit(StoreEvent::Refused(err.to_string().into()));
+                        None
+                    }
+                };
+                store.updates_check = if found == Some(false) {
+                    UpdatesCheck::UpToDate
+                } else {
+                    UpdatesCheck::Idle
+                };
+                cx.notify();
+                found
+            });
+            if !matches!(found, Ok(Some(false))) {
+                return;
+            }
+            cx.background_executor().timer(UP_TO_DATE_SHOWN).await;
+            let _ = this.update(cx, |store, cx| {
+                if store.updates_check == UpdatesCheck::UpToDate {
+                    store.updates_check = UpdatesCheck::Idle;
+                    cx.notify();
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Whether any installed game has an update waiting or under way.
+    fn has_updates(&self) -> bool {
+        self.games.values().any(|game| {
+            matches!(&game.install, InstallState::Installed(installation) if installation.update.is_some())
+        }) || self
+            .jobs
+            .iter()
+            .any(|job| matches!(job.kind, JobKind::Update { .. }) && !job.state.is_over())
+    }
+
     pub(crate) fn leave_chat(&self, chat: Chat, cx: &mut Context<'_, Store>) {
         let reply = self.request(Request::LeaveChat(chat.clone()), cx);
         cx.spawn(async move |this, cx| {

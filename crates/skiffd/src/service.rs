@@ -314,6 +314,17 @@ impl Service {
                 }
                 Ok(Response::Done)
             }
+            Request::CheckUpdates => {
+                // Every store is asked, though one fails; the first failure
+                // is the answer.
+                let mut failed = None;
+                for service in crate::services::all() {
+                    if let Err(err) = service.check_updates(self) {
+                        failed.get_or_insert(err);
+                    }
+                }
+                failed.map_or(Ok(Response::Done), Err)
+            }
             Request::SetFavourite { game, favourite } => {
                 self.change(&game, |entry| entry.game.favourite = favourite)?;
                 Ok(Response::Done)

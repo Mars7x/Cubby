@@ -45,6 +45,12 @@ impl GameService for Epic {
         service.request_sync();
     }
 
+    // Epic tells of new builds only with the library, so its check is a
+    // whole sync.
+    fn check_updates(&self, service: &Service) -> Result<(), Error> {
+        service.sync_epic()
+    }
+
     fn info(&self) -> ServiceInfo {
         ServiceInfo {
             source: Source::Epic,

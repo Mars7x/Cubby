@@ -41,7 +41,7 @@ pub use socket::{socket_path, socket_path_in};
 /// number. The app and daemon ship together, so a mismatch means an old daemon
 /// is still running; the app stops it and starts the new one
 /// (`docs/decisions/0004-daemon-and-ipc.md`).
-pub const PROTOCOL_VERSION: u32 = 67;
+pub const PROTOCOL_VERSION: u32 = 68;
 
 /// A service's refusal of a window speaking another protocol: the one
 /// message every Skiff must read alike, whatever its version, so it's

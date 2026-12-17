@@ -33,6 +33,13 @@ impl GameService for Steam {
         service.request_steam_sync();
     }
 
+    fn check_updates(&self, service: &Service) -> Result<(), Error> {
+        match service.steam_session()? {
+            Some(session) => service.check_steam_updates(&session),
+            None => Ok(()),
+        }
+    }
+
     fn info(&self) -> ServiceInfo {
         ServiceInfo {
             source: Source::Steam,
