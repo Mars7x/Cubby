@@ -3,6 +3,30 @@
 Changes that someone using or building Skiff would notice, newest first. Each
 release has a section; work not yet released sits under "Unreleased".
 
+## Unreleased
+
+### The window
+
+- **Check for updates** on Downloads, in its header and on its empty page:
+  asks Steam and Epic now rather than at their hourly check, says
+  "Checking…" until both have answered, and "Up to date" for a moment if
+  nothing has an update.
+- **No counts beside sidebar places.** Places show their names only. The
+  badges for messages waiting, downloads left and wishlist games on sale
+  stay.
+- **Pages come in** with Skaera's shared motion, so every app on Skaera
+  moves the same way.
+
+### For other apps
+
+- **`skiff-steam`** can search a game's Workshop, and its QR sign-in can
+  name the app asking, so other apps can use it as a git dependency.
+
+### Documentation
+
+- **README, interface guidelines, engineering and packaging pages**
+  rewritten to match the code, in plainer words.
+
 ## 0.1.0, 2026-12-14
 
 The first release, as a Flatpak for x86_64.
