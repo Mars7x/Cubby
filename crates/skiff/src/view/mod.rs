@@ -74,9 +74,10 @@ pub(crate) use settings_page::SettingsPage;
 
 #[cfg(test)]
 mod tests {
-    /// The pointer stays an arrow over everything Skiff draws, as in GNOME's
-    /// apps: no hand over buttons, rows or links (`docs/design.md`). Only
-    /// a shop's page shows the cursor its site asks for (`shop_page.rs`).
+    /// Skiff's views never ask for a hand themselves: buttons, rows and
+    /// covers keep the arrow, as in GNOME's apps, and only links show the
+    /// hand, through Skaera's link button (`docs/design.md`). A shop's page
+    /// shows the cursor its site asks for (`shop_page.rs`).
     #[test]
     fn nothing_turns_the_pointer_into_a_hand() {
         let views = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/view");
