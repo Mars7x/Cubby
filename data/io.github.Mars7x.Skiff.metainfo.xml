@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.Mars7x.Skiff</id>
   <name>Skiff</name>
-  <summary>Install and play your Epic and Steam games</summary>
+  <summary>Install and play your Epic, Steam and own games</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT OR Apache-2.0</project_license>
   <developer id="io.github.mars7x">
@@ -16,8 +16,10 @@
     </p>
     <ul>
       <li>Downloads keep going after the window closes</li>
-      <li>Achievements, friends and each game's news and Workshop</li>
-      <li>The stores' own sites, signed in, inside the app</li>
+      <li>Achievements, and each game's news and Workshop</li>
+      <li>Friends and chat from Epic and Steam</li>
+      <li>The stores' own websites, signed in, inside the app</li>
+      <li>Steam games run beside a Steam client kept out of sight</li>
     </ul>
   </description>
   <launchable type="desktop-id">io.github.Mars7x.Skiff.desktop</launchable>
@@ -25,16 +27,8 @@
   <url type="bugtracker">https://github.com/Mars7x/Skiff/issues</url>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/library-dark.png</image>
+      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/skiff.png</image>
       <caption>The library</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/game-dark.png</image>
-      <caption>A game's page</caption>
-    </screenshot>
-    <screenshot>
-      <image>https://raw.githubusercontent.com/Mars7x/Skiff/main/docs/images/downloads-dark.png</image>
-      <caption>Downloads</caption>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>

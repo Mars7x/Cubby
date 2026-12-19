@@ -1,5 +1,12 @@
 # Rebuild Steam in Skiff, minus steamclient
 
+> **Background research, kept as it was written.** What Skiff does now is in
+> decisions [0021](../docs/decisions/0021-steam.md) and
+> [0023](../docs/decisions/0023-hidden-steam.md): Skiff talks to Steam's
+> servers itself, and runs Steam games beside the real Steam client, hidden
+> in its Flatpak. It emulates no part of Steam (no Steamworks runtime, no
+> offline emulator) and changes no game's files.
+>
 > Since 2026-12-14 Skiff is MIT or Apache 2.0, not GPL-3.0-or-later. What this
 > report says about reusing GPL code (Aurelia, SteamKit2, gbe_fork) no longer
 > holds: that code is a reference only.

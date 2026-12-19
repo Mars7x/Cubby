@@ -4,57 +4,111 @@
 
 <h1 align="center">Skiff</h1>
 
-<p align="center">A game launcher for Linux, for Epic Games and Steam, written in Rust.</p>
+<p align="center">A game launcher for GNOME, for your Epic Games, Steam and own games.</p>
 
 ![Skiff](docs/images/skiff.png)
 
-## How it works
+Skiff keeps all your games in one library. It installs and updates them,
+runs Windows games with Proton, keeps their cloud saves in step, and shows
+achievements, friends and chat. Each store's own website opens inside
+Skiff, signed in.
 
-- **Epic Games:** sign in on Epic's own page, inside Skiff. Skiff downloads
-  and updates your games straight from Epic.
-- **Steam:** sign in with your password or a QR code, and Steam Guard.
-  Skiff downloads games from Steam's servers itself. Games that need Steam
-  run beside a Steam client Skiff keeps hidden inside its Flatpak, so you
-  never see it. Steam allows one client per account, so close any other
-  Steam before you play.
-- **Your own games:** add a program (Windows or Linux) or a game installed
-  as a Flatpak with **+**. Skiff finds its cover art by name.
-- **Windows games** run with Proton (GE-Proton, through umu-launcher), each
-  in a prefix of its own, which Skiff downloads and keeps up to date.
-- **For both stores,** cloud saves sync around each launch, and
-  achievements, friends and the stores themselves are in the window.
-- **Downloads** run in a small background service, so they carry on after
-  the window closes. Everything Skiff keeps, games included unless you pick
-  another folder, is under `~/.var/app/io.github.Mars7x.Skiff/`.
+Skiff is written in Rust, on the [Skaera](https://github.com/Mars7x/skaera)
+UI toolkit. It runs on Linux with Wayland, and comes only as a Flatpak.
 
 ## Install
 
 Download `skiff-x86_64.flatpak` from the
 [latest release](https://github.com/Mars7x/Skiff/releases/latest) and open
-it, or install it with:
+it, or install it from a terminal:
 
 ```sh
 flatpak install --user skiff-x86_64.flatpak
 ```
 
-## Build
+Its runtime comes from Flathub, which is added if you don't have it. Skiff
+itself isn't published on Flathub.
 
-To build it yourself you need only `flatpak` and `git`: Rust and everything
-else come from the Flatpak SDK.
+You need a Wayland session, a Vulkan driver, and a keyring (GNOME Keyring,
+KWallet or the Secret portal) to remember your sign-ins.
+
+## Build it yourself
+
+You need only `flatpak` and `git`. Rust and everything else come from the
+Flatpak SDK.
 
 ```sh
 git clone https://github.com/Mars7x/Skiff
 cd Skiff
 scripts/install-flatpak.sh
+flatpak run io.github.Mars7x.Skiff
 ```
 
-The script fetches [Skaera](https://github.com/Mars7x/skaera), the UI toolkit,
-beside Skiff the first time, installs Flathub's builder if needed, then builds
-the Flatpak and installs it for your user. The first build downloads the SDK
-and takes a while. Run it again to update.
+The script:
 
-How Skiff is made is in [docs/](docs/README.md), and the Flatpak in
+1. clones Skaera beside Skiff (into `../skaera`) the first time;
+2. installs Flathub's builder (`org.flatpak.Builder`) if it's missing;
+3. builds the Flatpak and installs it for your user.
+
+The first build downloads the SDK and takes a while. Run the script again
+to update. More detail is in
 [packaging/flatpak/](packaging/flatpak/README.md).
+
+## How it works with each store
+
+### Epic Games
+
+- **Sign in** on Epic's own page, shown inside Skiff.
+- **Downloads and updates** come straight from Epic's servers.
+- **Cloud saves** sync before and after each session.
+
+### Steam
+
+- **Sign in** with your name and password, or a QR code from the Steam
+  app, then Steam Guard.
+- **Downloads and updates** come straight from Steam's servers, through
+  Skiff's own Steam client code.
+- **Playing:** most Steam games need a running Steam client. Skiff keeps
+  the real Steam client hidden inside its Flatpak and starts each game
+  beside it, so you never see Steam. Skiff doesn't imitate Steam or change
+  any game's files.
+- **One Steam at a time:** Steam allows one client per account, so close
+  any other Steam before you play.
+- **Games you installed with your own Steam client** show too, once you
+  choose its folder in Settings.
+
+### Your own games
+
+- **Add** a program (Windows or Linux) or a game installed as a Flatpak
+  with **+** in the library, or drop a program on the window.
+- Skiff finds cover art for it by name.
+- Its saves are found and backed up using
+  [Ludusavi's](https://github.com/mtkennerly/ludusavi) list of save
+  locations.
+
+### Windows games
+
+Windows games run with Proton (GE-Proton by default), through
+[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher). Each
+game gets a Windows folder of its own (a prefix). Skiff downloads Proton
+and keeps it up to date.
+
+## Good to know
+
+- **Downloads carry on after you close the window.** A small background
+  service, `skiffd`, does the work, and stops itself when there's nothing
+  to do.
+- **Your files:** everything Skiff keeps is under
+  `~/.var/app/io.github.Mars7x.Skiff/`. Games go there too, unless you
+  choose another folder or drive.
+- **Extras while playing:** Gamescope and MangoHud (as Flatpak extensions)
+  and GameMode. Settings, Compatibility says how to install them.
+
+## How Skiff is made
+
+- [docs/](docs/README.md): the interface guidelines, how the code is split,
+  every workaround, and the decisions behind it all.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
 
 ## Licence
 

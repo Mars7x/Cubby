@@ -1,8 +1,17 @@
 # Engineering
 
-How Skiff's code is split, what each part may depend on, and how it is
-verified. Interface rules are in [design.md](design.md); the reasons behind the
-larger choices are in [decisions/](decisions/README.md). Every workaround, and what would remove it, is in [workarounds.md](workarounds.md).
+How Skiff's code is split, what each part may depend on, and how it's
+built and tested. Related pages:
+
+- [design.md](design.md): the interface guidelines.
+- [decisions/](decisions/README.md): the reasons behind the larger choices.
+- [workarounds.md](workarounds.md): every workaround, and what would
+  remove it.
+
+In short: Skiff is three programs. A background service, `skiffd`, does
+the work. The window, `skiff`, shows what the service reports. A helper,
+`skiff-web`, draws the shops' websites. They're split into nine Rust
+crates, and run only inside the Flatpak.
 
 ## Processes
 
@@ -15,9 +24,11 @@ Skiff runs as three programs:
 | `skiff-web` | The store's helper: Chromium (CEF) drawing a shop's site off screen for the window ([0017](decisions/0017-store-web-view.md)). Started by the window while a shop is open. |
 
 The window and the service talk over a Unix socket, using the messages in
-`skiff-proto`. The window starts the service if nothing answers on the socket.
-Closing the window leaves the service running. The reasons are in
-[decision 0004](decisions/0004-daemon-and-ipc.md).
+`skiff-proto`. Both sides must speak the same protocol version
+(`PROTOCOL_VERSION` in `crates/skiff-proto/src/lib.rs`, raised with every
+change to the messages). The window starts the service if nothing answers
+on the socket. Closing the window leaves the service running. The reasons
+are in [decision 0004](decisions/0004-daemon-and-ipc.md).
 
 Skiff ships as the Flatpak `io.github.Mars7x.Skiff`
 ([decision 0022](decisions/0022-flatpak.md)), and runs only there:
@@ -61,7 +72,7 @@ then it's started with `flatpak run io.github.Mars7x.Skiff`.
 | --- | --- |
 | To run | A Wayland session and a Vulkan driver; a Secret Service (GNOME Keyring, KWallet) or the Secret portal, for sign-ins. umu-launcher, Fossilize, Chromium and Valve's Steam launcher are built into the Flatpak, and umu downloads Proton and the Steam Linux Runtime on first use |
 | To build the Flatpak | `flatpak` and `git`: the SDK brings Rust; Skaera beside this repository at `../skaera` ([0003](decisions/0003-shared-gpui-fork.md)) |
-| To build and test outside it | Rust through [rustup](https://rustup.rs) (`rust-toolchain.toml` pins the version); a system linker, which Rust calls as `cc` (Fedora's `gcc`, Debian's `build-essential`, Arch's `base-devel`), with no development headers |
+| To build and test outside it (development only; Skiff itself runs only in the Flatpak) | Rust through [rustup](https://rustup.rs) (`rust-toolchain.toml` pins the version); a system linker, which Rust calls as `cc` (Fedora's `gcc`, Debian's `build-essential`, Arch's `base-devel`), with no development headers; Skaera at `../skaera` |
 
 What the command line takes (`crates/skiff/src/main.rs`), after
 `flatpak run io.github.Mars7x.Skiff`:
@@ -93,12 +104,12 @@ Anything else on the command line is refused.
 | `skiff-core` | The domain model: `Game`, `GameId`, `InstallState`, `Job`, `GameSettings`, preferences, save rules. Plain data and the rules about it; `sandbox.rs` says what Skiff's Flatpak sandbox reaches | `serde` only |
 | `skiff-proto` | Requests, replies and events; framing; the socket's path | `skiff-core`, `serde`, `postcard` |
 | `skiff-epic` | Epic's web API: sign-in, tokens, the library, the catalogue, pictures, builds, cloud saves, achievements, friends; its binary manifests and chunk files, read and (for saves) written. Parsing apart from requests, tested on Epic's replies as text | `skiff-core`, `serde`, `serde_json`, `ureq` ([0009](decisions/0009-http-client.md)), `flate2` (on `miniz_oxide`), `sha1` |
-| `skiff-steam` | Skiff's own client of Steam's servers ([0021](decisions/0021-steam.md)): the connection manager session over a WebSocket, sign-in, the library and store details, PICS, depots and their chunks, cloud saves, achievements, friends, chat, Workshop and shader caches; and the Steam client on this computer (`local.rs`) | `skiff-core`, `serde`, `serde_json`, `tungstenite`, `rustls`, `ureq`, `prost`, `rsa`, `aes`, `cbc`, `ruzstd`, `lzma-rs`, `flate2`, `sha1` |
-| `skiff-install` | The download engine, for any store: installs a plan (files cut from chunks) from a source of verified chunks, fetching ahead on parallel threads within a memory budget (`run.rs`), checking every file's SHA-1, recording finished files so a stopped install resumes; verifies and removes installs | `sha1` |
-| `skiff-runner` | Starting games: the command for a game (umu-run with `WINEPREFIX`, `GAMEID`, `STORE`, `PROTONPATH`; Proton beside Steam's client; or the program itself), wrapped in MangoHud and Gamescope when asked and installed; finding Proton builds; finding the umu-launcher built into the Flatpak; umu's fix database | `skiff-core`, `serde`, `ureq` |
+| `skiff-steam` | Skiff's own client of Steam's servers ([0021](decisions/0021-steam.md)): the session with Steam's connection managers over a WebSocket, sign-in (password or QR code), the library and store details, PICS (Steam's product info), depots and their chunks, cloud saves, achievements, friends, chat, Workshop search and downloads, and shader caches; and the user's own Steam client's installed games (`local.rs`). Other apps can use it too, as a git dependency | `serde`, `serde_json`, `tungstenite`, `rustls`, `webpki-roots`, `ureq`, `prost`, `flate2`, `rsa`, `rand_core`, `base64`, `indexmap`, `sha1`, `aes`, `cbc`, `ruzstd`, `lzma-rs` |
+| `skiff-install` | The download engine, for any store: installs a plan (files cut from chunks) from a source of verified chunks, fetching ahead on parallel threads within a memory budget (`run.rs`), checking every file's SHA-1, recording finished files so a stopped install resumes; verifies and removes installs | `sha1`, `rustix` |
+| `skiff-runner` | Starting games: the command for a game (umu-run with `WINEPREFIX`, `GAMEID`, `STORE`, `PROTONPATH`; Proton beside Steam's client; or the program itself), wrapped in MangoHud and Gamescope when asked and installed; finding Proton builds; finding the umu-launcher built into the Flatpak; umu's fix database | `skiff-core`, `serde`, `serde_json`, `ureq` |
 | `skiffd` | The service: the library on disk, the socket server, answering requests, each game service's account and sync, the download queue, starting and stopping games, cloud saves, achievements, and setting up what runs Windows games | Everything except the window |
 | `skiff-web` | The store's web view: the window's side (`lib.rs`, plain Rust) and the helper program that runs CEF (`src/bin/skiff-web.rs`, built with the `engine` feature) | `skiff-proto`, `serde`, `rustix`, `cef` (helper only) |
-| `skiff` | The window: the library, game pages, friends, shops, sidebar and window frame, as a client of the service | `skiff-core`, `skiff-proto`, `skiff-web` (without `engine`), Skaera, `async-channel`, `ashpd`, `qrcode` |
+| `skiff` | The window: the library, game pages, friends, shops, sidebar and window frame, as a client of the service | `skiff-core`, `skiff-proto`, `skiff-web` (without `engine`), Skaera, `async-channel`, `ashpd`, `jiff`, `image`, `qrcode` |
 
 ### Rules at the boundaries
 
@@ -214,7 +225,7 @@ Anything else on the command line is refused.
 | Game colours | `crates/skiff/src/view/art_colours.rs` | A game's page, accent and library card colours, worked out from its art and held to their contrast ([design.md](design.md#the-game-page)) |
 | Remembered | `crates/skiff/src/view/remembered.rs` | What the window keeps between launches in `$XDG_STATE_HOME/skiff/window`: the library's sort and the sidebar's rows as last shown |
 | Launch window | `crates/skiff/src/view/launch_window.rs` | The small window `skiff play` shows while a game gets ready ([0025](decisions/0025-wayland-and-app-grid.md)) |
-| Accounts | `crates/skiff/src/view/accounts.rs`, `password_sign_in.rs` | A row per service under Integrations in Settings, and who is signed in. Epic: opens its sign-in page in the store's place, whose last page the store's browser reads and hands to the service, which exchanges it for the tokens ([0006](decisions/0006-epic-sign-in.md), [0017](decisions/0017-store-web-view.md)). Steam: name and password, or a QR code for the Steam app, then Steam Guard ([0021](decisions/0021-steam.md)). In the Flatpak, the Steam client's folder is chosen here through the file chooser |
+| Accounts | `crates/skiff/src/view/accounts.rs`, `password_sign_in.rs` | A row per service under Integrations in Settings, and who is signed in. Epic: opens its sign-in page in the store's place, whose last page the store's browser reads and hands to the service, which exchanges it for the tokens ([0006](decisions/0006-epic-sign-in.md), [0017](decisions/0017-store-web-view.md)). Steam: name and password, or a QR code for the Steam app, then Steam Guard ([0021](decisions/0021-steam.md)). The user's own Steam client's folder, for the games it installed, is chosen here through the file chooser |
 | Navigation | `crates/skiff/src/view/navigation.rs` | The places (a service's games and shop are `Place::Games(source)` and `Place::Shop(source)`, from the daemon's list of services), a game's tabs, the library's sort, and the back and forward history within a place |
 | Game page | `crates/skiff/src/view/game/` | The page (`mod.rs`) and a file per tab: `overview.rs`, `saves.rs`, `add_ons.rs`, `achievements.rs`, `news.rs`, `workshop.rs`, `settings.rs`. Which tabs, menu items and badge a game has come from its service's features |
 | Shop | `crates/skiff/src/view/shop_page.rs`, `web.rs`, `skiff-web` | A service's shop site in Chromium off screen ([0017](decisions/0017-store-web-view.md)): its address, hosts, hidden parts, launcher scheme and colour come from the daemon (`skiff_proto::Shop`) and go to the helper as a `Site` |
@@ -223,7 +234,7 @@ Anything else on the command line is refused.
 | Background | `crates/skiff/src/background.rs` | In the Flatpak, asks the Background portal to let the service run with no window |
 | Menus | `crates/skiff/src/view/menu.rs` | What menus hold and what their rows do; Skaera's `PopoverMenu` and `MenuButton` draw them, in the window: solid, and frosted only over a game page's blurred art |
 | Controls | Skaera's widgets (`skaera::widgets`) | Every button, row, switch, menu, dialog and scrollbar is a Skaera widget; views draw no controls of their own, and place no shadows: every page, pane and dialog casts its header and footer shadows from `ToolbarView` (`scripts/check-nothing-custom.sh`, run by the tests) |
-| Motion | `crates/skiff/src/view/motion.rs`, over `skaera::widgets::motion` | Everything that moves: `appear` (a page or tab coming in rising, again when its key changes) and `arrive` (content after loading, fading in once); `Presence` (a dialog, menu or notice drawn from its last state while it fades out after closing, inert as it goes); `Joins` with `gap` (rows opening their place then fading in, and the reverse); `picture` (an image fading in once loaded); `ThemeFade` (the window's palette blending into the next, with the art's backdrop in `root.rs`). `Layer` fades, moves (in paint only) or makes inert without a layout node, so the layout kept between frames holds while things move. Each asks for frames (`next_frame`) only while it moves; time comes from `now`, which never steps more than 34 ms between readings, so a slow frame holds motion back rather than skipping it, and which tests move on. The durations, eases, fades, springs, `Presence`, `Layer` and the clock are the shared `skaera::widgets::motion`; the rest is Skiff's. With the desktop's animations off (read through the portal, `skaera::widgets::desktop`) all of it is at once |
+| Motion | `crates/skiff/src/view/motion.rs`, over `skaera::widgets::motion` | Everything that moves: Skaera's `appear` (a page or tab coming in rising, again when its key changes) and `arrive` (content after loading, fading in once), shared with Skaera's other apps; `Presence` (a dialog, menu or notice drawn from its last state while it fades out after closing, inert as it goes); `Joins` with `gap` (rows opening their place then fading in, and the reverse); `picture` (an image fading in once loaded); `ThemeFade` (the window's palette blending into the next, with the art's backdrop in `root.rs`). `Layer` fades, moves (in paint only) or makes inert without a layout node, so the layout kept between frames holds while things move. Each asks for frames (`next_frame`) only while it moves; time comes from `now`, which never steps more than 34 ms between readings, so a slow frame holds motion back rather than skipping it, and which tests move on. The durations, eases, fades, springs, `Presence`, `Layer` and the clock are the shared `skaera::widgets::motion`; the rest is Skiff's. With the desktop's animations off (read through the portal, `skaera::widgets::desktop`) all of it is at once |
 | Long lists | Skaera's `LazyRows`, `GridView` | Lists in a scrolling page or pane (the library's covers, a game's achievements, those compared on a profile, the wishlist, the friends and chats lists, a conversation) build only the rows near the screen, in a page that scrolls as a whole, so they can sit under a game's art and tabs. Skaera keeps layout nodes from one frame to the next where they're built the same, so a frame that changes no layout (scrolling, hovering) computes almost none. Release builds are optimised as one program (`[profile.release]`, about 5% more) |
 | Scrollbars | Skaera's `ScrollBar` | Aera's overlay scrollbar over every scroll area, kept per area in `root.rs` |
 | Key art | `crates/skiff/src/view/key_art.rs` | Reads key art once in the background (the `image` crate, already built for Skaera): the picture, ready for Skaera, its shape, and a blurred copy (sampled at 48 pixels, smoothed to 1,280, about as wide as the page draws it, and dithered by half a level), washed in OKLab for the palette in use (a change of palette reads it again), that the game page stretches behind itself, with Blur on, as one opaque layer for its colour (a separate wash layer showed a light ring at the window's rounded corner); the last 12 used are kept |
@@ -256,19 +267,12 @@ Anything else on the command line is refused.
 - **Refusals show as notices.** A request the service refuses becomes a
   `StoreEvent::Refused`; the window shows why at its foot for six seconds,
   with a button to dismiss it.
-- **`skiff downloads`**, `skiff compatibility` and `skiff settings` open on
-  those pages; `skiff friends` on Friends; `skiff shop` (or `skiff store`)
-  on the shop ([Building and running](#building-and-running)).
+- **The command line** is in [Building and running](#building-and-running).
 - **Changes wait for the service.** Marking a favourite or flipping a switch
   on a game page sends a request; the change shows when the service's event
   arrives (`GameChanged`, `SettingsChanged`).
 - **A game page loads its settings when it opens**, and again after a
   reconnect; the store asks once per game and keeps them current from events.
-- **`skiff GAME-ID`** (`skiff epic:Fortnite`) opens with that game's page, for
-  desktop shortcuts to a game. **`skiff play GAME-ID`** starts the game with no
-  window, as a game's launcher in the app grid does
-  ([0025](decisions/0025-wayland-and-app-grid.md)); if it can't, the window
-  opens on the game's page. Anything else on the command line is refused.
 - **Colour scheme and accent:** Skaera reports the desktop's scheme and Skiff
   follows it; the accent and the animations setting are read from the
   portal by Skaera's widgets (`skaera::widgets::Desktop`, read before the
@@ -325,11 +329,18 @@ Anything else on the command line is refused.
   state under the header's id, not in the frame's listeners, which Skaera
   rebuilds each frame: a redraw between press and drag used to forget it.
   A UI test holds it to that.
-- **The keyboard:** Tab and Shift+Tab move between the sidebar, the header
-  bar and the page, not through every control; the arrows move within
-  them (the sidebar's places, the covers). A cover's card is what takes the
-  focus and opens, its ring round the card's corners. Escape and Backspace
-  leave a game's page or a profile. UI tests hold each of these.
+- **The keyboard:** Tab and Shift+Tab move between sections (the sidebar,
+  the header bar, the page, a bar at the foot), not through every control.
+  The arrows move the focus to the nearest control that way on screen, so
+  they reach everything (Skaera's `Window::focus_toward`). A cover's card is
+  what takes the focus and opens; it lifts, and the accent ring follows the
+  card's own corners (Skaera's `focus::Ring`, followed by the window in
+  `root.rs`). Escape and Backspace leave a game's page or a profile. UI
+  tests hold each of these.
+- **The pointer:** only Skaera's links show the hand. A test
+  (`view/mod.rs`, `nothing_turns_the_pointer_into_a_hand`) keeps Skiff's
+  views from setting it; only a shop's page shows the cursor its site asks
+  for (`shop_page.rs`).
 - **Motion support in Skaera:** an app-wide switch for animations
   (`App::animations_enabled`, which Skaera's own scroll settle and scroll
   shadow follow), `Window::with_element_opacity` made public (each primitive
@@ -431,7 +442,7 @@ service.
 
 ## Roadmap
 
-- **Not yet:** a link to the source code in About Skiff, once the
-  repository is public.
+- **Not yet:** a link to the source code in About Skiff. The repository
+  is public now.
 - **Not planned:** publishing on Flathub. The Flatpak is built and
   installed from this repository ([packaging/flatpak](../packaging/flatpak/README.md)).
