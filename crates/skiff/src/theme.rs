@@ -71,6 +71,6 @@ mod tests {
             skaera::widgets::style::size::WINDOW_RADIUS,
             px(skaera::widgets::style::radius::SURFACE)
         );
-        assert_eq!((PAGE_DARK, PAGE_LIGHT), (0x101010, 0xfafafa));
+        assert_eq!((PAGE_DARK, PAGE_LIGHT), (0x000000, 0xfafafa));
     }
 }
