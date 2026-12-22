@@ -35,18 +35,20 @@ The manifest builds from the working trees of this repository and of
 | --- | --- |
 | `io.github.Mars7x.Skiff.yml` | The manifest: the runtime, permissions, and every module built into the Flatpak |
 | `cargo-sources.json` | Every crate the build needs, so it can build offline |
+| `umu-arm-runtime-updates.patch` | Has umu-launcher keep its ARM runtime up to date. Goes once umu releases its own fix |
 
 Built into the Flatpak besides Skiff: umu-launcher, Chromium (CEF) for the
 shops, zypak (so Chromium can sandbox itself inside Flatpak), Fossilize
 (shader caches), `vulkaninfo`, and Valve's Steam launcher, which downloads
-the Steam client Skiff runs hidden.
+the Steam client Skiff runs hidden (on ARM, Skiff fetches that client itself).
 
 ## On GitHub
 
-`.github/workflows/flatpak.yml` builds the Flatpak for x86_64 on every
-push to `main` and on pull requests, and keeps `skiff-x86_64.flatpak` as
-the run's artifact. Pushing a tag such as `v0.1.0` also publishes that
-bundle as the tag's release.
+`.github/workflows/flatpak.yml` builds the Flatpak for x86_64 and for
+aarch64 (ARM) on every push to `main` and on pull requests, and keeps
+`skiff-x86_64.flatpak` and `skiff-aarch64.flatpak` as the run's artifacts.
+Pushing a tag such as `v0.1.0` also publishes both as the tag's release,
+once both have built.
 
 ## When something changes
 

@@ -83,7 +83,14 @@ impl Stored {
 /// The tools that run alongside games, found on `path` (the `PATH`
 /// variable's folders). Each is named as people know it, and found by its
 /// program's name.
+///
+/// Flathub has no MangoHud for ARM, so there it's named only if it's found:
+/// the window offers what's named.
 pub(crate) fn find_tools(path: Option<&std::ffi::OsStr>) -> Vec<Tool> {
+    find_tools_on(path, cfg!(target_arch = "aarch64"))
+}
+
+fn find_tools_on(path: Option<&std::ffi::OsStr>, arm: bool) -> Vec<Tool> {
     let folders: Vec<PathBuf> = path
         .map(|path| std::env::split_paths(path).collect())
         .unwrap_or_default();
@@ -100,6 +107,7 @@ pub(crate) fn find_tools(path: Option<&std::ffi::OsStr>) -> Vec<Tool> {
                 path,
             }
         })
+        .filter(|tool| tool.installed || !arm || tool.name != "MangoHud")
         .collect();
     // Asked through its portal, so it's there when GameMode is installed
     // outside the sandbox (`game_mode.rs`).
@@ -133,5 +141,18 @@ mod tests {
         let found: Vec<_> = tools.iter().map(|tool| tool.installed).collect();
         assert_eq!(found, [false, true, false]);
         assert!(find_tools(None).iter().all(|tool| tool.path.is_none()));
+    }
+
+    #[test]
+    fn mangohud_is_offered_on_arm_only_where_it_is_installed() {
+        let named = |path: Option<&std::ffi::OsStr>, arm| {
+            find_tools_on(path, arm)
+                .iter()
+                .any(|tool| tool.name == "MangoHud")
+        };
+        assert!(named(None, false) && !named(None, true));
+        let folder = tempfile::tempdir().unwrap();
+        std::fs::write(folder.path().join("mangohud"), b"").unwrap();
+        assert!(named(Some(folder.path().as_os_str()), true));
     }
 }

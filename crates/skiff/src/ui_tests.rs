@@ -771,6 +771,22 @@ fn going_back_never_lands_on_a_game_or_another_place(cx: &mut TestAppContext) {
     assert_eq!(shown(window), ["charlie"]);
 }
 
+/// An extra this computer can't have (MangoHud on ARM) has no switches.
+#[skaera::test]
+fn an_extra_not_made_for_this_computer_is_not_offered(cx: &mut TestAppContext) {
+    let (skiff, window) = open(cx, library());
+    skiff.update(window, |skiff, cx| {
+        skiff.store_for_test().update(cx, |store, cx| {
+            store.drop_tool_for_test("MangoHud");
+            cx.notify();
+        })
+    });
+    click(window, tile("alpha"));
+    click(window, "tab-Settings");
+    assert!(window.debug_bounds("setting-gamescope").is_some());
+    assert!(window.debug_bounds("setting-mangohud").is_none());
+}
+
 /// Moves two fingers on the touchpad over `at` by each of `by`, a sixtieth of
 /// a second apart, and leaves them there.
 fn fingers(

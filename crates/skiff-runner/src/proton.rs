@@ -13,7 +13,8 @@ pub struct ProtonBuild {
 
 /// Every Proton build in `folders` (each a folder of builds: Steam's
 /// `compatibilitytools.d`, `steamapps/common`, Skiff's own), newest-looking
-/// name first. A build is a folder holding a `proton` file.
+/// name first. A build is a folder holding a `proton` file, made for this
+/// computer's processor.
 pub fn proton_builds(folders: &[PathBuf]) -> Vec<ProtonBuild> {
     let mut builds: Vec<ProtonBuild> = folders
         .iter()
@@ -22,6 +23,7 @@ pub fn proton_builds(folders: &[PathBuf]) -> Vec<ProtonBuild> {
         .flatten()
         .map(|entry| entry.path())
         .filter(|path| path.join("proton").is_file())
+        .filter(|path| made_for(path, cfg!(target_arch = "aarch64")))
         .filter_map(|path| {
             let name = path.file_name()?.to_string_lossy().into_owned();
             Some(ProtonBuild { name, path })
@@ -30,6 +32,19 @@ pub fn proton_builds(folders: &[PathBuf]) -> Vec<ProtonBuild> {
     builds.sort_by_key(|build| std::cmp::Reverse(natural(&build.name)));
     builds.dedup_by(|a, b| a.name == b.name);
     builds
+}
+
+/// Whether the build in `folder` runs on an ARM computer (`arm`), or an x86
+/// one: Wine's own half is made for one of them. A build that shows neither
+/// is taken to.
+fn made_for(folder: &Path, arm: bool) -> bool {
+    let has = |unix: &str| folder.join("files/lib/wine").join(unix).is_dir();
+    let (ours, theirs) = if arm {
+        ("aarch64-unix", "x86_64-unix")
+    } else {
+        ("x86_64-unix", "aarch64-unix")
+    };
+    has(ours) || !has(theirs)
 }
 
 /// The Proton build Windows games run with when none is chosen, as
@@ -141,6 +156,19 @@ mod tests {
         )
         .unwrap();
         assert!(!fixes_break_under_steam(build.path()));
+    }
+
+    #[test]
+    fn builds_for_the_other_processor_are_left_out() {
+        let build = tempfile::tempdir().unwrap();
+        assert!(made_for(build.path(), true) && made_for(build.path(), false));
+        let wine = build.path().join("files/lib/wine");
+        // Every build has the Windows half for x86.
+        std::fs::create_dir_all(wine.join("x86_64-windows")).unwrap();
+        std::fs::create_dir_all(wine.join("aarch64-unix")).unwrap();
+        assert!(made_for(build.path(), true) && !made_for(build.path(), false));
+        std::fs::rename(wine.join("aarch64-unix"), wine.join("x86_64-unix")).unwrap();
+        assert!(!made_for(build.path(), true) && made_for(build.path(), false));
     }
 
     #[test]

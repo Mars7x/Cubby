@@ -47,35 +47,37 @@ pub(super) fn settings_tab(
         }
         Runner::Native => vec![
             ActionRow::new("Runs on Linux")
-                .subtitle("Directly, without Proton")
+                .subtitle("Without Proton")
                 .build(theme)
                 .into_any_element(),
         ],
     };
 
-    let mut toggles: Vec<(&'static str, &'static str, &'static str, bool, Toggle)> = vec![
-        (
-            "gamescope",
-            "Run in a window of its own",
-            "Gamescope",
-            settings.gamescope.is_some(),
-            |s| {
-                s.gamescope = match s.gamescope {
-                    Some(_) => None,
-                    None => Some(Gamescope::default()),
-                }
-            },
-        ),
-        (
+    let mut toggles: Vec<(&'static str, &'static str, &'static str, bool, Toggle)> = vec![(
+        "gamescope",
+        "Run in a window of its own",
+        "Gamescope",
+        settings.gamescope.is_some(),
+        |s| {
+            s.gamescope = match s.gamescope {
+                Some(_) => None,
+                None => Some(Gamescope::default()),
+            }
+        },
+    )];
+    // MangoHud isn't made for every computer (ARM).
+    let overlay = skiff.store.read(cx).offers_tool("MangoHud");
+    if overlay {
+        toggles.push((
             "mangohud",
             "Frame rate overlay",
             "MangoHud",
             settings.mangohud,
             |s| s.mangohud = !s.mangohud,
-        ),
-    ];
+        ));
+    }
     // How MangoHud starts, while it's on.
-    if settings.mangohud {
+    if overlay && settings.mangohud {
         toggles.push((
             "mangohud-hidden",
             "Start the overlay hidden",
