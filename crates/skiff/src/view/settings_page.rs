@@ -78,6 +78,10 @@ pub(super) fn dialog(
     let across = f32::from(window.viewport_size().width);
     let sheet = skaera::widgets::dialog::is_sheet(window);
     let width = content_width(across, sheet);
+    // Over a game's page, which blurs its art, glass (Skaera's surface
+    // rule); what's in it in the palette for what floats.
+    let palette = super::dialog_palette(theme, over_art);
+    let theme = &skaera::widgets::dialog::content_palette(&palette);
     let content = match page {
         SettingsPage::General => body(skiff, width, theme, cx),
         SettingsPage::Compatibility => super::compat::body(skiff, width, theme, cx),
@@ -89,9 +93,7 @@ pub(super) fn dialog(
     let entity = cx.entity().downgrade();
     let closing = entity.clone();
     PreferencesDialog::new("settings", "Settings")
-        // Over a game's page, which blurs its art, glass (Skaera's surface
-        // rule).
-        .palette(&super::dialog_palette(theme, over_art))
+        .palette(&palette)
         .sheet(sheet)
         .phase(phase)
         .pages(SettingsPage::ALL.map(SettingsPage::tab))

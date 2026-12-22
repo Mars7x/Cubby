@@ -131,6 +131,13 @@ pub(super) fn account_button(
         return None;
     }
     let (status, connected) = status_now(skiff, cx);
+    // The card floats, so what's in it is in the palette for that; over a
+    // game's blurred art the card is glass, and keeps the page's.
+    let floating = if theme.blurred {
+        theme.clone()
+    } else {
+        theme.raised()
+    };
     let dot = connected.then(|| super::status::presence(status));
     Some(
         MenuButton::new("account")
@@ -139,7 +146,7 @@ pub(super) fn account_button(
             .palette(theme)
             .open(skiff.account_open)
             .on_toggle(cx.listener(|skiff, open: &bool, _, cx| skiff.toggle_account(*open, cx)))
-            .popover(card(skiff, &accounts, theme, cx)),
+            .popover(card(skiff, &accounts, &floating, cx)),
     )
 }
 
