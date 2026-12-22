@@ -13,5 +13,5 @@ pub mod command;
 pub mod proton;
 pub mod umu;
 
-pub use command::{Command, Game, SteamClient, Tools, command};
+pub use command::{Command, Game, SteamClient, Tools, Translator, command};
 pub use proton::{ProtonBuild, proton_builds};

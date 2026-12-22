@@ -267,12 +267,20 @@ impl Service {
             (_, None) if wants_proton => self.proton_anti_cheat_due(game),
             _ => false,
         };
+        // On an ARM computer, an x86 Linux game is translated.
+        #[cfg(feature = "steam")]
+        let translated = !wants_proton && self.needs_translating(&executable, &installation.path);
+        #[cfg(feature = "steam")]
+        let translator_due = translated && self.translator_due();
+        #[cfg(not(feature = "steam"))]
+        let translator_due = false;
         let build = proton.clone().or_else(|| self.default_proton());
         *progress = StartProgress::new(plan(&Foreseen {
             steam: beside == Some(true),
-            tools: wants_proton
-                && beside.is_some()
-                && (build.is_none() || self.steam_runtime().is_none()),
+            tools: translator_due
+                || wants_proton
+                    && beside.is_some()
+                    && (build.is_none() || self.steam_runtime().is_none()),
             anti_cheat: tools_due,
             saves: matches!(save_place, Ok(Some(_))),
             libraries: wants_proton && !prefix.join("skiff-install-scripts.txt").exists(),
@@ -296,6 +304,17 @@ impl Service {
                 }
             })?,
             _ => None,
+        };
+        self.unless_stopped(game)?;
+        let translator = None;
+        #[cfg(feature = "steam")]
+        let translator = if translated {
+            if translator_due && progress.reach(StartStep::Tools) {
+                report(progress);
+            }
+            Some(self.translator()?)
+        } else {
+            translator
         };
         self.unless_stopped(game)?;
         let launch_template =
@@ -512,6 +531,7 @@ impl Service {
                 umu_folders: self.umu_folders_path(),
                 proton,
                 steam_client,
+                translator,
                 gamescope: tool("Gamescope"),
                 mangohud: tool("MangoHud"),
             },
@@ -1169,7 +1189,8 @@ pub(crate) fn make_native_programs_runnable(folder: &Path) {
     }
 }
 
-fn is_native_program(path: &Path) -> bool {
+/// Whether `path` is a script, or an ELF program rather than a library.
+pub(crate) fn is_native_program(path: &Path) -> bool {
     let Ok(mut file) = std::fs::File::open(path) else {
         return false;
     };
@@ -1351,7 +1372,8 @@ impl Watch {
 struct Foreseen {
     /// The hidden Steam client must start (decision 0023).
     steam: bool,
-    /// umu, its runtime or GE-Proton must be set up.
+    /// umu, its runtime or GE-Proton must be set up; or, for an x86 Linux
+    /// game on ARM, what translates it.
     tools: bool,
     /// An anti-cheat runtime must be installed or updated.
     anti_cheat: bool,

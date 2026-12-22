@@ -78,6 +78,14 @@ Skiff installed run beside it.
     `userdata/ACCOUNT/APPID/remote` (`steam/saves.rs`,
     `bring_down_other_saves`). Any that can't be had, the window asks
     whether to play anyway ([0012](0012-cloud-saves.md)).
+  - The client is asked to bring those kept through its API down itself
+    (`steam steam://nop +cloud_sync_down APPID`, `client.rs`, `sync_down`), so it has
+    a record of them. With files Skiff put there and no record, it called
+    a conflict as the game exited (Portal 2's `cfg/config.cfg`,
+    2026-12-22) and sent nothing up. Skiff fetches only what it doesn't.
+  - A game with saves in its own folder is linked from where the client
+    looks for it, `steamapps/common/NAME` (`link_install`). Without that
+    the client found no saves, and went to remove the cloud's as deleted.
   - Steam games have no cloud saves switch: the client sends their saves
     up whatever Skiff does, so Skiff always brings them down too.
   - A game doesn't start beside a client signed in to another account than
@@ -91,6 +99,12 @@ Skiff installed run beside it.
     The client's cloud log says when its sync on exit is done, uploaded or
     with nothing new (`client.rs`, `exit_sync_finished`), usually within a
     second; Skiff waits up to a minute only if it never says.
+  - Unless the client missed them: for a game with a Linux build it looks
+    where that build keeps its saves, even while the Windows build is
+    played (seen with Silksong, 2026-12-21: "Found 0 files", and nothing
+    sent). When the client is done and the cloud still has only what was
+    there before the start, Skiff sends the saves up itself. The cloud
+    hasn't changed, so there's no conflict to make.
   - The client's own cloud setting stays on: the file that turns it off
     per game (`sharedconfig.vdf`) roams to the user's other computers.
   - A save changed both here and in the cloud since they last matched (a

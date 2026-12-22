@@ -41,10 +41,23 @@ pub struct Tools {
     /// installed (its existing prefix), or one Skiff runs with the hidden
     /// Steam client (decision 0023).
     pub steam_client: Option<SteamClient>,
+    /// What runs an x86 Linux game on an ARM computer; `None` where the
+    /// game runs as it is.
+    pub translator: Option<Translator>,
     /// Gamescope, the nested compositor.
     pub gamescope: Option<PathBuf>,
     /// MangoHud's wrapper, the frame rate overlay.
     pub mangohud: Option<PathBuf>,
+}
+
+/// A program that runs programs made for another processor: FEX, which runs
+/// x86 Linux games on ARM.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Translator {
+    /// The program, given the game's as its first argument.
+    pub program: PathBuf,
+    /// What it's told through the environment.
+    pub environment: Vec<(String, String)>,
 }
 
 /// A Steam client a game is run beside.
@@ -195,6 +208,10 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                 environment.push(("SteamAppId".into(), appid.to_owned()));
                 environment.push(("SteamGameId".into(), appid.to_owned()));
             }
+            if let Some(translator) = &tools.translator {
+                environment.extend(translator.environment.iter().cloned());
+                words.push(text(&translator.program));
+            }
             words.push(text(&game.executable));
         }
     }
@@ -320,9 +337,33 @@ mod tests {
             umu_folders: Some("/app/data".into()),
             proton: Some("/steam/compatibilitytools.d/GE-Proton".into()),
             steam_client: None,
+            translator: None,
             gamescope: Some("/usr/bin/gamescope".into()),
             mangohud: Some("/usr/bin/mangohud".into()),
         }
+    }
+
+    #[test]
+    fn an_x86_linux_game_runs_through_the_translator_on_arm() {
+        let mut tools = tools();
+        tools.translator = Some(Translator {
+            program: "/tools/fex/usr/bin/FEX".into(),
+            environment: vec![("FEX_PORTABLE".into(), "1".into())],
+        });
+        let command = command(&game(Platform::Linux), &tools).unwrap();
+        assert_eq!(command.program, PathBuf::from("/tools/fex/usr/bin/FEX"));
+        assert_eq!(
+            command.arguments,
+            ["/games/Sample/Sample.exe", "-epicapp=Sample", "-dx12"]
+        );
+        assert!(
+            command
+                .environment
+                .contains(&("FEX_PORTABLE".into(), "1".into()))
+        );
+        // Proton translates by itself.
+        let windows = super::command(&game(Platform::Windows), &tools).unwrap();
+        assert_ne!(windows.program, PathBuf::from("/tools/fex/usr/bin/FEX"));
     }
 
     #[test]

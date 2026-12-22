@@ -5,6 +5,15 @@ release has a section; work not yet released sits under "Unreleased".
 
 ## Unreleased
 
+### ARM computers
+
+- **Skiff runs on 64-bit ARM Linux**, built from source for now. Windows
+  games from Steam, Epic and your own files run with Proton for ARM, and
+  Steam's own ARM client runs hidden beside its games.
+- **x86 Linux games** run through FEX, Valve's translator, which Skiff
+  installs from Steam the first time one needs it (decision 0026). A game
+  with an ARM build gets that instead.
+
 ### The window
 
 - **Check for updates** on Downloads, in its header and on its empty page:
@@ -14,6 +23,8 @@ release has a section; work not yet released sits under "Unreleased".
 - **No counts beside sidebar places.** Places show their names only. The
   badges for messages waiting, downloads left and wishlist games on sale
   stay.
+- **Settings and the account card** are a dark grey rather than black, as
+  every dialog and menu is.
 - **Pages come in** with Skaera's shared motion, so every app on Skaera
   moves the same way.
 

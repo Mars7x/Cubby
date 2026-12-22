@@ -26,6 +26,21 @@ pub struct CloudFile {
     pub written: u64,
     /// Its size.
     pub size: u64,
+    /// Its contents' SHA-1, in hex, if Steam says.
+    pub sha1: Option<String>,
+}
+
+impl CloudFile {
+    /// Whether it holds just `data`; not if Steam doesn't say.
+    pub fn holds(&self, data: &[u8]) -> bool {
+        let sum: String = sha1::Sha1::digest(data)
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect();
+        self.sha1
+            .as_deref()
+            .is_some_and(|sha| sha.eq_ignore_ascii_case(&sum))
+    }
 }
 
 /// The app's change number in the account's cloud: it moves each time its
@@ -65,6 +80,7 @@ pub fn files(session: &Session, appid: u32) -> Result<Vec<CloudFile>> {
                 name: file.filename?,
                 written: file.timestamp.unwrap_or(0),
                 size: u64::from(file.file_size.unwrap_or(0)),
+                sha1: file.file_sha,
             })
         }));
         if got == 0 || found.len() >= page.total_files.unwrap_or(0) as usize {

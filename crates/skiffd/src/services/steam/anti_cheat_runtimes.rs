@@ -6,14 +6,10 @@
 //! `PROTON_BATTLEYE_RUNTIME`, which Wine reads).
 
 use crate::Service;
-use skiff_core::Platform;
-use skiff_proto::{Error, ErrorKind, Response};
-use std::collections::HashSet;
-
-use std::sync::Mutex;
+use skiff_proto::{Error, Response};
 
 /// One of the runtimes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Runtime {
     EasyAntiCheat,
     BattlEye,
@@ -44,10 +40,6 @@ impl Runtime {
         }
     }
 }
-
-/// The runtimes checked against Steam's current build this run.
-#[derive(Debug, Default)]
-pub(crate) struct Checked(Mutex<HashSet<Runtime>>);
 
 impl Service {
     /// The runtimes `game` needs: those of its anti-cheat, whatever the list
@@ -107,92 +99,15 @@ impl Service {
             .collect()
     }
 
-    /// Whether `runtime` isn't installed yet: the folder Skiff keeps it in
-    /// has no note of its version.
+    /// Whether `runtime` isn't installed yet.
     fn anti_cheat_runtime_missing(&self, runtime: Runtime) -> bool {
-        self.anti_cheat_runtime_folder(runtime)
-            .is_none_or(|folder| !folder.join(".skiff-version").is_file())
+        self.steam_tool_missing(runtime.appid())
     }
 
-    /// Where Skiff keeps `runtime`.
-    fn anti_cheat_runtime_folder(&self, runtime: Runtime) -> Option<std::path::PathBuf> {
-        Some(
-            self.data()?
-                .join("tools")
-                .join("steam")
-                .join(runtime.appid().to_string()),
-        )
-    }
-
-    /// Whether `runtime` must be installed or brought up to date before a
-    /// game uses it this run.
-    fn anti_cheat_runtime_due(&self, runtime: Runtime) -> bool {
-        !self
-            .services
-            .steam
-            .runtimes_checked
-            .0
-            .lock()
-            .unwrap_or_else(|p| p.into_inner())
-            .contains(&runtime)
-    }
-
-    /// `runtime`, installed and up to date (checked once a run): the
-    /// variable and folder Proton is told it by.
+    /// `runtime`, installed and up to date: the variable and folder Proton
+    /// is told it by.
     pub(crate) fn anti_cheat_runtime(&self, runtime: Runtime) -> Result<(String, String), Error> {
-        let folder = self
-            .anti_cheat_runtime_folder(runtime)
-            .ok_or_else(|| Error::new(ErrorKind::Internal, "no data folder"))?;
-        if self.anti_cheat_runtime_due(runtime) {
-            self.install_anti_cheat_runtime(runtime, &folder)?;
-            self.services
-                .steam
-                .runtimes_checked
-                .0
-                .lock()
-                .unwrap_or_else(|p| p.into_inner())
-                .insert(runtime);
-        }
+        let folder = self.steam_tool(runtime.appid())?;
         Ok((runtime.variable().to_owned(), folder.display().to_string()))
-    }
-
-    /// Installs `runtime` into `folder`, or updates it there, from Steam:
-    /// asking for its free license first, as the Steam client does.
-    fn install_anti_cheat_runtime(
-        &self,
-        runtime: Runtime,
-        folder: &std::path::Path,
-    ) -> Result<(), Error> {
-        let version_file = folder.join(".skiff-version");
-        let session = self.steam_session()?.ok_or_else(|| {
-            Error::new(
-                ErrorKind::NotSignedIn,
-                "Sign in to Steam for its anti-cheat",
-            )
-        })?;
-        // Already the account's, it's simply OK.
-        skiff_steam::licenses::request_free(&session, runtime.appid())
-            .map_err(super::steam_error)?;
-        let (build, _) = self
-            .steam_tool_build(runtime.appid(), Platform::Linux)
-            .or_else(|_| self.steam_tool_build(runtime.appid(), Platform::Windows))?;
-        if std::fs::read_to_string(&version_file)
-            .is_ok_and(|kept| kept.trim() == build.files.version)
-        {
-            return Ok(());
-        }
-        crate::installs::check_space(&build.files.plan, folder)?;
-        let ended = skiff_install::install(
-            &build.files.plan,
-            folder,
-            build.chunks.as_ref(),
-            &crate::installs::limited_control(),
-        )
-        .map_err(|err| Error::new(ErrorKind::Store, err.0))?;
-        if ended != skiff_install::Ended::Finished {
-            return Err(Error::new(ErrorKind::Store, "its download stopped"));
-        }
-        std::fs::write(&version_file, &build.files.version)
-            .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))
     }
 }

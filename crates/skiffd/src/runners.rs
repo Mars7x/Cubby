@@ -651,7 +651,7 @@ fn proton_part(build: &skiff_runner::ProtonBuild) -> RunnerPart {
                 .map(|version| {
                     version
                         .trim_end_matches("-x86_64")
-                        .trim_end_matches("-arm64")
+                        .trim_end_matches("-aarch64")
                         .to_owned()
                 }),
             keeper: Keeper::Umu,
@@ -682,6 +682,11 @@ mod tests {
             path: "/steam/compatibilitytools.d/GE-Proton11-16-x86_64".into(),
         };
         assert_eq!(proton_part(&build).version.as_deref(), Some("11-16"));
+        let arm = skiff_runner::ProtonBuild {
+            name: "GE-Proton11-19-aarch64".into(),
+            path: "/steam/compatibilitytools.d/GE-Proton11-19-aarch64".into(),
+        };
+        assert_eq!(proton_part(&arm).version.as_deref(), Some("11-19"));
         let default = skiff_runner::ProtonBuild {
             name: "GE-Proton10-25".into(),
             path: "/data/Steam/compatibilitytools.d/GE-Proton10-25".into(),

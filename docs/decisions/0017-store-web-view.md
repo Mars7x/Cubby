@@ -50,6 +50,8 @@ The store runs in CEF:
   changed rectangle, in bands of at most 8 MB, patched into the window's
   copy and drawn as an image) remain the fallback (`SKIFF_WEB_SOFTWARE`):
   at a large window, the copies made scrolling lag.
+  Chromium runs on X11 (`--ozone-platform=x11`): on Wayland it ignores the
+  view's scale, and a page on a 2x screen came at 1x (2026-12-22).
 - **At the display's refresh rate.** The window sends the refresh rate
   of the display it's on, as the compositor gives it through Skaera
   (`Window::refresh_rate`), whenever it changes (`FrameRate`); the helper

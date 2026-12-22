@@ -123,22 +123,43 @@ modules:
       - cp -a Release/. Resources/. include cmake libcef_dll CMakeLists.txt /app/cef-sdk/
       # cef-dll-sys checks the archive it's given by this file, the one its
       # own download writes.
-      - printf '{"type":"minimal","name":"cef_binary_158.0.6+g23f1736+chromium-158.0.8127.89_linux64_minimal.tar.bz2","sha1":"ec558d6b418d5e31c8ee630f53c3983128d1cbe0"}\n' > /app/cef-sdk/archive.json
+      - install -Dm644 -t /app/cef-sdk archive.json
       - install -Dm644 LICENSE.txt /app/share/licenses/io.github.Mars7x.Skiff/cef-LICENSE.txt
     sources:
       - type: archive
+        only-arches: [x86_64]
         url: https://cef-builds.spotifycdn.com/cef_binary_158.0.6%2Bg23f1736%2Bchromium-158.0.8127.89_linux64_minimal.tar.bz2
         sha256: c0bac72cf0bc15e49940d5e59768c6c83f5a0b883e7ae01b025bf3bb6963db07
+      - type: inline
+        only-arches: [x86_64]
+        dest-filename: archive.json
+        contents: |
+          {"type":"minimal","name":"cef_binary_158.0.6+g23f1736+chromium-158.0.8127.89_linux64_minimal.tar.bz2","sha1":"ec558d6b418d5e31c8ee630f53c3983128d1cbe0"}
+      - type: archive
+        only-arches: [aarch64]
+        url: https://cef-builds.spotifycdn.com/cef_binary_158.0.6%2Bg23f1736%2Bchromium-158.0.8127.89_linuxarm64_minimal.tar.bz2
+        sha256: e5f8178a4fa59355a0fb6e7309e6e7028352ac4653cc9eb7886a947941e043c1
+      - type: inline
+        only-arches: [aarch64]
+        dest-filename: archive.json
+        contents: |
+          {"type":"minimal","name":"cef_binary_158.0.6+g23f1736+chromium-158.0.8127.89_linuxarm64_minimal.tar.bz2","sha1":"ba2969fecbb1cd305f5f3d532ee62e703e83c8ce"}
 
   # umu-launcher runs Proton (decision 0005), at a pinned release.
   - name: umu-launcher
     buildsystem: simple
     build-commands:
-      - install -Dm755 umu-run /app/bin/umu-run
+      # umu-run is a zipped Python app: opened, patched and zipped again.
+      - python3 -I -m zipfile -e umu-run unzipped
+      - patch -d unzipped -p1 < umu-arm-runtime-updates.patch
+      - python3 -I -m zipapp unzipped -p '/usr/bin/env python3' -o /app/bin/umu-run
+      - chmod 755 /app/bin/umu-run
     sources:
       - type: archive
         url: https://github.com/Open-Wine-Components/umu-launcher/releases/download/1.4.4/umu-launcher-1.4.4-zipapp.tar
         sha256: eb590691841f7fad3fc3ad8fd5db4ccb87849fe7948e62b28ece7a4ee48cc851
+      - type: file
+        path: umu-arm-runtime-updates.patch
 
   # Fossilize replays Steam's shader caches before a game starts.
   - name: fossilize
@@ -210,8 +231,10 @@ modules:
   # it: on first start it downloads the Steam client into Skiff's folder and
   # keeps it up to date itself. Games Skiff starts attach to that client,
   # running hidden, for Steam's API. Last, so changing it rebuilds nothing
-  # else.
+  # else. Not on ARM: Valve packages no launcher for its ARM client, which
+  # Skiff fetches itself.
   - name: steam
+    only-arches: [x86_64]
     buildsystem: simple
     build-commands:
       - make install-bin install-bootstrap PREFIX=/app

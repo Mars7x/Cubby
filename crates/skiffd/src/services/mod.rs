@@ -458,6 +458,16 @@ pub(crate) trait CloudSaves: Sync {
         files: &[SaveFile],
         made: u64,
     ) -> Result<String, String>;
+    /// Whether the cloud holds just what `files`, the saves here, do;
+    /// `None` if the service can't say without fetching them.
+    fn holds(
+        &self,
+        _service: &Service,
+        _game: &GameId,
+        _files: &[SaveFile],
+    ) -> Result<Option<bool>, String> {
+        Ok(None)
+    }
     /// Whether the store's own client sends `game`'s saves up as it exits,
     /// so Skiff doesn't too (Steam's, hidden: decision 0023). Skiff still
     /// brings them down before it starts.

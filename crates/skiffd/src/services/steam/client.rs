@@ -1,8 +1,8 @@
 //! The Steam client Skiff runs hidden inside its Flatpak (decision 0023).
 //! Games Skiff installed attach to it for Steam's API (ownership, DRM,
 //! achievements, online play), while Skiff still starts them itself, with
-//! the Proton build the user chose. Valve's launcher (`/app/lib/steam`)
-//! keeps the client in Skiff's own folder up to date.
+//! the Proton build the user chose. `launcher` gets and runs the client,
+//! which keeps itself up to date in Skiff's own folder.
 //!
 //! Skiff starts it, hidden, for the first such game, and quits it a while
 //! after the last one exits, and when the daemon stops. It shows itself only
@@ -10,20 +10,19 @@
 //! so a client running there is always Skiff's to quit, whichever daemon
 //! started it.
 
+use super::launcher;
 use crate::Service;
 use skiff_core::{GameId, Source};
 use skiff_proto::{Account, ClientAccount, Error, ErrorKind, Response, StartStep};
 use std::collections::{HashMap, HashSet};
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 /// Where the client logs its cloud syncs, in its folder.
 const CLOUD_LOG: &str = "logs/cloud_log.txt";
-/// Valve's launcher, as the Flatpak builds it in.
-const LAUNCHER: &str = "/app/lib/steam/bin_steam.sh";
 /// How it's started: hidden, without its friends and chat windows.
 /// `-no-cef-sandbox`: its web views can't make a sandbox inside Flatpak's,
 /// as for com.valvesoftware.Steam.
@@ -37,6 +36,8 @@ const ASKING_AFTER: Duration = Duration::from_secs(15);
 const LINGER: Duration = Duration::from_secs(60);
 /// How long it may take to quit once told to.
 const SHUTDOWN_WITHIN: Duration = Duration::from_secs(30);
+/// How long it may take to bring a game's saves down when asked.
+const SYNC_DOWN_WITHIN: Duration = Duration::from_secs(30);
 /// How often Steam Cloud is asked whether the client's upload is in, while
 /// a game's exit waits for it.
 const CLOUD_ASK_EVERY: Duration = Duration::from_secs(1);
@@ -78,10 +79,9 @@ fn root() -> Option<PathBuf> {
         .map(|data| data.join("Steam"))
 }
 
-/// Whether Steam's launcher is there to run the hidden client: built into
-/// Skiff's Flatpak (tests have none).
+/// Whether the hidden client can run: in Skiff's Flatpak (tests have none).
 pub(crate) fn available() -> bool {
-    Path::new(LAUNCHER).is_file()
+    launcher::available()
 }
 
 impl Service {
@@ -472,9 +472,94 @@ impl Service {
     }
 }
 
+/// Links a game's folder (`install`) from where the client looks for it,
+/// `steamapps/common/NAME`, for the save rules that are inside it.
+///
+/// Without it the client finds none of those saves there: it sends none up,
+/// and takes the ones in the cloud for deleted and removes them (Portal 2,
+/// 2026-12-22, stopped only by a conflict).
+pub(super) fn link_install(root: &Path, name: &str, install: &Path) -> std::io::Result<()> {
+    use std::io::{Error, ErrorKind};
+    let mut parts = Path::new(name).components();
+    if !matches!(
+        (parts.next(), parts.next()),
+        (Some(std::path::Component::Normal(_)), None)
+    ) {
+        return Err(Error::new(ErrorKind::InvalidInput, "not a folder's name"));
+    }
+    let common = root.join("steamapps/common");
+    let link = common.join(name);
+    if install == link {
+        return Ok(());
+    }
+    match std::fs::symlink_metadata(&link) {
+        Ok(found) if found.is_symlink() => {
+            if std::fs::read_link(&link)? == install {
+                return Ok(());
+            }
+            std::fs::remove_file(&link)?;
+        }
+        // One the client made, with nothing in it but its own marker.
+        Ok(_) if only_markers(&link)? => std::fs::remove_dir_all(&link)?,
+        Ok(_) => return Err(Error::new(ErrorKind::AlreadyExists, "files are there")),
+        Err(err) if err.kind() == ErrorKind::NotFound => std::fs::create_dir_all(&common)?,
+        Err(err) => return Err(err),
+    }
+    std::os::unix::fs::symlink(install, &link)
+}
+
+/// Whether `folder` holds no files but the client's `steam_autocloud.vdf`.
+fn only_markers(folder: &Path) -> std::io::Result<bool> {
+    for entry in std::fs::read_dir(folder)? {
+        let entry = entry?;
+        let fine = if entry.file_type()?.is_dir() {
+            only_markers(&entry.path())?
+        } else {
+            entry.file_name() == "steam_autocloud.vdf"
+        };
+        if !fine {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Has the running client bring `appid`'s cloud saves down itself, and waits
+/// until its cloud log says how that went, or [`SYNC_DOWN_WITHIN`].
+///
+/// It must know the files a game keeps through Steam's API before the game
+/// writes to them: one it has no record of, changed in play, it takes for a
+/// conflict with the cloud's as the game exits, and sends nothing up
+/// (seen with Portal 2's `cfg/config.cfg`, 2026-12-22).
+pub(super) fn sync_down(root: &Path, appid: u32) -> bool {
+    let log = root.join(CLOUD_LOG);
+    let from = log_length(&log);
+    let asked = launcher::command(root)
+        // With an address that does nothing, or it opens its main window.
+        .args(["steam://nop", "+cloud_sync_down", &appid.to_string()])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    if asked.is_err() {
+        return false;
+    }
+    let began = Instant::now();
+    while began.elapsed() < SYNC_DOWN_WITHIN {
+        if let Some(done) = down_sync_finished(&read_from(&log, from), appid) {
+            return done;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    false
+}
+
 /// Tells the client to quit, and waits until it has.
 fn quit() {
-    let _ = Command::new(LAUNCHER)
+    let Some(root) = root() else {
+        return;
+    };
+    let _ = launcher::command(&root)
         .arg("-shutdown")
         .stdin(Stdio::null())
         .stdout(Stdio::null())
@@ -607,8 +692,8 @@ fn active_user_in(text: &str, pid: u32) -> Option<u64> {
     })
 }
 
-/// Starts the launcher, hidden, in a process group of its own; its output
-/// goes to Skiff's log of it, `log`.
+/// Starts the client, hidden, in a process group of its own; its output
+/// goes to Skiff's log of it, `log`. Downloads it first if it must be.
 fn start(log: &Path) -> Result<(), Error> {
     let io =
         |err: std::io::Error| Error::new(ErrorKind::Io, format!("couldn't start Steam: {err}"));
@@ -616,7 +701,9 @@ fn start(log: &Path) -> Result<(), Error> {
         std::fs::create_dir_all(folder).map_err(io)?;
     }
     let log = std::fs::File::create(log).map_err(io)?;
-    let mut command = Command::new(LAUNCHER);
+    let root = root().ok_or_else(|| Error::new(ErrorKind::Internal, "XDG_DATA_HOME isn't set"))?;
+    launcher::ready(&root)?;
+    let mut command = launcher::command(&root);
     command
         .args(HIDDEN)
         .stdin(Stdio::null())
@@ -635,7 +722,19 @@ fn start(log: &Path) -> Result<(), Error> {
     // Collected when it exits, so it doesn't linger as a zombie.
     let _ = std::thread::Builder::new()
         .name("steam-client".into())
-        .spawn(move || child.wait());
+        .spawn(move || {
+            while let Ok(status) = child.wait()
+                && launcher::start_again(status.code())
+            {
+                match command.spawn() {
+                    Ok(again) => child = again,
+                    Err(err) => {
+                        eprintln!("skiffd: Steam's client didn't start again: {err}");
+                        return;
+                    }
+                }
+            }
+        });
     Ok(())
 }
 
@@ -687,7 +786,8 @@ fn wait_signed_in(
 /// Whether, in a stretch of the client's cloud log, it finished the sync it
 /// runs as `appid` exits: `Starting sync (up,AC Exit,)`, then both `Upload
 /// complete in build list` and the change it's at (`Successfully synced`
-/// after sending saves up, `Currently already synced` with none to send).
+/// after sending saves up, `Currently already synced` with none to send). A
+/// conflict finishes it too: it sends nothing until the user has chosen.
 ///
 /// Workaround: the client says nothing when it's done but this log. Steam
 /// Cloud's change number says it on Skiff's own connection, except when
@@ -701,13 +801,35 @@ fn exit_sync_finished(log: &str, appid: u32) -> bool {
             (exiting, uploaded, synced) = (true, false, false);
         } else if exiting {
             uploaded |= line.contains("Upload complete in build list");
-            synced |= line.contains("Successfully synced") || line.contains("already synced");
-            if uploaded && synced {
+            synced |= says_synced(line);
+            if (uploaded && synced) || line.contains("Upload failed due to conflicts") {
                 return true;
             }
         }
     }
     false
+}
+
+/// Whether, in a stretch of the client's cloud log, it brought `appid`'s
+/// saves down (`Starting sync (AC Launch,down,)`), or couldn't; `None`
+/// until it says.
+fn down_sync_finished(log: &str, appid: u32) -> Option<bool> {
+    let tag = format!("[AppID {appid}]");
+    log.lines()
+        .filter(|line| line.contains(&tag))
+        .skip_while(|line| !(line.contains("Starting sync (") && line.contains("down,")))
+        .find_map(|line| {
+            if says_synced(line) {
+                return Some(true);
+            }
+            let line = line.to_lowercase();
+            (line.contains("conflict") || line.contains("failed")).then_some(false)
+        })
+}
+
+/// Whether a line of the client's cloud log says it has the cloud's change.
+fn says_synced(line: &str) -> bool {
+    line.contains("Successfully synced") || line.contains("already synced")
 }
 
 /// The text of `log` from byte `from` on; a log Steam started afresh (now
@@ -793,6 +915,61 @@ mod tests {
     use super::*;
 
     #[test]
+    fn the_client_is_shown_a_games_own_folder_and_no_files_are_lost() {
+        let home = tempfile::tempdir().unwrap();
+        let (root, game) = (
+            home.path().join("Steam"),
+            home.path().join("games/Portal 2"),
+        );
+        std::fs::create_dir_all(&game).unwrap();
+        std::fs::write(game.join("a.sav"), b"save").unwrap();
+        let there = root.join("steamapps/common/Portal 2");
+        // What the client left there before gives way.
+        std::fs::create_dir_all(there.join("portal2/SAVE")).unwrap();
+        std::fs::write(there.join("portal2/SAVE/steam_autocloud.vdf"), b"").unwrap();
+        for _ in 0..2 {
+            link_install(&root, "Portal 2", &game).unwrap();
+            assert_eq!(std::fs::read(there.join("a.sav")).unwrap(), b"save");
+        }
+        // Moved: the link follows, and the old folder keeps its files.
+        let moved = home.path().join("elsewhere");
+        std::fs::create_dir_all(&moved).unwrap();
+        link_install(&root, "Portal 2", &moved).unwrap();
+        assert_eq!(std::fs::read_link(&there).unwrap(), moved);
+        assert!(game.join("a.sav").is_file());
+        // Real files there stay.
+        let other = root.join("steamapps/common/Other");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::write(other.join("b.sav"), b"save").unwrap();
+        assert!(link_install(&root, "Other", &game).is_err());
+        assert!(other.join("b.sav").is_file());
+        for name in ["", "..", "../x", "a/b", "/"] {
+            assert!(link_install(&root, name, &game).is_err(), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_sync_down_is_finished_once_the_client_says_how_it_went() {
+        let line = |text: &str| format!("[2026-12-22 00:32:12] [AppID 620] {text}\n");
+        let start = line("Starting sync (init,)") + &line("Starting sync (AC Launch,down,)");
+        assert_eq!(down_sync_finished(&start, 620), None);
+        let going = start.clone()
+            + &line("Attempting to sync from local change number '0' to global change number '5'")
+            + &line("Need to download file cfg/config.cfg");
+        assert_eq!(down_sync_finished(&going, 620), None);
+        let done = going.clone() + &line("Successfully synced to ChangeNumber 5");
+        assert_eq!(down_sync_finished(&done, 620), Some(true));
+        assert_eq!(down_sync_finished(&done, 1030300), None);
+        let had = start + &line("Currently already synced to global change number '5'");
+        assert_eq!(down_sync_finished(&had, 620), Some(true));
+        let conflict = going + &line("Sync conflict for file cfg/config.cfg");
+        assert_eq!(down_sync_finished(&conflict, 620), Some(false));
+        // Another sync's word before it doesn't count.
+        let before = line("Successfully synced to ChangeNumber 4") + &line("Starting sync (down,)");
+        assert_eq!(down_sync_finished(&before, 620), None);
+    }
+
+    #[test]
     fn the_exit_sync_is_finished_once_the_client_says_where_it_is() {
         let start = "[2026-12-01 09:31:28] [AppID 367520] Starting sync (up,AC Exit,)\n\
                      [2026-12-01 09:31:28] [AppID 367520] AutoCloud complete\n";
@@ -811,6 +988,12 @@ mod tests {
             "{uploading}[2026-12-01 09:30:40] [AppID 367520] Successfully synced to ChangeNumber 39\n"
         );
         assert!(exit_sync_finished(&sent, 367520));
+        // Portal 2's, 2026-12-22: it waits for the user, not for Skiff.
+        let conflict = format!(
+            "{start}[2026-12-01 09:31:28] [AppID 367520] Sync conflict for file cfg/config.cfg\n\
+             [2026-12-01 09:31:28] [AppID 367520] Upload failed due to conflicts in build list\n"
+        );
+        assert!(exit_sync_finished(&conflict, 367520));
         // A sync from before the game's exit doesn't count.
         assert!(!exit_sync_finished(
             "[2026-12-01 09:00:00] [AppID 367520] Starting sync (down,)\n\
