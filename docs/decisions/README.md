@@ -37,6 +37,7 @@ record kept up to date with smaller changes says so in an "Amended" row.
 | [0023](0023-hidden-steam.md) | Steam games beside a hidden Steam client | Accepted |
 | [0024](0024-folders-and-installs.md) | Standard folders, and installs that can't break a game | Accepted |
 | [0025](0025-wayland-and-app-grid.md) | Games on Wayland, each with its own launcher | Accepted |
+| [0026](0026-linux-games-on-arm.md) | x86 Linux games on ARM | Accepted |
 
 ## Template
 

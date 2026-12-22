@@ -319,8 +319,6 @@ wrap_app! {
             let Some(command_line) = command_line else { return };
             command_line.append_switch(Some(&"no-startup-window".into()));
             command_line.append_switch(Some(&"noerrdialogs".into()));
-            // Off screen only: no display connection of its own.
-            command_line.append_switch(Some(&"ozone-platform=headless".into()));
             // Skiff draws the page's scrollbar; Chromium's never shows, not
             // even before the page's script runs.
             command_line.append_switch(Some(&"hide-scrollbars".into()));

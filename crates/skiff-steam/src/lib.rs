@@ -12,6 +12,7 @@
 //! Every call blocks; the daemon runs them on its own threads.
 
 pub mod achievements;
+pub mod arm_client;
 pub mod auth;
 pub mod chat;
 pub mod cloud;
@@ -26,6 +27,7 @@ pub mod licenses;
 pub mod local;
 pub mod pics;
 mod proto;
+pub mod runtime;
 pub mod session;
 pub mod shaders;
 pub mod workshop;

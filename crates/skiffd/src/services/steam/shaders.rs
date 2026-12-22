@@ -86,13 +86,20 @@ fn replay_tool() -> Option<PathBuf> {
         .find(|path| path.is_file())
 }
 
+/// The Steam Linux Runtime umu keeps for this kind of computer.
+const UMU_RUNTIME: &str = if cfg!(target_arch = "aarch64") {
+    "umu/steamrt4-arm64"
+} else {
+    "umu/steamrt4"
+};
+
 /// A current Steam Linux Runtime for an older Fossilize binary whose Vulkan
 /// loader cannot understand the host driver's advertised API version.
 /// `umu_folders`: where umu keeps its runtime (`runners.rs`).
 fn replay_runtime(umu_folders: Option<&Path>) -> Option<PathBuf> {
     umu_folders
         .into_iter()
-        .map(|folders| folders.join("umu/steamrt4/run"))
+        .map(|folders| folders.join(UMU_RUNTIME).join("run"))
         .chain(skiff_steam::local::find().into_iter().flat_map(|steam| {
             [
                 "SteamLinuxRuntime_4",
@@ -115,7 +122,7 @@ fn vulkaninfo_tool(shared: Option<&Path>) -> Option<PathBuf> {
     std::env::split_paths(&path)
         .map(|dir| dir.join("vulkaninfo"))
         .chain(shared.into_iter().flat_map(|shared| {
-            fs::read_dir(shared.join("umu/steamrt4/var"))
+            fs::read_dir(shared.join(UMU_RUNTIME).join("var"))
                 .ok()
                 .into_iter()
                 .flatten()
@@ -314,38 +321,59 @@ impl Service {
     }
 }
 
-/// Fossilize's progress reports (`--progress`), read a line at a time: how
-/// many of the pipelines to compile are done, of graphics, compute and ray
-/// tracing alike, once a report's last count is in.
+/// Fossilize's progress reports (`--progress`), read a line at a time.
+///
+/// The count is its `Overall` one. Those of each kind of pipeline are of
+/// what it has found so far, which grows as it reads the collection, so a
+/// percent of them goes down over and over.
 #[derive(Default)]
 struct Report {
-    done: u64,
-    total: u64,
+    /// The furthest it has said it got, in percent.
+    reached: u8,
 }
 
 impl Report {
-    /// Reads `line`; the percent done once it ends a report's counts.
+    /// Reads `line`; the percent done, if it says so. Never less than
+    /// before: the total still shifts a little.
     fn read(&mut self, line: &str) -> Option<u8> {
         let line = line.trim_start_matches("Fossilize INFO:").trim();
-        let counts = ["Compile graphics", "Compile compute", "Compile raytracing"]
-            .iter()
-            .find_map(|kind| line.strip_prefix(kind))?;
-        let (done, rest) = counts.trim().split_once('/')?;
-        let total = rest.split(',').next()?.trim();
-        self.done += done.trim().parse::<u64>().ok()?;
-        self.total += total.parse::<u64>().ok()?;
-        // Ray tracing comes last in each report.
-        if !line.starts_with("Compile raytracing") {
-            return None;
-        }
-        let (done, total) = (self.done, self.total);
-        *self = Report::default();
-        (total > 0).then(|| u8::try_from(done.min(total) * 100 / total).unwrap_or(100))
+        let (done, total) = line.strip_prefix("Overall")?.split_once('/')?;
+        let done = done.trim().parse::<u64>().ok()?;
+        let total = total.trim().parse::<u64>().ok()?;
+        let percent = (done.min(total) * 100).checked_div(total)?;
+        self.reached = self.reached.max(u8::try_from(percent).unwrap_or(100));
+        Some(self.reached)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    /// Portal 2's counts, as Fossilize gave them: the pipelines found grow
+    /// from one report to the next, and the percent never goes down.
+    #[test]
+    fn replay_progress_never_goes_back() {
+        let mut report = super::Report::default();
+        let mut read = |overall: &str, graphics: &str| {
+            [
+                " Progress report:".to_owned(),
+                format!("   Overall {overall}"),
+                format!("   Compile graphics {graphics}, skipped 341, cached 0"),
+                "   Compile compute 0 / 0, skipped 0, cached 0".to_owned(),
+                "   Compile raytracing 0 / 0, skipped 0, cached 0".to_owned(),
+            ]
+            .iter()
+            .filter_map(|line| report.read(&format!("Fossilize INFO: {line}")))
+            .collect::<Vec<_>>()
+        };
+        assert!(read("0 / 0", "0 / 0").is_empty());
+        assert_eq!(read("4 / 45462", "0 / 6144"), [0]);
+        assert_eq!(read("14759 / 43354", "12201 / 32768"), [34]);
+        assert_eq!(read("15595 / 43170", "12971 / 34816"), [36]);
+        // Even if its total were to grow.
+        assert_eq!(read("15600 / 50000", "12971 / 34816"), [36]);
+        assert_eq!(read("23801 / 40967", "20096 / 43635"), [58]);
+    }
+
     #[test]
     fn driver_cache_is_ready_when_any_driver_wrote_a_file() {
         let dir = tempfile::tempdir().unwrap();

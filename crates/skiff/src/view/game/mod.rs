@@ -981,10 +981,7 @@ fn progress_pill(
 pub(crate) fn start_step_words(step: skiff_proto::StartStep) -> (&'static str, &'static str) {
     use skiff_proto::StartStep;
     match step {
-        StartStep::Tools => (
-            "Setting up what runs Windows games",
-            "Ready to run Windows games",
-        ),
+        StartStep::Tools => ("Setting up what runs this game", "Ready to run it"),
         StartStep::Proton => ("Downloading Proton", "Proton ready"),
         StartStep::Runtime => ("Updating the Steam runtime", "Steam runtime up to date"),
         StartStep::Prefix => (

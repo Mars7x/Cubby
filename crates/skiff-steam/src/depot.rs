@@ -493,6 +493,15 @@ fn decompress(bytes: &[u8], size: usize) -> Result<Vec<u8>> {
     Err(odd("compression is unknown"))
 }
 
+/// One of the Steam client's own packages: a ZIP, in Valve's LZMA frame or
+/// as it is.
+pub(crate) fn decompress_package(bytes: Vec<u8>) -> Result<Vec<u8>> {
+    if bytes.starts_with(b"PK\x03\x04") {
+        return Ok(bytes);
+    }
+    decompress(&bytes, 0)
+}
+
 /// The one file in a ZIP, found by its central directory.
 pub(crate) fn unzip_one(bytes: &[u8]) -> Result<Vec<u8>> {
     unzip(bytes)

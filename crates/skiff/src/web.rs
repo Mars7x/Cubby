@@ -290,6 +290,13 @@ impl WebView {
             .arg("--resources")
             .arg(&resources)
             .args(std::env::var_os("SKIFF_WEB_SOFTWARE").map(|_| "--software"))
+            // Workaround: on Wayland, Chromium (158) ignores the scale the
+            // helper gives it off screen and draws at 1x, so on a 2x screen
+            // the page filled a quarter of the view, and clicks missed what
+            // they were over. On X11 it keeps to it. It has to be on the
+            // command line: Chromium chooses before the helper's own code
+            // runs. Can go once a page at 2x on Wayland comes at 2x.
+            .args(std::env::var_os("DISPLAY").map(|_| "--ozone-platform=x11"))
             .env("LD_LIBRARY_PATH", &resources)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())

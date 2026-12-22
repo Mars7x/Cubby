@@ -59,8 +59,16 @@ pub fn has_wayland_driver(folder: &Path) -> bool {
 /// driver always has (GE-Proton from 11-13), rather than after its program
 /// (Valve's and upstream Wine's). Told by the format string in the driver.
 pub fn names_windows_by_steam_app(folder: &Path) -> bool {
-    std::fs::read(folder.join("files/lib/wine/x86_64-unix/winewayland.so"))
+    // Wine's own half is built for the computer, ARM or x86.
+    ["x86_64-unix", "aarch64-unix"].iter().any(|unix| {
+        std::fs::read(
+            folder
+                .join("files/lib/wine")
+                .join(unix)
+                .join("winewayland.so"),
+        )
         .is_ok_and(|driver| driver.windows(12).any(|bytes| bytes == b"steam_app_%s"))
+    })
 }
 
 /// Workaround: whether the game fixes in the Proton build in `folder` crash
@@ -144,6 +152,10 @@ mod tests {
         std::fs::write(unix.join("winewayland.so"), b"\0set_app_id\0").unwrap();
         assert!(!names_windows_by_steam_app(build.path()));
         std::fs::write(unix.join("winewayland.so"), b"\0steam_app_%s\0set_app_id").unwrap();
+        assert!(names_windows_by_steam_app(build.path()));
+        // A build for ARM.
+        let arm = build.path().join("files/lib/wine/aarch64-unix");
+        std::fs::rename(&unix, arm).unwrap();
         assert!(names_windows_by_steam_app(build.path()));
     }
 

@@ -78,9 +78,14 @@ pub(crate) struct Record {
     pub(crate) cloud: Option<String>,
     /// The local files' fingerprint then ([`fingerprint`]).
     pub(crate) local: String,
-    /// The last cloud save Skiff sent from here, by its manifest name.
+    /// The last cloud save sent from here, by Skiff or its store's own
+    /// client beside it, by its manifest name.
     #[serde(default)]
     pub(crate) sent: Option<String>,
+    /// The cloud save whose contents were found to be the local files'
+    /// ([`Service::settled`]), by its manifest name.
+    #[serde(default)]
+    pub(crate) same: Option<String>,
     /// When the last sync finished, in Unix seconds.
     #[serde(default)]
     pub(crate) synced: Option<u64>,
@@ -90,6 +95,25 @@ pub(crate) struct Record {
     /// What the player should hear about a recent sync, until dismissed.
     #[serde(default)]
     pub(crate) notice: Option<Notice>,
+}
+
+impl Record {
+    /// Whether `local`, the saves here, are the cloud save they were last
+    /// synced with: not changed since, and not newer than it, unless they
+    /// were sent from here or their contents were compared
+    /// ([`Service::settled`]). Newer with neither, the sync that noted them
+    /// may be wrong (Steam's client missing them, [`Exit::Missed`]): they
+    /// count as changed.
+    fn in_step(&self, local: &[LocalFile]) -> bool {
+        let Some(cloud) = &self.cloud else {
+            return false;
+        };
+        let newest = local.iter().map(|file| file.modified).max().unwrap_or(0);
+        // Only a name that is a time says when: Steam's.
+        let newer = skiff_core::stamp_time(cloud).is_some_and(|made| newest > made + SAME_TIME);
+        self.local == fingerprint(local)
+            && (!newer || [&self.sent, &self.same].contains(&&self.cloud))
+    }
 }
 
 /// A sync the player should hear about, as kept in the record.
@@ -231,6 +255,19 @@ pub(crate) enum Before {
     Download,
 }
 
+/// The contents of `local`, files in `folder`.
+fn read_files(folder: &Path, local: &[LocalFile]) -> Result<Vec<SaveFile>, String> {
+    let read = |file: &LocalFile| {
+        let data = std::fs::read(folder.join(&file.name))
+            .map_err(|err| format!("couldn't read {}: {err}", file.name))?;
+        Ok(SaveFile {
+            name: file.name.clone(),
+            data,
+        })
+    };
+    local.iter().map(read).collect()
+}
+
 /// Which way to sync before a launch, given the last sync, the local
 /// files and the newest cloud save.
 pub(crate) fn before(
@@ -255,7 +292,7 @@ pub(crate) fn before(
         };
     };
     let cloud_changed = record.cloud.as_deref() != Some(cloud.name.as_str());
-    let local_changed = record.local != fingerprint(local);
+    let local_changed = !record.in_step(local);
     match (cloud_changed, local_changed) {
         (false, _) => Before::Keep,
         (true, false) => Before::Download,
@@ -264,6 +301,32 @@ pub(crate) fn before(
         // backups.
         (true, true) if cloud_newer => Before::Download,
         (true, true) => Before::Keep,
+    }
+}
+
+/// What became of saves changed while playing, as the store's own client
+/// ends its sync.
+#[derive(Debug, PartialEq, Eq)]
+enum Exit {
+    /// The client sent them up: the cloud's newest is this one.
+    Sent(String),
+    /// The client isn't done.
+    Waiting,
+    /// The client is done, and the cloud still has only what was there
+    /// before the game started. Steam's looks where the game's Linux build
+    /// keeps its saves when it has one, even while its Windows build is
+    /// played. Nothing in the cloud changed, so sending them up replaces
+    /// no one's; files it has already aren't sent again.
+    Missed,
+}
+
+/// [`Exit`], given whether the client says it's `done`, the cloud's
+/// `newest` save now and the one it had `before` the game started.
+fn exit(done: bool, newest: Option<String>, before: Option<&str>) -> Exit {
+    match newest {
+        Some(newest) if Some(newest.as_str()) != before => Exit::Sent(newest),
+        _ if done => Exit::Missed,
+        _ => Exit::Waiting,
     }
 }
 
@@ -503,7 +566,7 @@ pub(crate) fn state(
     if before(Some(record), local, cloud) == Before::Download {
         return SaveState::CloudNewer;
     }
-    if !local.is_empty() && (record.cloud.is_none() || record.local != fingerprint(local)) {
+    if !local.is_empty() && !record.in_step(local) {
         return SaveState::LocalNewer;
     }
     SaveState::InSync
@@ -705,8 +768,9 @@ impl Service {
 
     /// After the game exits, where its store's own client sends its saves
     /// up ([`crate::services::CloudSaves::client_uploads`]): waits for the
-    /// cloud to have them, then notes them as in step, sending nothing
-    /// itself. Returns what happened, for the game's log.
+    /// cloud to have them, then notes them as in step. Sends them itself
+    /// only if the client is done and missed them ([`Exit::Missed`]).
+    /// Returns what happened, for the game's log.
     pub(crate) fn sync_after_client(&self, place: &Place) -> Result<String, String> {
         self.syncing(&place.game, true);
         // Waiting on the client, not syncing: other games' syncs go on.
@@ -720,7 +784,7 @@ impl Service {
         let local = scan(&place.folder, &place.cloud);
         let record = place.record().unwrap_or_default();
         let print = fingerprint(&local);
-        if local.is_empty() || (print == record.local && record.cloud.is_some()) {
+        if local.is_empty() || record.in_step(&local) {
             return Ok("saves: unchanged".into());
         }
         let cloud_saves = crate::services::cloud_saves(place.game.source())
@@ -742,24 +806,27 @@ impl Service {
             .into_iter()
             .max_by_key(|save| save.made)
             .map(|save| save.name);
-        let sent = newest
-            .as_ref()
-            .filter(|newest| Some(*newest) != record.cloud.as_ref());
-        if !synced && sent.is_none() {
+        match exit(synced, newest, record.cloud.as_deref()) {
+            Exit::Sent(sent) => {
+                let note = format!("saves: the store's client sent up {sent}");
+                let _ = place.keep(&Record {
+                    cloud: Some(sent.clone()),
+                    local: print,
+                    sent: Some(sent),
+                    ..record
+                });
+                Ok(note)
+            }
             // Left as changed here: its client sends them up after the next
             // start, and the next sync sees this side newer.
-            return Ok("saves: the store's client hasn't sent them up yet".into());
+            Exit::Waiting => Ok("saves: the store's client hasn't sent them up yet".into()),
+            Exit::Missed => {
+                let _one = SYNCING
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                self.send_up(place)
+            }
         }
-        let note = match sent {
-            Some(sent) => format!("saves: the store's client sent up {sent}"),
-            None => "saves: the store's client found the cloud has them already".into(),
-        };
-        let _ = place.keep(&Record {
-            cloud: newest.or(record.cloud.clone()),
-            local: print,
-            ..record
-        });
-        Ok(note)
     }
 
     /// Where `game`'s cloud saves stand (`Request::SaveStatus`): what was
@@ -886,6 +953,39 @@ impl Service {
         }
     }
 
+    /// The record of `place`'s last sync. If `local`, its files here, seem
+    /// changed since, their contents are compared with the cloud's first,
+    /// where the service can tell: the same, they're in step whatever
+    /// their dates.
+    fn settled(
+        &self,
+        place: &Place,
+        local: &[LocalFile],
+        latest: Option<&CloudSave>,
+    ) -> Option<Record> {
+        let record = place.record()?;
+        // Only against the save they were synced with: a newer one is
+        // [`before`]'s to weigh.
+        let theirs = record.cloud.is_some()
+            && record.cloud.as_deref() == latest.map(|save| save.name.as_str());
+        if local.is_empty() || !theirs || record.in_step(local) {
+            return Some(record);
+        }
+        let same = crate::services::cloud_saves(place.game.source())
+            .zip(read_files(&place.folder, local).ok())
+            .and_then(|(cloud, files)| cloud.holds(self, &place.game, &files).ok()?);
+        if same != Some(true) {
+            return Some(record);
+        }
+        let record = Record {
+            local: fingerprint(local),
+            same: record.cloud.clone(),
+            ..record
+        };
+        let _ = place.keep(&record);
+        Some(record)
+    }
+
     /// Where `game`'s cloud saves stand, asking its service now.
     fn fresh_save_status(&self, game: &GameId) -> Result<Response, Error> {
         let installed = {
@@ -910,7 +1010,7 @@ impl Service {
             .map_err(|err| Error::new(ErrorKind::Store, err))?;
         let latest = saves.last();
         let local = scan(&place.folder, &place.cloud);
-        let record = place.record();
+        let record = self.settled(&place, &local, latest);
         Ok(Response::SaveStatus(Some(SaveStatus {
             state: state(record.as_ref(), &local, latest),
             local_saved: local.iter().map(|file| file.modified).max().map(UnixTime),
@@ -1320,20 +1420,12 @@ impl Service {
             return Ok("saves: no local saves to send".into());
         }
         let print = fingerprint(&local);
-        if print == record.local && record.cloud.is_some() {
+        if record.in_step(&local) {
             return Ok("saves: unchanged, nothing to send".into());
         }
         let cloud_saves = crate::services::cloud_saves(place.game.source())
             .ok_or("its service keeps no saves")?;
-        let mut files = Vec::with_capacity(local.len());
-        for file in &local {
-            let data = std::fs::read(place.folder.join(&file.name))
-                .map_err(|err| format!("couldn't read {}: {err}", file.name))?;
-            files.push(SaveFile {
-                name: file.name.clone(),
-                data,
-            });
-        }
+        let files = read_files(&place.folder, &local)?;
         let made = now();
         let name = cloud_saves.upload(self, &place.game, &place.cloud, &files, made)?;
         let _ = place.keep(&Record {
@@ -1402,6 +1494,66 @@ mod tests {
             name: format!("{}.manifest", skiff_core::stamp(made)),
             made,
         }
+    }
+
+    #[test]
+    fn saves_noted_as_synced_but_never_sent_count_as_changed() {
+        // Played at 100,000; the cloud still has the save made at 1,000.
+        let local = [file("user1.dat", 100_000)];
+        let cloud = CloudSave {
+            name: skiff_core::stamp(1_000),
+            made: 1_000,
+        };
+        let wrong = Record {
+            cloud: Some(cloud.name.clone()),
+            local: fingerprint(&local),
+            ..Record::default()
+        };
+        assert_eq!(
+            state(Some(&wrong), &local, Some(&cloud)),
+            SaveState::LocalNewer
+        );
+        // The cloud changing too isn't a reason to replace them.
+        let elsewhere = CloudSave {
+            name: skiff_core::stamp(50_000),
+            made: 50_000,
+        };
+        assert_eq!(before(Some(&wrong), &local, Some(&elsewhere)), Before::Keep);
+        // Sent from here, the cloud's having the same bytes under an older
+        // time is fine.
+        let sent = Record {
+            sent: wrong.cloud.clone(),
+            ..wrong.clone()
+        };
+        assert_eq!(state(Some(&sent), &local, Some(&cloud)), SaveState::InSync);
+        // So it is once their contents were found the same.
+        let same = Record {
+            same: wrong.cloud.clone(),
+            ..wrong
+        };
+        assert_eq!(state(Some(&same), &local, Some(&cloud)), SaveState::InSync);
+    }
+
+    #[test]
+    fn saves_the_stores_client_missed_are_seen() {
+        let old = || Some("old".to_owned());
+        assert_eq!(
+            exit(true, Some("new".into()), Some("old")),
+            Exit::Sent("new".into())
+        );
+        // Sent, though the client never said it was done.
+        assert_eq!(
+            exit(false, Some("new".into()), Some("old")),
+            Exit::Sent("new".into())
+        );
+        assert_eq!(exit(false, old(), Some("old")), Exit::Waiting);
+        assert_eq!(exit(true, old(), Some("old")), Exit::Missed);
+        // The game's first save ever.
+        assert_eq!(exit(true, None, None), Exit::Missed);
+        assert_eq!(
+            exit(true, Some("new".into()), None),
+            Exit::Sent("new".into())
+        );
     }
 
     #[test]

@@ -22,13 +22,16 @@ mod branches;
 mod client;
 mod friends;
 mod installs;
+mod launcher;
 mod news;
 mod redist;
 mod saves;
 mod service;
 mod shaders;
 mod sign_in;
+mod tools;
 mod workshop;
+mod x86_linux;
 
 pub(crate) use service::Steam;
 
@@ -70,7 +73,7 @@ pub(crate) struct State {
     sign_in: Mutex<sign_in::Flow>,
     /// Where each game keeps its cloud saves (by game and whether it runs
     /// natively), once asked.
-    save_locations: Mutex<HashMap<(GameId, bool), Vec<skiff_steam::cloud::Location>>>,
+    save_locations: Mutex<HashMap<(GameId, bool), saves::SavePlaces>>,
     /// The account's friends, as the session says.
     people: Mutex<friends::People>,
     /// What installing a game's build for a system takes (download, size),
@@ -85,7 +88,7 @@ pub(crate) struct State {
     /// The Steam client Skiff runs hidden (`client.rs`).
     hidden: client::HiddenSteam,
     /// The anti-cheat runtimes checked this run (`anti_cheat_runtimes.rs`).
-    runtimes_checked: anti_cheat_runtimes::Checked,
+    tools_checked: tools::Checked,
     /// Launch metadata resolved for a compatible game installed by another
     /// Steam client. It stays in that installation and uses its existing
     /// prefix; no game files or client manifests are changed.

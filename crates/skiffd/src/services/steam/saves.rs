@@ -12,7 +12,8 @@
 //! user's own Steam's installs too. Skiff brings its saves down before it
 //! starts, the client's included where it keeps them through Steam's API
 //! (`bring_down_other_saves`); the client sends them up as it exits, and
-//! Skiff waits for that and sends nothing itself (`client_uploads`).
+//! Skiff waits for that (`client_uploads`), sending them itself only if the
+//! client is done and missed them (`saves.rs`, `Exit`).
 
 use super::{Steam, appid, steam_error};
 use crate::Service;
@@ -20,6 +21,15 @@ use crate::services::{CloudSave, CloudSaves};
 use skiff_core::{GameId, Platform, SaveFile, SaveRules};
 use skiff_steam::cloud::{self, Location};
 use std::path::Path;
+
+/// Where Steam says a game's saves are.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct SavePlaces {
+    /// Each of its save rules.
+    locations: Vec<Location>,
+    /// Its folder's name under Steam's own `steamapps/common`.
+    folder: Option<String>,
+}
 
 impl Service {
     /// Where `game` keeps the saves its Auto-Cloud syncs, for the build
@@ -32,6 +42,11 @@ impl Service {
     /// Each of `game`'s save rules, for the build installed; kept once
     /// asked.
     fn steam_save_locations(&self, game: &GameId) -> Result<Vec<Location>, String> {
+        Ok(self.steam_save_places(game)?.locations)
+    }
+
+    /// `game`'s save rules, and the name Steam gives its folder.
+    fn steam_save_places(&self, game: &GameId) -> Result<SavePlaces, String> {
         let linux = self
             .library()
             .get(game)
@@ -46,13 +61,20 @@ impl Service {
             .steam_session()
             .map_err(|err| err.to_string())?
             .ok_or("signed out of Steam")?;
-        let locations = skiff_steam::pics::app_info(&session, &[appid])
+        let places = skiff_steam::pics::app_info(&session, &[appid])
             .map_err(|err| err.to_string())?
             .first()
-            .map(|info| cloud::locations(info, linux))
+            .map(|info| SavePlaces {
+                locations: cloud::locations(info, linux),
+                folder: info
+                    .info
+                    .block("config")
+                    .and_then(|config| config.text("installdir"))
+                    .map(str::to_owned),
+            })
             .unwrap_or_default();
-        crate::util::lock(&self.services.steam.save_locations).insert(key, locations.clone());
-        Ok(locations)
+        crate::util::lock(&self.services.steam.save_locations).insert(key, places.clone());
+        Ok(places)
     }
 
     fn steam_cloud_files(
@@ -108,7 +130,27 @@ impl Service {
             .ok_or("it isn't installed")?;
         // Each save rule's folder here, by what starts its files' names in
         // the cloud; the first's is the save engine's.
-        let mut rules = self.steam_save_locations(game)?.into_iter();
+        let places = self.steam_save_places(game)?;
+        // The client looks for saves kept in the game's folder in its own.
+        let in_install = places
+            .locations
+            .iter()
+            .any(|location| location.root.eq_ignore_ascii_case("gameinstall"));
+        let linked = !in_install
+            || match places
+                .folder
+                .as_deref()
+                .ok_or_else(|| "Steam doesn't name its folder".to_owned())
+                .and_then(|name| {
+                    super::client::link_install(root, name, &install).map_err(|e| e.to_string())
+                }) {
+                Ok(()) => true,
+                Err(err) => {
+                    eprintln!("skiffd: Steam's client can't be shown the folder of {appid}: {err}");
+                    false
+                }
+            };
+        let mut rules = places.locations.into_iter();
         let engines = rules
             .next()
             .map(|first| account_path(&first.cloud_prefix, session.steamid).to_lowercase());
@@ -132,6 +174,20 @@ impl Service {
             .join(appid.to_string())
             .join("remote");
         let files = cloud::files(&session, appid).map_err(|err| steam_error(err).to_string())?;
+        // Those kept through Steam's API the client brings down itself when
+        // asked, so it knows them: put there by Skiff alone, it takes them
+        // for a conflict once the game writes to them. What it doesn't
+        // bring, Skiff does below. Not if it can't see the saves in the
+        // game's folder: it would take them for deleted.
+        let through_api = files.iter().any(|file| {
+            let lower = file.name.to_lowercase();
+            !lower.starts_with('%')
+                && !engines.as_deref().is_some_and(|at| lower.starts_with(at))
+                && !others.iter().any(|(at, _)| lower.starts_with(at))
+        });
+        if through_api && linked && !super::client::sync_down(root, appid) {
+            eprintln!("skiffd: Steam's client didn't bring down the saves of {appid}");
+        }
         let mut brought = 0;
         for file in files {
             let lower = file.name.to_lowercase();
@@ -191,6 +247,17 @@ fn inside(folder: &Path, name: &str) -> Option<std::path::PathBuf> {
         .then(|| folder.join(relative))
 }
 
+/// Whether each of `files` is in `cloud` under `prefix` with the same
+/// contents. Others in the cloud don't matter: Skiff never deletes any.
+fn all_held(cloud: &[cloud::CloudFile], prefix: &str, files: &[SaveFile]) -> bool {
+    files.iter().all(|file| {
+        let name = format!("{prefix}{}", file.name);
+        cloud
+            .iter()
+            .any(|kept| kept.name.eq_ignore_ascii_case(&name) && kept.holds(&file.data))
+    })
+}
+
 fn account_path(template: &str, steamid: u64) -> String {
     template
         .replace("{64BitSteamID}", &steamid.to_string())
@@ -244,6 +311,16 @@ impl CloudSaves for Steam {
 
     fn account_variable(&self, _service: &Service) -> Result<Option<(String, String)>, String> {
         Ok(None)
+    }
+
+    fn holds(
+        &self,
+        service: &Service,
+        game: &GameId,
+        files: &[SaveFile],
+    ) -> Result<Option<bool>, String> {
+        let (_, _, location, cloud) = service.steam_cloud_files(game)?;
+        Ok(Some(all_held(&cloud, &location.cloud_prefix, files)))
     }
 
     // Beside the hidden client, it runs Auto-Cloud as the game exits: two
@@ -345,6 +422,34 @@ mod tests {
             account_path("%WinMyDocuments%Game/Steam/{64BitSteamID}/", 123),
             "%WinMyDocuments%Game/Steam/123/"
         );
+    }
+
+    #[test]
+    fn the_same_contents_are_known_whatever_their_date() {
+        let kept = |name: &str, sha1: Option<&str>| cloud::CloudFile {
+            name: name.into(),
+            written: 1,
+            size: 3,
+            sha1: sha1.map(str::to_owned),
+        };
+        // "abc", whose SHA-1 is well known.
+        let abc = Some("A9993E364706816ABA3E25717850C26C9CD0D89D");
+        let file = |data: &[u8]| SaveFile {
+            name: "user1.dat".into(),
+            data: data.to_vec(),
+        };
+        let cloud = [
+            kept("%Root%Game/user1.dat", abc),
+            kept("%Root%Game/old", None),
+        ];
+        let held = |files: &[SaveFile]| all_held(&cloud, "%Root%Game/", files);
+        assert!(held(&[file(b"abc")]));
+        assert!(!held(&[file(b"abd")]), "one byte differs");
+        let missing = SaveFile {
+            name: "user2.dat".into(),
+            data: b"abc".to_vec(),
+        };
+        assert!(!held(&[file(b"abc"), missing]));
     }
 
     #[test]

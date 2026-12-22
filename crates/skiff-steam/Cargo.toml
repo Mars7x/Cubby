@@ -32,6 +32,8 @@ base64 = "0.22"
 indexmap = "2"
 # Cloud files are named by their SHA-1 when sent up.
 sha1 = "0.11"
+# The Steam client's own packages are listed by their SHA-256.
+sha2 = "0.11"
 # Depot chunks and file names are AES-256 (an encrypted IV, then CBC).
 aes = "0.8"
 cbc = { version = "0.1", features = ["alloc"] }

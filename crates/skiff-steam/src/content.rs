@@ -67,6 +67,8 @@ pub struct Depot {
     pub systems: Vec<String>,
     /// `32` or `64`, if it says.
     pub arch: Option<String>,
+    /// The processors it's for (`x86`, `arm64`), if it says.
+    pub cpu: Option<String>,
     /// The language it's for, if it's for one.
     pub language: Option<String>,
     /// A low-violence edition's.
@@ -93,6 +95,8 @@ pub struct Launch {
     pub kind: Option<String>,
     /// `32` or `64`, if it says.
     pub arch: Option<String>,
+    /// The processors it's for (`x86`, `arm64`), if it says.
+    pub cpu: Option<String>,
     /// Only on this beta branch, if any.
     pub beta: Option<String>,
 }
@@ -179,7 +183,7 @@ impl Content {
     /// The game's own depots to install for `system`, in `language`
     /// ("english").
     pub fn depots_for(&self, system: &str, language: &str) -> Vec<&Depot> {
-        self.matching(system, language, false)
+        self.matching(system, language, false, ARM)
     }
 
     /// The languages its depots for `system` come in, English first, then
@@ -202,10 +206,24 @@ impl Content {
     /// Its DLC's depots for `system`, in `language`: installed with it where
     /// the account owns the DLC (Steam gives a key only then).
     pub fn dlc_depots_for(&self, system: &str, language: &str) -> Vec<&Depot> {
-        self.matching(system, language, true)
+        self.matching(system, language, true, ARM)
     }
 
-    fn matching(&self, system: &str, language: &str, dlc: bool) -> Vec<&Depot> {
+    /// Whether what's installed for `system` is a build for ARM: on an ARM
+    /// computer (`arm`), a Linux game that has one. A Windows game's isn't
+    /// taken: Proton hasn't been seen to run one yet.
+    fn arm_build(&self, system: &str, arm: bool) -> bool {
+        arm && system == "linux"
+            && self.depots.iter().any(|depot| {
+                depot.dlc.is_none()
+                    && depot.manifest.is_some()
+                    && depot.cpu.as_deref() == Some(ARM64)
+                    && (depot.systems.is_empty() || depot.systems.iter().any(|os| os == system))
+            })
+    }
+
+    fn matching(&self, system: &str, language: &str, dlc: bool, arm: bool) -> Vec<&Depot> {
+        let arm_build = self.arm_build(system, arm);
         let candidates: Vec<&Depot> = self
             .depots
             .iter()
@@ -219,6 +237,7 @@ impl Content {
                     .is_none_or(|wanted| wanted.is_empty() || wanted == language)
             })
             .filter(|depot| !depot.low_violence)
+            .filter(|depot| fits(depot.cpu.as_deref(), arm_build))
             .collect();
         let has_64 = candidates
             .iter()
@@ -233,6 +252,11 @@ impl Content {
     /// before the others, and of those the 64-bit before the 32-bit. The
     /// first whose program was installed is the one.
     pub fn launches_for(&self, system: &str) -> Vec<&Launch> {
+        self.launches_on(system, ARM)
+    }
+
+    fn launches_on(&self, system: &str, arm: bool) -> Vec<&Launch> {
+        let arm_build = self.arm_build(system, arm);
         let mut matching: Vec<&Launch> = self
             .launches
             .iter()
@@ -243,6 +267,7 @@ impl Content {
                     .is_none_or(|beta| beta == self.branch)
                     && !launch.executable.is_empty()
                     && (launch.systems.is_empty() || launch.systems.iter().any(|os| os == system))
+                    && fits(launch.cpu.as_deref(), arm_build)
             })
             .collect();
         // "default" first; then those without a type, or "none", which
@@ -260,12 +285,25 @@ impl Content {
                 None => 1,
                 _ => 2,
             };
-            (kind, arch)
+            // An ARM build's own option before those that don't say.
+            (launch.cpu.as_deref() != Some(ARM64), kind, arch)
         };
         // Stable: Steam's order among equals.
         matching.sort_by_key(|launch| rank(launch));
         matching
     }
+}
+
+/// Whether this is an ARM computer, where a game's ARM build is taken.
+const ARM: bool = cfg!(target_arch = "aarch64");
+
+/// How Steam names ARM's processors (`oscpu`).
+const ARM64: &str = "arm64";
+
+/// Whether something for `cpu` belongs to the build taken: the ARM one, or
+/// the x86 one. What doesn't say belongs to both.
+fn fits(cpu: Option<&str>, arm_build: bool) -> bool {
+    cpu.is_none_or(|cpu| (cpu == ARM64) == arm_build)
 }
 
 fn systems(list: Option<&str>) -> Vec<String> {
@@ -335,6 +373,9 @@ fn read_depot(id: u32, depot: &Value, branch: &str) -> Depot {
         arch: text("osarch")
             .filter(|arch| !arch.is_empty())
             .map(str::to_owned),
+        cpu: text("oscpu")
+            .filter(|cpu| !cpu.is_empty())
+            .map(str::to_lowercase),
         language: text("language")
             .filter(|language| !language.is_empty())
             .map(str::to_owned),
@@ -359,6 +400,10 @@ fn read_launch(option: &Value) -> Launch {
             .and_then(|config| config.text("osarch"))
             .filter(|arch| !arch.is_empty())
             .map(str::to_owned),
+        cpu: config
+            .and_then(|config| config.text("oscpu"))
+            .filter(|cpu| !cpu.is_empty())
+            .map(str::to_lowercase),
         beta: config
             .and_then(|config| config.text("betakey"))
             .filter(|beta| !beta.is_empty())
@@ -518,5 +563,40 @@ mod tests {
             .map(|launch| launch.executable.as_str())
             .collect();
         assert_eq!(order, ["ff7remake.exe", "Editor.exe"]);
+    }
+
+    #[test]
+    fn an_arm_build_is_taken_on_arm_alone() {
+        let text = r#""appinfo" {
+            "config" { "launch" {
+                "0" { "executable" "game.x86_64" "type" "default" "config" { "oslist" "linux" "osarch" "64" "oscpu" "x86" } }
+                "1" { "executable" "game.arm64" "type" "default" "config" { "oslist" "linux" "osarch" "64" "oscpu" "arm64" } }
+                "2" { "executable" "game.exe" "type" "default" "config" { "oslist" "windows" } }
+            } }
+            "depots" {
+                "101" { "manifests" { "public" { "gid" "11" } } }
+                "102" { "config" { "oslist" "linux" "osarch" "64" "oscpu" "x86" } "manifests" { "public" { "gid" "12" } } }
+                "103" { "config" { "oslist" "linux" "osarch" "64" "oscpu" "arm64" } "manifests" { "public" { "gid" "13" } } }
+                "104" { "config" { "oslist" "windows" } "manifests" { "public" { "gid" "14" } } }
+            }
+        }"#;
+        let content = Content::of(&AppInfo {
+            appid: 100,
+            info: crate::kv::parse(text)
+                .unwrap()
+                .block("appinfo")
+                .unwrap()
+                .clone(),
+        });
+        let depots = |system: &str, arm: bool| -> Vec<u32> {
+            let found = content.matching(system, "english", false, arm);
+            found.iter().map(|depot| depot.id).collect()
+        };
+        assert_eq!(depots("linux", true), [101, 103]);
+        assert_eq!(depots("linux", false), [101, 102]);
+        assert_eq!(depots("windows", true), [101, 104]);
+        let starts = |arm: bool| content.launches_on("linux", arm)[0].executable.clone();
+        assert_eq!(starts(true), "game.arm64");
+        assert_eq!(starts(false), "game.x86_64");
     }
 }
