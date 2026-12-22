@@ -190,9 +190,12 @@ pub(super) fn sidebar(
         if let Some(source) = place.shop() {
             shops_by_row.insert(id.clone(), source);
         }
-        SidebarItem::new(id, title)
-            .icon(icon_name)
-            .selected(chosen)
+        let row = SidebarItem::new(id, title);
+        let row = match logo(place) {
+            Some(logo) => row.logo(logo),
+            None => row.icon(icon_name),
+        };
+        row.selected(chosen)
             .on_activate(cx.listener(move |skiff, _, _, cx| skiff.choose_place(place, cx)))
     };
     // Your library, then each service's ("Libraries"), then you (friends
@@ -201,9 +204,7 @@ pub(super) fn sidebar(
     let yours = SidebarSection::new()
         .item(place(Place::All, "library"))
         .item(place(Place::Favourites, "heart"));
-    // A line icon from the set for each service: a service's logo can't be
-    // read at 16 points, and the row's name says which it is. The logo
-    // shows where it's large enough, on Settings.
+    // Each service by its logo, and its shop by the logo on a bag.
     let mut libraries = SidebarSection::titled("Libraries").items(
         services
             .iter()
@@ -458,4 +459,16 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
             }),
         )
         .into_any_element()
+}
+
+/// A service's logo for its library, or that logo on a bag for its shop.
+fn logo(place: Place) -> Option<&'static str> {
+    use skiff_core::Source;
+    match place {
+        Place::Games(Source::Epic) => Some("epic"),
+        Place::Games(Source::Steam) => Some("steam"),
+        Place::Shop(Source::Epic) => Some("epic-store"),
+        Place::Shop(Source::Steam) => Some("steam-store"),
+        _ => None,
+    }
 }

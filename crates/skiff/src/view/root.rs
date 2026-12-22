@@ -132,7 +132,8 @@ pub(crate) struct Skiff {
     /// one back to the sidebar.
     pub(super) swipe: skaera::widgets::navigation::SwipeState,
     sidebar_swipe: skaera::widgets::navigation::SwipeState,
-    /// The scroll and its bar of the page a swipe uncovers, while it does.
+    /// The scroll and its bar of the page a swipe uncovers or brings in,
+    /// while it does.
     pub(super) under_scroll: skaera::ScrollHandle,
     pub(super) under_bar: skaera::widgets::ScrollBar,
     /// The window's focus ring: round whatever Tab or the arrows moved the
@@ -1326,21 +1327,34 @@ impl Render for Skiff {
         // fade.
         let ambient = ambient_path.and_then(|path| Some((path.clone(), self.art(&path, cx)?)));
         let here = ambient.is_some();
-        // A swipe back takes the art with the page as far as it's gone, or
-        // brings that of the game a profile was opened from.
-        let uncovered = self.swipe.uncovered();
+        // A swipe takes the art with the page as far as it's gone, or brings
+        // that of the game it goes to: the one a profile was opened from, or
+        // one forward.
+        let (uncovered, covered) = (self.swipe.uncovered(), self.swipe.covered());
+        let gone = uncovered + covered;
         let under_art = (uncovered > 0. && self.profile.is_some() && self.profile_game.is_none())
             .then_some(game.as_ref())
             .flatten()
             .and_then(|game| game.art.hero.clone().or_else(|| game.art.cover.clone()))
             .and_then(|path| Some((path.clone(), self.art(&path, cx)?)));
-        let swiped = match (here, under_art.is_some()) {
-            _ if uncovered == 0. => None,
-            (true, false) => Some(1. - uncovered),
-            (false, true) => Some(uncovered),
+        let over_art = (covered > 0. && !here)
+            .then(|| {
+                let path = self.drawn_over(|skiff| {
+                    let game = skiff.game.as_ref().filter(|_| skiff.profile.is_none())?;
+                    let game = skiff.store.read(cx).game(game)?;
+                    game.art.hero.clone().or_else(|| game.art.cover.clone())
+                })??;
+                Some((path.clone(), self.art(&path, cx)?))
+            })
+            .flatten();
+        let next_art = under_art.or(over_art);
+        let swiped = match (here, next_art.is_some()) {
+            _ if gone == 0. => None,
+            (true, false) => Some(1. - gone),
+            (false, true) => Some(gone),
             _ => None,
         };
-        if let Some(art) = ambient.or(under_art) {
+        if let Some(art) = ambient.or(next_art) {
             self.backdrop.art = Some(art);
         }
         match swiped {
@@ -1381,6 +1395,10 @@ impl Render for Skiff {
                     (!skiff.on_shop_page()).then(|| skiff.page_on_top(width, window, &theme, cx))
                 })
             })
+            .flatten();
+        // The page a swipe forward brings in.
+        let over = (covered > 0.)
+            .then(|| self.drawn_over(|skiff| skiff.page_on_top(width, window, &theme, cx)))
             .flatten();
         // A shop's page has its site's own sideways scrolling, and a
         // conversation goes back to the friends list, not the sidebar.
@@ -1474,8 +1492,14 @@ impl Render for Skiff {
                                     .transition(None)
                                     .pop_on_escape(false)
                                     .when(swipes, |pages| pages.swipe(&self.swipe))
+                                    .forward_follows(true)
                                     .when_some(under, |pages, (tag, _, page)| {
                                         pages.under(
+                                            NavigationPage::new(tag, tag).no_header().content(page),
+                                        )
+                                    })
+                                    .when_some(over, |pages, (tag, _, page)| {
+                                        pages.over(
                                             NavigationPage::new(tag, tag).no_header().content(page),
                                         )
                                     })

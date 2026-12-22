@@ -133,7 +133,8 @@ cut off at the narrowest.
   leave a game's page or a profile.
 - **A swipe goes back or forward** where there's a page to go to: right for
   back, the page following the fingers off the one under it, a game's art
-  fading with it; left for forward. Not on a shop's page, whose site scrolls
+  fading with it; left for forward, the next page coming in over this one
+  the same way. Not on a shop's page, whose site scrolls
   sideways itself.
 - **Back and Forward stay within the current place.** The mouse's back and
   forward buttons, Alt+Left and Alt+Right never jump to another sidebar
@@ -226,11 +227,12 @@ Colour values live in `crates/skiff/src/theme.rs` and Skaera's `style.rs`.
 
 ## The library
 
-- **A grid of portrait covers** (3:4, as the stores supply them), each 200
-  points wide. Resizing the window changes how many fit across, not their
-  size; the spare width goes into the gaps. Only on a phone are they
-  smaller, two across. *Why:* box art is how people recognise a game, and
-  covers that grow and shrink as you resize look unsettled.
+- **A grid of portrait covers** (3:4, as the stores supply them), about 200
+  points wide, with 24 points between their cards both ways. The covers
+  share the row's width, so it's full at any window size; how many are
+  across changes to keep them near 200. A phone has two across, 12 points
+  apart. *Why:* box art is how people recognise a game. Covers of one fixed
+  size were tried, and left wide empty gaps at some window sizes.
 - **Each cover sits on a card of its game's own colour**, worked out from
   its art: the colour its page opens in. A game that isn't installed sits
   on a grey card, faded, its title muted. Until its colour is read, a card

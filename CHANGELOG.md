@@ -23,15 +23,24 @@ release has a section; work not yet released sits under "Unreleased".
   asks Steam and Epic now rather than at their hourly check, says
   "Checking…" until both have answered, and "Up to date" for a moment if
   nothing has an update.
+- **New icons**, all of one weight and sharp on any screen, shared with
+  Aera and Henday. Steam and Epic Games have their own logos in the
+  sidebar, and their stores the logo on a shopping bag.
 - **No counts beside sidebar places.** Places show their names only. The
   badges for messages waiting, downloads left and wishlist games on sale
   stay.
 - **Swipe between pages:** two fingers on a touchpad, or one on a
   touchscreen, going right leave a game's page or a profile, the page
-  following them. Left goes forward again. In a narrow window, right goes
+  following them. Left goes forward again, the page coming in with them. In a narrow window, right goes
   back to the sidebar too.
 - **Settings and the account card** are a dark grey rather than black, as
   every dialog and menu is.
+- **Covers fill the row.** The space between them is the same at every
+  window size, and they grow or shrink a little to fit, where a narrow
+  window used to leave a wide gap down the middle.
+- **Covers fade in as Skiff opens**, with their cards' colours, as those you
+  scroll to do.
+- **The store's name** has room between it and the game's title.
 - **Pages come in** with Skaera's shared motion, so every app on Skaera
   moves the same way.
 

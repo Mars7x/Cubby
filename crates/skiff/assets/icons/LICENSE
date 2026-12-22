@@ -1,23 +1,18 @@
 Icons in this folder
 
-Drawn for Skiff, from its design mockups (MIT OR Apache-2.0, as Skiff):
-library, heart, heart-filled, store, folder, download, runners,
-search, sort, plus, close, back, chevron-down, chevron-up, grip, play, news,
-more, check, trophy, cloud, pause, gauge, monitor, drive, home,
-lock, history, swap, external, stop, people, forward.
+The rest of Skiff's icons are Skaera's (crates/skaera-widgets/assets/icons
+there), based on Lucide's, whose licence is below. Here are the services' logos, one colour, shown
+only to name each service.
 
 From Simple Icons (https://simpleicons.org), CC0 1.0: epic, Epic Games'
-logo, from the `simple-icons` package (13.0.0, icons/epicgames.svg),
-scaled to the icons' margins as Aera's brand logos are. The drawing is in the public domain; the mark is Epic Games'
-trademark, shown only to name the Epic Games source, one colour, unaltered,
-as their brand guidelines ask.
+logo, from the `simple-icons` package (13.0.0, icons/epicgames.svg). The
+drawing is in the public domain; the mark is Epic Games' trademark.
 
-From Aera (MIT OR Apache-2.0, by Skiff's author), so the two apps' window
-buttons match: window-close.
+steam: Valve's Steam logo, its shapes as in the Steam client's own artwork.
+The mark is Valve's trademark.
 
-From Lucide (https://lucide.dev), as adjusted for Aera, used for empty and
-error states: circle-alert, gamepad, refresh-cw; and settings, Lucide's gear
-as Aera has it, at Skiff's line weight. Lucide's licence follows.
+epic-store and steam-store: each logo cut out of a shopping bag drawn for
+Skiff.
 
 ISC License
 
@@ -34,3 +29,10 @@ ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
 WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+apple.svg, freebsd.svg, ubuntu.svg, fedora.svg, archlinux.svg, debian.svg,
+opensuse.svg and redhat.svg are from Simple Icons 13.21.0
+(https://simpleicons.org), released under CC0 1.0, scaled to Aera's icon margins
+(FreeBSD's registered mark removed). linux.svg (a penguin silhouette), bsd.svg
+(a trident) and windows.svg were drawn for Aera.
+The logos remain trademarks of their owners and identify their systems only.

@@ -435,24 +435,15 @@ fn grid(
         );
     }
 
-    // Covers are one size at any window width (`size::COVER`): resizing
-    // changes how many fit across, and the row's spare width is shared
-    // between the gaps, so the grid still meets the page's padding on both
-    // sides. Only where two wouldn't fit (a phone) are they smaller, two
-    // across.
+    // The gaps between cards are one size at any window width; the covers
+    // share what's left, near `size::COVER` (`cover_size`).
     let padding = page_padding(header_width(window));
     let width = header_width(window) - 2. * padding;
     let (cover, gap) = cover_size(width);
     // Each cover on its card (option G): the card's padding round it.
     let card = cover + 2. * CARD_PAD;
     let row_height = cover * 4. / 3. + TILE_TEXT + 2. * CARD_PAD + CARD_FOOT;
-    let layout = GridLayout::spread_gaps(
-        width,
-        card,
-        row_height,
-        (gap - 2. * CARD_PAD).max(CARD_GAP),
-        size::GRID_GAP_Y - CARD_PAD,
-    );
+    let layout = GridLayout::spread_gaps(width, card, row_height, gap, gap);
 
     // Skaera's grid in the page, which scrolls as a whole: only the rows
     // near the screen are built, so a large library costs no more per
@@ -561,25 +552,34 @@ fn grid(
     (list.into_any_element(), true)
 }
 
-/// The covers' width in a grid `room` points across, and the least gap
-/// between them: [`size::COVER`] wherever two cards fit side by side; on a
-/// phone, two cards across that share the room, closer together.
+/// The covers' width in a grid `room` points across, and the gap between
+/// their cards: as many across as brings them closest to [`size::COVER`], two
+/// at least, sharing the row, so it's full at any width with the same gap
+/// throughout. On a phone, where two that size don't fit, the gap is smaller.
 fn cover_size(room: f32) -> (f32, f32) {
-    /// The least gap between covers on a phone.
-    const PHONE_GAP: f32 = 16.;
-    if room >= 2. * (size::COVER + 2. * CARD_PAD) + CARD_GAP {
-        (size::COVER, size::GRID_GAP_X)
+    let usual = size::COVER + 2. * CARD_PAD;
+    let gap = if room >= 2. * usual + PHONE_GAP {
+        size::GRID_GAP
     } else {
-        let card = ((room - CARD_GAP) / 2.).floor();
-        ((card - 2. * CARD_PAD).max(1.), PHONE_GAP)
-    }
+        PHONE_GAP
+    };
+    let across = ((room + gap) / (usual + gap)).round().max(2.);
+    let card = ((room - gap * (across - 1.)) / across).floor();
+    ((card - 2. * CARD_PAD).max(1.), gap)
 }
 
-/// A card's padding round its cover, and the least gap between cards.
+/// The width a cover `width` points across is read at: the next step of 16
+/// up, so a window being resized doesn't read every cover again at every
+/// width it passes through.
+fn read_width(width: f32) -> f32 {
+    (width / 16.).ceil() * 16.
+}
+
+/// A card's padding round its cover, and the gap between cards on a phone.
 /// The cover's corners are the card's less its padding, so the two curves
 /// run side by side.
 const CARD_PAD: f32 = 8.;
-const CARD_GAP: f32 = 12.;
+const PHONE_GAP: f32 = 12.;
 /// A little more room under a card's words than round its cover.
 const CARD_FOOT: f32 = 4.;
 
@@ -588,9 +588,13 @@ const CARD_FOOT: f32 = 4.;
 /// The height under a cover: a line of title and one of what it says
 /// (an update, a download), kept whether or not it's used, so a row of
 /// covers lines up.
-const TILE_TEXT: f32 = 10. + TITLE_LINE + 2. + 17.;
+const TILE_TEXT: f32 = 10. + TITLE_LINE + LINE_GAP + STATUS_LINE;
 /// A title line's height under a cover.
 const TITLE_LINE: f32 = 19.;
+/// The line under the title, as tall as the store's tag in it, and the room
+/// between the two.
+const STATUS_LINE: f32 = 22.;
+const LINE_GAP: f32 = 6.;
 
 fn tile(
     game: Game,
@@ -655,10 +659,21 @@ fn tile(
     // installed (nor on its way) a grey card.
     let coloured = colours.filter(|_| installed || job.is_some());
     let card_theme = coloured.map(|colours| palette(theme, &colours));
+    let grey = theme.text.opacity(0.05);
     let theme = card_theme.as_ref().unwrap_or(theme);
-    let card = coloured.map_or_else(
-        || theme.text.opacity(0.05),
-        |colours| skaera::rgb(hex(colours.top)).into(),
+    // The colour comes in over the grey as the cover does over its card, not
+    // all at once when it's read.
+    // nothing-custom: game-art, a card's own colour (option G).
+    let colour = super::motion::arrive(
+        skaera::ElementId::Name(format!("card-colour-{}", game.id).into()),
+        coloured.is_some(),
+        div()
+            .absolute()
+            .inset_0()
+            .rounded(px(skaera::widgets::style::radius::SURFACE))
+            .when_some(coloured, |card, colours| {
+                card.bg(skaera::rgb(hex(colours.top)))
+            }),
     );
 
     let picture: AnyElement = match &game.art.cover {
@@ -667,8 +682,11 @@ fn tile(
         Some(path) => super::motion::picture(
             skaera::SharedString::from(format!("cover-{}", game.id)),
             path,
-            width,
+            read_width(width),
         )
+        // However soon it's read: the covers there as the library opens fade
+        // in as those scrolled to do, rather than popping in.
+        .fade_after(std::time::Duration::ZERO)
         .size_full()
         .object_fit(ObjectFit::Cover)
         .into_any_element(),
@@ -704,19 +722,21 @@ fn tile(
             // own colour (option G; docs/design.md, the library).
             div()
                 .id(skaera::ElementId::Name(format!("card-{}", game.id).into()))
+                .relative()
                 .flex()
                 .flex_col()
                 .gap(px(10.))
                 .p(px(CARD_PAD))
                 .pb(px(CARD_PAD + CARD_FOOT))
                 .rounded(px(skaera::widgets::style::radius::SURFACE))
-                .bg(card)
+                .bg(grey)
                 // The card is what the keyboard focuses and opens, so the
                 // focus ring is round it, at its corners, rising with it.
                 .tab_index(0)
                 .on_click(open)
                 .role(skaera::Role::Button)
                 .aria_label(game.title.clone())
+                .child(colour)
                 // nothing-custom: game-art, the cover clipped to its card.
                 .child(
                     div()
@@ -760,7 +780,7 @@ fn tile(
                         .px(px(2.))
                         .flex()
                         .flex_col()
-                        .gap(px(2.))
+                        .gap(px(LINE_GAP))
                         // One line: the cover, wider now, says the rest.
                         .child(
                             div()
@@ -782,7 +802,7 @@ fn tile(
                                 .text_size(skaera::widgets::text::CAPTION.px())
                                 .text_color(theme.muted)
                                 .font_weight(FontWeight::NORMAL)
-                                .h(px(17.))
+                                .h(px(STATUS_LINE))
                                 .children(heart)
                                 .when(busy, |line| {
                                     line.child(skaera::widgets::Spinner::new(
@@ -804,7 +824,38 @@ fn tile(
 
 #[cfg(test)]
 mod tests {
-    use super::matches_query;
+    use super::{CARD_PAD, cover_size, matches_query, read_width};
+
+    #[test]
+    fn covers_fill_the_row_near_their_usual_size() {
+        for room in 280..2600 {
+            let room = room as f32;
+            let (cover, gap) = cover_size(room);
+            let card = cover + 2. * CARD_PAD;
+            // A whole number of them meets both sides, but for the points
+            // lost to keeping them whole.
+            let across = ((room + gap) / (card + gap)).floor();
+            let left = room - across * card - (across - 1.) * gap;
+            assert!(
+                across >= 2. && (0. ..across).contains(&left),
+                "{room}: {left}"
+            );
+            // Never far from the usual size, but on a phone.
+            if room >= 444. {
+                assert_eq!(gap, 24.);
+                assert!((158. ..=262.).contains(&cover), "{room}: {cover}");
+            }
+        }
+        // The width that had two covers and a gulf between them.
+        assert_eq!(cover_size(505.), (224., 24.));
+    }
+
+    #[test]
+    fn a_resize_reads_covers_again_only_every_16_points() {
+        assert_eq!(read_width(200.), 208.);
+        assert_eq!(read_width(208.), 208.);
+        assert_eq!(read_width(209.), 224.);
+    }
 
     #[test]
     fn search_matches_every_word() {
