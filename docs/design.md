@@ -131,6 +131,10 @@ cut off at the narrowest.
   outline follows the item's real shape.
 - **Escape goes back**, or closes what's open. Escape and Backspace also
   leave a game's page or a profile.
+- **A swipe goes back or forward** where there's a page to go to: right for
+  back, the page following the fingers off the one under it, a game's art
+  fading with it; left for forward. Not on a shop's page, whose site scrolls
+  sideways itself.
 - **Back and Forward stay within the current place.** The mouse's back and
   forward buttons, Alt+Left and Alt+Right never jump to another sidebar
   place; choosing a place starts its history afresh. Back from a game

@@ -128,6 +128,13 @@ pub(crate) struct Skiff {
     /// Whether the Friends page was last drawn one pane at a time: the
     /// list, then a conversation pushed over it.
     pub(super) friends_collapsed: std::cell::Cell<bool>,
+    /// How far a swipe back or forward has moved the page, and, collapsed,
+    /// one back to the sidebar.
+    pub(super) swipe: skaera::widgets::navigation::SwipeState,
+    sidebar_swipe: skaera::widgets::navigation::SwipeState,
+    /// The scroll and its bar of the page a swipe uncovers, while it does.
+    pub(super) under_scroll: skaera::ScrollHandle,
+    pub(super) under_bar: skaera::widgets::ScrollBar,
     /// The window's focus ring: round whatever Tab or the arrows moved the
     /// keyboard focus to, while the keyboard is in use.
     pub(super) ring: skaera::widgets::focus::Ring,
@@ -493,6 +500,10 @@ impl Skiff {
                 keyboard: false,
                 grid_scroll: skaera::ScrollHandle::new(),
                 page_bar: Default::default(),
+                swipe: Default::default(),
+                sidebar_swipe: Default::default(),
+                under_scroll: skaera::ScrollHandle::new(),
+                under_bar: Default::default(),
                 lazy: Default::default(),
                 overlays: Overlays::new(),
                 queue_rows: std::cell::RefCell::new(super::motion::Joins::new()),
@@ -1315,14 +1326,32 @@ impl Render for Skiff {
         // fade.
         let ambient = ambient_path.and_then(|path| Some((path.clone(), self.art(&path, cx)?)));
         let here = ambient.is_some();
-        if ambient.is_some() {
-            self.backdrop.art = ambient;
+        // A swipe back takes the art with the page as far as it's gone, or
+        // brings that of the game a profile was opened from.
+        let uncovered = self.swipe.uncovered();
+        let under_art = (uncovered > 0. && self.profile.is_some() && self.profile_game.is_none())
+            .then_some(game.as_ref())
+            .flatten()
+            .and_then(|game| game.art.hero.clone().or_else(|| game.art.cover.clone()))
+            .and_then(|path| Some((path.clone(), self.art(&path, cx)?)));
+        let swiped = match (here, under_art.is_some()) {
+            _ if uncovered == 0. => None,
+            (true, false) => Some(1. - uncovered),
+            (false, true) => Some(uncovered),
+            _ => None,
+        };
+        if let Some(art) = ambient.or(under_art) {
+            self.backdrop.art = Some(art);
         }
-        self.backdrop
-            .shown
-            .head_for(if here { 1. } else { 0. }, animate);
+        match swiped {
+            Some(at) => self.backdrop.shown = super::motion::Fade::new(super::motion::LOAD, at),
+            None => self
+                .backdrop
+                .shown
+                .head_for(if here { 1. } else { 0. }, animate),
+        }
         let (art_shown, fading) = self.backdrop.shown.sample();
-        if !here && !fading {
+        if !here && !fading && swiped.is_none() {
             self.backdrop.art = None;
         }
         if blending || fading {
@@ -1343,26 +1372,24 @@ impl Render for Skiff {
         // art does.
         let sidebar_theme = theme.mix(&theme.over_art(), art_shown);
         let ambient = self.backdrop.art.clone();
-        let profile = self.profile.clone();
-        // How deep the page shown is: the library first, a game's page or a
-        // profile over it, a game opened from a profile over that.
-        let (page_tag, page_depth) = match (&profile, &game) {
-            (Some(_), _) if self.profile_game.is_some() => ("profile-game", 2),
-            (Some(_), _) => ("profile", 1),
-            (None, Some(_)) => ("game", 1),
-            (None, None) => ("library", 0),
-        };
-        let page = match game {
-            _ if profile.is_some() => super::profile::profile_page(
-                self,
-                profile.as_ref().expect("a profile is open"),
-                width,
-                &theme,
-                cx,
-            ),
-            Some(game) => game::page(self, &game, width, &theme, cx).into_any_element(),
-            None => library::page(self, window, &theme, cx).into_any_element(),
-        };
+        let (page_tag, page_depth, page) = self.page_on_top(width, window, &theme, cx);
+        // The page a swipe back uncovers. A shop's isn't drawn until it's
+        // gone to: its browser is asleep behind a game.
+        let under = (uncovered > 0. && page_depth > 0)
+            .then(|| {
+                self.drawn_under(|skiff| {
+                    (!skiff.on_shop_page()).then(|| skiff.page_on_top(width, window, &theme, cx))
+                })
+            })
+            .flatten();
+        // A shop's page has its site's own sideways scrolling, and a
+        // conversation goes back to the friends list, not the sidebar.
+        let swipes = !self.on_shop_page();
+        let to_sidebar = swipes
+            && page_depth == 0
+            && !(self.place == Place::Friends
+                && self.chat.is_some()
+                && self.friends_collapsed.get());
         let surface = div()
             .id("surface")
             .flex()
@@ -1418,6 +1445,7 @@ impl Render for Skiff {
                     // going back to it (`Skiff::show_sidebar`).
                     .collapsed(collapsed)
                     .show_content(!self.sidebar_shown)
+                    .when(to_sidebar, |split| split.swipe(&self.sidebar_swipe))
                     .on_show_sidebar({
                         let skiff = cx.entity().downgrade();
                         move |_, cx| {
@@ -1445,17 +1473,35 @@ impl Render for Skiff {
                                     .depth(page_depth)
                                     .transition(None)
                                     .pop_on_escape(false)
+                                    .when(swipes, |pages| pages.swipe(&self.swipe))
+                                    .when_some(under, |pages, (tag, _, page)| {
+                                        pages.under(
+                                            NavigationPage::new(tag, tag).no_header().content(page),
+                                        )
+                                    })
                                     .on_pop({
                                         let skiff = cx.entity().downgrade();
                                         move |_, cx| {
-                                            skiff.update(cx, |skiff, cx| skiff.go_back(cx)).ok();
+                                            skiff
+                                                .update(cx, |skiff, cx| {
+                                                    // As Back on the page.
+                                                    if skiff.profile.is_none()
+                                                        && skiff.game.is_some()
+                                                    {
+                                                        skiff.close_game(cx);
+                                                    } else {
+                                                        skiff.go_back(cx);
+                                                    }
+                                                })
+                                                .ok();
                                         }
                                     })
-                                    .on_forward({
+                                    // On a shop's page, its site's own.
+                                    .when(self.can_go_forward() || self.on_shop_page(), |pages| {
                                         let skiff = cx.entity().downgrade();
-                                        move |_, cx| {
+                                        pages.on_forward(move |_, cx| {
                                             skiff.update(cx, |skiff, cx| skiff.go_forward(cx)).ok();
-                                        }
+                                        })
                                     }),
                             ),
                     )

@@ -23,6 +23,10 @@ release has a section; work not yet released sits under "Unreleased".
 - **No counts beside sidebar places.** Places show their names only. The
   badges for messages waiting, downloads left and wishlist games on sale
   stay.
+- **Swipe between pages:** two fingers on a touchpad, or one on a
+  touchscreen, going right leave a game's page or a profile, the page
+  following them. Left goes forward again. In a narrow window, right goes
+  back to the sidebar too.
 - **Settings and the account card** are a dark grey rather than black, as
   every dialog and menu is.
 - **Pages come in** with Skaera's shared motion, so every app on Skaera
