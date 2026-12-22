@@ -185,6 +185,77 @@ impl Skiff {
         }
     }
 
+    /// Whether [`Skiff::go_forward`] has somewhere to go among Skiff's own
+    /// pages.
+    pub(super) fn can_go_forward(&self) -> bool {
+        match self.profile_forward.last() {
+            Some(super::profile::ProfileStep::Profile(_)) if self.profile.is_none() => true,
+            Some(super::profile::ProfileStep::Game(_))
+                if self.profile.is_some() && self.profile_game.is_none() =>
+            {
+                true
+            }
+            _ => self
+                .forward
+                .last()
+                .is_some_and(|location| location.place == self.place),
+        }
+    }
+
+    /// What's drawn by `draw` with the page on top taken off: the one Back
+    /// goes to, for a swipe to uncover. It scrolls by itself, from the top,
+    /// as it will be once gone back to.
+    pub(super) fn drawn_under<T>(&mut self, draw: impl FnOnce(&mut Skiff) -> T) -> T {
+        let (profile, profile_game, game) =
+            (self.profile.clone(), self.profile_game.clone(), self.game.clone());
+        if self.profile_game.take().is_none() && self.profile.take().is_none() {
+            self.game = None;
+        }
+        std::mem::swap(&mut self.page_scroll, &mut self.under_scroll);
+        std::mem::swap(&mut self.page_bar, &mut self.under_bar);
+        let drawn = draw(self);
+        std::mem::swap(&mut self.page_scroll, &mut self.under_scroll);
+        std::mem::swap(&mut self.page_bar, &mut self.under_bar);
+        (self.profile, self.profile_game, self.game) = (profile, profile_game, game);
+        drawn
+    }
+
+    /// The page the window shows, over nothing: its tag, how deep it is (the
+    /// library first, a game's page or a profile over it, a game opened from
+    /// a profile over that), and the page.
+    pub(super) fn page_on_top(
+        &mut self,
+        width: f32,
+        window: &mut skaera::Window,
+        theme: &crate::theme::Theme,
+        cx: &mut Context<'_, Skiff>,
+    ) -> (&'static str, usize, skaera::AnyElement) {
+        use skaera::IntoElement as _;
+        if let Some(person) = self.profile.clone() {
+            let (tag, depth) = match self.profile_game {
+                Some(_) => ("profile-game", 2),
+                None => ("profile", 1),
+            };
+            let page = super::profile::profile_page(self, &person, width, theme, cx);
+            return (tag, depth, page);
+        }
+        // A game that left the library closes its page.
+        let game = self
+            .game
+            .as_ref()
+            .and_then(|id| self.store.read(cx).game(id).cloned());
+        match game {
+            Some(game) => {
+                let page = super::game::page(self, &game, width, theme, cx).into_any_element();
+                ("game", 1, page)
+            }
+            None => {
+                let page = super::library::page(self, window, theme, cx).into_any_element();
+                ("library", 0, page)
+            }
+        }
+    }
+
     /// Shows `location` without adding to the history. A game no longer in
     /// the library shows its place instead.
     pub(super) fn restore(&mut self, location: Location, cx: &mut Context<'_, Skiff>) {

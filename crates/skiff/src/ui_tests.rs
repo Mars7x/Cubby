@@ -771,6 +771,112 @@ fn going_back_never_lands_on_a_game_or_another_place(cx: &mut TestAppContext) {
     assert_eq!(shown(window), ["charlie"]);
 }
 
+/// Moves two fingers on the touchpad over `at` by each of `by`, a sixtieth of
+/// a second apart, and leaves them there.
+fn fingers(
+    window: &mut VisualTestContext,
+    at: skaera::Point<skaera::Pixels>,
+    by: &[(f32, f32)],
+) {
+    for (x, y) in by {
+        crate::view::motion::advance(std::time::Duration::from_millis(16));
+        window.simulate_event(skaera::ScrollWheelEvent {
+            position: at,
+            delta: skaera::ScrollDelta::Pixels(skaera::point(skaera::px(*x), skaera::px(*y))),
+            touch_phase: skaera::TouchPhase::Moved,
+            ..Default::default()
+        });
+        window.run_until_parked();
+    }
+}
+
+/// Lifts them, after holding still a moment, and waits for what's moving.
+fn lift(window: &mut VisualTestContext, at: skaera::Point<skaera::Pixels>) {
+    crate::view::motion::advance(std::time::Duration::from_millis(300));
+    window.simulate_event(skaera::ScrollWheelEvent {
+        position: at,
+        delta: skaera::ScrollDelta::Pixels(skaera::Point::default()),
+        touch_phase: skaera::TouchPhase::Ended,
+        ..Default::default()
+    });
+    for _ in 0..60 {
+        crate::view::motion::advance(std::time::Duration::from_millis(16));
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+    }
+}
+
+/// The page follows the fingers, the library under it, and Back is only
+/// gone to once it's past half way; left again, the game comes back.
+#[skaera::test]
+fn a_swipe_goes_back_from_a_game_and_forward_to_it(cx: &mut TestAppContext) {
+    let (_, window) = open(cx, library());
+    click(window, tile("alpha"));
+    assert!(window.debug_bounds(tile("alpha")).is_none());
+    let page = window.debug_bounds("game-page").unwrap();
+    let at = page.center();
+    let step = f32::from(page.size.width) / 10.;
+    // A third of the way: it's followed, and comes back.
+    fingers(window, at, &[(step, 0.); 3]);
+    let moved = window.debug_bounds("game-page").unwrap();
+    assert!((f32::from(moved.left() - page.left()) - step * 3.).abs() < 1.);
+    assert_eq!(moved.size, page.size);
+    let under = window.debug_bounds(tile("alpha")).expect("the library is under it");
+    lift(window, at);
+    assert_eq!(window.debug_bounds("game-page").unwrap(), page);
+    assert!(window.debug_bounds(tile("alpha")).is_none());
+    // Most of the way: back in the library, which was laid out as it is.
+    fingers(window, at, &[(step, 0.); 7]);
+    lift(window, at);
+    assert!(window.debug_bounds("game-page").is_none());
+    assert_eq!(window.debug_bounds(tile("alpha")).unwrap().size, under.size);
+    // There's nothing further back.
+    fingers(window, at, &[(step, 0.); 7]);
+    lift(window, at);
+    assert!(window.debug_bounds(tile("alpha")).is_some());
+    // And forward.
+    fingers(window, at, &[(-step, 0.); 4]);
+    assert!(window.debug_bounds("game-page").is_none());
+    lift(window, at);
+    assert_eq!(window.debug_bounds("game-page").unwrap(), page);
+}
+
+/// Scrolling down the page, however crookedly, isn't a swipe, and one that is
+/// doesn't scroll it.
+#[skaera::test]
+fn a_game_page_scrolls_or_swipes_never_both(cx: &mut TestAppContext) {
+    let (_, window) = open(cx, library());
+    click(window, tile("alpha"));
+    click(window, "tab-Settings");
+    let cover = window.debug_bounds("cover").unwrap();
+    let at = window.debug_bounds("game-page").unwrap().center();
+    fingers(window, at, &[(15., -30.), (40., -20.), (60., -20.)]);
+    let scrolled = window.debug_bounds("cover").unwrap();
+    assert_eq!(scrolled.left(), cover.left());
+    assert!(scrolled.top() < cover.top());
+    lift(window, at);
+    let scrolled = window.debug_bounds("cover").unwrap();
+    fingers(window, at, &[(40., 0.), (30., -40.)]);
+    let swiped = window.debug_bounds("cover").unwrap();
+    assert_eq!(swiped.top(), scrolled.top());
+    assert_eq!(swiped.left() - scrolled.left(), skaera::px(70.));
+    lift(window, at);
+    assert_eq!(window.debug_bounds("cover").unwrap(), scrolled);
+}
+
+/// A dialog over the page keeps swipes from it.
+#[skaera::test]
+fn a_swipe_over_a_dialog_leaves_the_page(cx: &mut TestAppContext) {
+    let (_, window) = open(cx, library());
+    click(window, tile("alpha"));
+    let page = window.debug_bounds("game-page").unwrap();
+    window.simulate_keystrokes("ctrl-,");
+    window.run_until_parked();
+    assert!(window.debug_bounds("settings").is_some());
+    fingers(window, page.center(), &[(200., 0.); 4]);
+    assert_eq!(window.debug_bounds("game-page").unwrap(), page);
+}
+
 #[skaera::test]
 fn back_and_close_stay_put_as_a_game_page_scrolls(cx: &mut TestAppContext) {
     let (_, window) = open(cx, library());

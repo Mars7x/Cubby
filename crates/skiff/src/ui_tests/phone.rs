@@ -387,6 +387,26 @@ fn the_wishlist_fits_a_phone(cx: &mut TestAppContext) {
     assert_fits(window, "the wishlist");
 }
 
+/// A swipe goes back a page at a time: from a game to its place, and from
+/// that to the sidebar.
+#[skaera::test]
+fn swipes_go_back_to_the_sidebar(cx: &mut TestAppContext) {
+    let (_, window) = open_phone(cx, library(), Vec::new());
+    click(window, tile("alpha"));
+    let middle = surface(window).center();
+    fingers(window, middle, &[(60., 0.); 4]);
+    assert!(!on_screen(window, "place-All games"), "one page at a time");
+    lift(window, middle);
+    assert!(window.debug_bounds("game-page").is_none());
+    assert!(on_screen(window, tile("alpha")));
+    fingers(window, middle, &[(60., 0.); 4]);
+    assert!(on_screen(window, "place-All games"), "uncovered");
+    lift(window, middle);
+    assert!(on_screen(window, "place-All games"));
+    assert!(!on_screen(window, tile("alpha")));
+    assert_fits(window, "the sidebar");
+}
+
 /// Wider than a phone but too narrow for the sidebar beside the page: one
 /// at a time still, as on a phone; from 600 points, side by side.
 #[skaera::test]
