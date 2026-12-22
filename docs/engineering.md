@@ -243,7 +243,7 @@ Anything else on the command line is refused.
 | Theme | `crates/skiff/src/theme.rs` | Colours and sizes, as a Skaera global, dark or light with the desktop |
 | Appearance | `skaera::widgets::desktop` (Skaera's `skaera-widgets` crate) | The desktop's accent colour and animations setting, from the portal ([0007](decisions/0007-accent-from-the-portal.md)) |
 | Views | `crates/skiff/src/view/` | The frame, sidebar and library; `view/mod.rs` maps them |
-| Assets | `crates/skiff/assets/` | Icons drawn from the design mockup (plus three from Lucide, ISC, for empty states, Aera's window cross, and Epic's logo from Simple Icons, CC0, its trademark Epic's), compiled in; Inter (OFL) and the icons both apps share come from Skaera's widgets (`skaera::widgets`) |
+| Assets | `crates/skiff/assets/` | Epic's and Steam's logos, alone and on a shopping bag (their trademarks theirs; `assets/icons/LICENSE`), compiled in; every other icon and Inter (OFL) come from Skaera's widgets (`skaera::widgets`) |
 
 - **Memory.** The window restarts itself once at start (`main.rs`, `lighter`) with two settings, each only if the user hasn't set it:
   - **`VK_LOADER_DRIVERS_SELECT`:** only this computer's GPU drivers and lavapipe as a fallback, instead of every installed Vulkan driver.
@@ -279,10 +279,11 @@ Anything else on the command line is refused.
   first frame; [0007](decisions/0007-accent-from-the-portal.md)).
 - **Losing the service clears the library** and shows "Try again", rather than
   showing counts nothing can vouch for.
-- **The grid** fits as many covers across as the page holds, each 200
-  points wide (`size::COVER`) wherever two cards fit side by side (on a
-  phone, two across share the room), sharing the row's spare width between
-  the gaps. Each cover sits on a card of its game's colour
+- **The grid** has 24 points between cards both ways (`size::GRID_GAP`; 12
+  on a phone) at every width. The covers share the rest of the row, as many
+  across as brings them closest to 200 points (`size::COVER`), two at least
+  (`library::cover_size`). They're read at widths 16 points apart, one
+  already read standing in while the window is resized. Each cover sits on a card of its game's colour
   (`art_colours.rs`). It's Skaera's `GridView` over the page's `LazyRows`:
   only the rows near the screen are built and laid out, so a frame costs
   about the same for 50 games or 5,000, in a page that scrolls as a whole.

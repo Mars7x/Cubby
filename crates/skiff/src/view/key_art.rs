@@ -519,6 +519,18 @@ impl Shrunk {
         Some(picture)
     }
 
+    /// `path` at the width nearest `width` that's been read: what stands in
+    /// while it's read at `width` itself, so a cover that changes size never
+    /// goes blank.
+    fn nearest(&self, path: &Path, width: u32) -> Option<Arc<RenderImage>> {
+        self.entries
+            .iter()
+            .filter(|((known, _), _)| known == path)
+            .filter_map(|((_, at), picture)| Some((*at, picture.clone()?)))
+            .min_by_key(|(at, _)| at.abs_diff(width))
+            .map(|(_, picture)| picture)
+    }
+
     /// Records `path` at `width` (`None` while it's read).
     pub(crate) fn insert(&mut self, path: PathBuf, width: u32, picture: Option<Arc<RenderImage>>) {
         let key = (path, width);
@@ -539,16 +551,18 @@ impl skaera::Global for Pictures {}
 
 /// The picture at `path`, drawn `points` across, as Skaera loads it: from a
 /// copy shrunk to the pixels it fills at the window's scale ([`shrunk`]),
-/// read in the background the first time; loading until then (so a
-/// picture's fade-in plays as it comes).
+/// read in the background the first time; until then one read at another
+/// width, or loading (so a picture's fade-in plays as it comes).
 pub(crate) fn sharp(path: PathBuf, points: f32) -> skaera::ImageSource {
     skaera::ImageSource::Custom(Arc::new(move |window, cx| {
         let width = (points * window.scale_factor()).ceil() as u32;
         if !cx.has_global::<Pictures>() {
             cx.set_global(Pictures::default());
         }
-        if let Some(known) = cx.global_mut::<Pictures>().0.get(&path, width) {
-            return known.map(Ok);
+        let pictures = &mut cx.global_mut::<Pictures>().0;
+        let meanwhile = pictures.nearest(&path, width);
+        if let Some(known) = pictures.get(&path, width) {
+            return known.or(meanwhile).map(Ok);
         }
         cx.global_mut::<Pictures>()
             .0
@@ -568,7 +582,7 @@ pub(crate) fn sharp(path: PathBuf, points: f32) -> skaera::ImageSource {
             });
         })
         .detach();
-        None
+        meanwhile.map(Ok)
     }))
 }
 

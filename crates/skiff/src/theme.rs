@@ -30,15 +30,13 @@ pub(crate) mod size {
     pub(crate) const PAGE_TOP: f32 = 12.;
     pub(crate) const PAGE_BOTTOM: f32 = 40.;
     pub(crate) const SECTION_GAP: f32 = 32.;
-    /// A cover's width, at every window size: the grid fits as many across
-    /// as it can, never resizing them. Large, a gallery (option 1, chosen
-    /// from mockups): four across in a usual window, two in a narrow one.
+    /// The width covers keep near: the grid takes the number across that
+    /// brings them closest to it, and they share the row's width. Large, a
+    /// gallery (option 1, chosen from mockups): four across in a usual
+    /// window, two in a narrow one.
     pub(crate) const COVER: f32 = 200.;
-    /// The least space between covers across (the rest of a row's width is
-    /// shared between its gaps), and the space between rows: room to
-    /// breathe around the art.
-    pub(crate) const GRID_GAP_X: f32 = 32.;
-    pub(crate) const GRID_GAP_Y: f32 = 32.;
+    /// The space between cards, across and down alike, at every width.
+    pub(crate) const GRID_GAP: f32 = 24.;
     /// A cover's corners, and a card's.
     pub(crate) const COVER_RADIUS: Pixels = px(12.);
 }

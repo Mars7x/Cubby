@@ -789,11 +789,7 @@ fn an_extra_not_made_for_this_computer_is_not_offered(cx: &mut TestAppContext) {
 
 /// Moves two fingers on the touchpad over `at` by each of `by`, a sixtieth of
 /// a second apart, and leaves them there.
-fn fingers(
-    window: &mut VisualTestContext,
-    at: skaera::Point<skaera::Pixels>,
-    by: &[(f32, f32)],
-) {
+fn fingers(window: &mut VisualTestContext, at: skaera::Point<skaera::Pixels>, by: &[(f32, f32)]) {
     for (x, y) in by {
         crate::view::motion::advance(std::time::Duration::from_millis(16));
         window.simulate_event(skaera::ScrollWheelEvent {
@@ -837,7 +833,9 @@ fn a_swipe_goes_back_from_a_game_and_forward_to_it(cx: &mut TestAppContext) {
     let moved = window.debug_bounds("game-page").unwrap();
     assert!((f32::from(moved.left() - page.left()) - step * 3.).abs() < 1.);
     assert_eq!(moved.size, page.size);
-    let under = window.debug_bounds(tile("alpha")).expect("the library is under it");
+    let under = window
+        .debug_bounds(tile("alpha"))
+        .expect("the library is under it");
     lift(window, at);
     assert_eq!(window.debug_bounds("game-page").unwrap(), page);
     assert!(window.debug_bounds(tile("alpha")).is_none());
@@ -850,11 +848,22 @@ fn a_swipe_goes_back_from_a_game_and_forward_to_it(cx: &mut TestAppContext) {
     fingers(window, at, &[(step, 0.); 7]);
     lift(window, at);
     assert!(window.debug_bounds(tile("alpha")).is_some());
-    // And forward.
-    fingers(window, at, &[(-step, 0.); 4]);
+    // Forward, the game comes in with the fingers over the library, and goes
+    // again if it's let go of too soon.
+    fingers(window, at, &[(-step, 0.); 3]);
+    let coming = window
+        .debug_bounds("game-page")
+        .expect("the game is coming in");
+    assert!((f32::from(coming.left() - page.left()) - step * 7.).abs() < 1.);
+    assert_eq!(coming.size, page.size);
+    assert!(window.debug_bounds(tile("alpha")).is_some());
+    lift(window, at);
     assert!(window.debug_bounds("game-page").is_none());
+    // Most of the way: there, where it was drawn coming.
+    fingers(window, at, &[(-step, 0.); 7]);
     lift(window, at);
     assert_eq!(window.debug_bounds("game-page").unwrap(), page);
+    assert!(window.debug_bounds(tile("alpha")).is_none());
 }
 
 /// Scrolling down the page, however crookedly, isn't a swipe, and one that is
@@ -913,14 +922,19 @@ fn back_and_close_stay_put_as_a_game_page_scrolls(cx: &mut TestAppContext) {
     assert_eq!(window.debug_bounds("back").unwrap(), back);
 }
 
+/// Covers of one fixed size left wide gaps between them at some widths.
 #[skaera::test]
-fn covers_keep_their_size_as_the_window_resizes(cx: &mut TestAppContext) {
+fn covers_keep_the_space_between_them_as_the_window_resizes(cx: &mut TestAppContext) {
     let (_, window) = open(cx, library());
-    let wide = window.debug_bounds(tile("alpha")).unwrap().size;
-    window.simulate_resize(skaera::size(skaera::px(900.), skaera::px(700.)));
-    window.run_until_parked();
-    let narrow = window.debug_bounds(tile("alpha")).unwrap().size;
-    assert_eq!(wide, narrow);
+    for width in [1400., 1200., 1000., 900., 820., 760.] {
+        window.simulate_resize(skaera::size(skaera::px(width), skaera::px(700.)));
+        window.run_until_parked();
+        let mut tiles =
+            ["alpha", "bravo", "charlie"].map(|game| window.debug_bounds(tile(game)).unwrap());
+        tiles.sort_by_key(|tile| (tile.top(), tile.left()));
+        let gap = f32::from(tiles[1].left() - tiles[0].right());
+        assert!((24. ..26.).contains(&gap), "{gap} between them at {width}");
+    }
 }
 
 #[skaera::test]
@@ -1797,6 +1811,14 @@ fn forward_after_a_profile_then_a_game_is_the_game(cx: &mut TestAppContext) {
             .update(window, |skiff, _| skiff.profile_open())
             .is_none()
     );
+    // A swipe forward brings it in, without going there until it's let go.
+    let at = window.debug_bounds(tile("alpha")).unwrap().center();
+    fingers(window, at, &[(-60., 0.); 3]);
+    assert!(window.debug_bounds("profile-page").is_some());
+    let open = skiff.update(window, |skiff, _| skiff.profile_open());
+    assert!(open.is_none());
+    lift(window, at);
+    assert!(window.debug_bounds("profile-page").is_none());
     click(window, tile("alpha"));
     side_button(window, Back);
     assert!(window.debug_bounds("game-page").is_none());

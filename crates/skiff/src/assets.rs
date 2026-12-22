@@ -1,6 +1,6 @@
 //! Icons compiled into the binary, so the window needs no files installed
-//! beside it. Those every app has, and the typeface, are the shared
-//! widgets' (`skaera::widgets::icons`).
+//! beside it: the services' logos are Skiff's, and the rest, with the
+//! typeface, the shared widgets' (`skaera::widgets::icons`).
 
 use skaera::{AssetSource, SharedString};
 use std::borrow::Cow;
@@ -19,60 +19,39 @@ impl AssetSource for Assets {
                         include_bytes!("../../../data/icons/io.github.Mars7x.Skiff.svg").as_slice(),
                     ),
                     $($name => Some(include_bytes!(concat!("../assets/icons/", $name, ".svg")).as_slice()),)*
-                    _ => skaera::widgets::icons::Assets::icon(path),
+                    _ => skaera::widgets::icons::Assets::icon(shared(path)),
                 }
             };
         }
-        let bytes = icons!(
-            "back",
-            "check",
-            "chevron-down",
-            "chevron-up",
-            "circle-alert",
-            "close",
-            "cloud",
-            "download",
-            "drive",
-            "epic",
-            "external",
-            "file",
-            "folder",
-            "gamepad",
-            "gauge",
-            "grip",
-            "heart",
-            "heart-filled",
-            "history",
-            "home",
-            "library",
-            "lock",
-            "monitor",
-            "more",
-            "news",
-            "package",
-            "phone",
-            "pause",
-            "stop",
-            "people",
-            "forward",
-            "play",
-            "plus",
-            "steam",
-            "refresh-cw",
-            "runners",
-            "search",
-            "settings",
-            "sort",
-            "store",
-            "swap",
-            "trophy",
-            "window-close",
-        );
+        let bytes = icons!("epic", "epic-store", "steam", "steam-store");
         Ok(bytes.map(Cow::Borrowed))
     }
 
     fn list(&self, _: &str) -> skaera::Result<Vec<SharedString>> {
         Ok(Vec::new())
+    }
+}
+
+/// What the shared set calls an icon Skiff has its own name for.
+fn shared(name: &str) -> &str {
+    match name {
+        "back" => "go-previous",
+        "check" => "object-select",
+        "chevron-down" => "pan-down",
+        "chevron-up" => "pan-up",
+        "circle-alert" => "dialog-warning",
+        "close" => "edit-clear",
+        "external" => "external-link",
+        "forward" => "go-next",
+        "gamepad" => "input-gaming",
+        "home" => "house",
+        "more" => "view-more",
+        "people" => "system-users",
+        "plus" => "list-add",
+        "refresh-cw" => "view-refresh",
+        "runners" => "notes",
+        "search" => "system-search",
+        name => name,
     }
 }
 
@@ -97,5 +76,8 @@ mod tests {
             }
         }
         assert!(checked > 0);
+        for name in ["back", "gamepad", "people", "runners", "library", "store"] {
+            assert!(Assets.load(name).unwrap().is_some(), "{name} isn't served");
+        }
     }
 }

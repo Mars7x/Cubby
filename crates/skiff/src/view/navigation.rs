@@ -206,17 +206,55 @@ impl Skiff {
     /// goes to, for a swipe to uncover. It scrolls by itself, from the top,
     /// as it will be once gone back to.
     pub(super) fn drawn_under<T>(&mut self, draw: impl FnOnce(&mut Skiff) -> T) -> T {
-        let (profile, profile_game, game) =
-            (self.profile.clone(), self.profile_game.clone(), self.game.clone());
+        let (profile, profile_game, game) = (
+            self.profile.clone(),
+            self.profile_game.clone(),
+            self.game.clone(),
+        );
         if self.profile_game.take().is_none() && self.profile.take().is_none() {
             self.game = None;
         }
+        let drawn = self.scrolling_apart(draw);
+        (self.profile, self.profile_game, self.game) = (profile, profile_game, game);
+        drawn
+    }
+
+    /// What's drawn by `draw` with the page [`Skiff::go_forward`] leads to on
+    /// top, for a swipe to bring in. `None` with none of Skiff's own to go to.
+    /// It scrolls by itself too, from the top.
+    pub(super) fn drawn_over<T>(&mut self, draw: impl FnOnce(&mut Skiff) -> T) -> Option<T> {
+        use super::profile::ProfileStep;
+        if !self.can_go_forward() {
+            return None;
+        }
+        let (profile, profile_game) = (self.profile.clone(), self.profile_game.clone());
+        let (game, tab) = (self.game.clone(), self.tab);
+        match self.profile_forward.last().cloned() {
+            Some(ProfileStep::Profile(person)) if self.profile.is_none() => {
+                self.profile = Some(person);
+            }
+            Some(ProfileStep::Game(game)) if self.profile.is_some() && profile_game.is_none() => {
+                self.profile_game = Some(game);
+            }
+            _ => {
+                let location = self.forward.last().cloned()?;
+                (self.game, self.tab) = (location.game, location.tab);
+            }
+        }
+        let drawn = self.scrolling_apart(draw);
+        (self.profile, self.profile_game) = (profile, profile_game);
+        (self.game, self.tab) = (game, tab);
+        Some(drawn)
+    }
+
+    /// `draw` with the page's scroll and its bar put aside, for one drawn
+    /// beside it.
+    fn scrolling_apart<T>(&mut self, draw: impl FnOnce(&mut Skiff) -> T) -> T {
         std::mem::swap(&mut self.page_scroll, &mut self.under_scroll);
         std::mem::swap(&mut self.page_bar, &mut self.under_bar);
         let drawn = draw(self);
         std::mem::swap(&mut self.page_scroll, &mut self.under_scroll);
         std::mem::swap(&mut self.page_bar, &mut self.under_bar);
-        (self.profile, self.profile_game, self.game) = (profile, profile_game, game);
         drawn
     }
 
