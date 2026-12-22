@@ -7,12 +7,15 @@ release has a section; work not yet released sits under "Unreleased".
 
 ### ARM computers
 
-- **Skiff runs on 64-bit ARM Linux**, built from source for now. Windows
+- **Skiff runs on 64-bit ARM Linux**, with a Flatpak of its own
+  (`skiff-aarch64.flatpak`) beside the x86_64 one in each release. Windows
   games from Steam, Epic and your own files run with Proton for ARM, and
   Steam's own ARM client runs hidden beside its games.
 - **x86 Linux games** run through FEX, Valve's translator, which Skiff
   installs from Steam the first time one needs it (decision 0026). A game
   with an ARM build gets that instead.
+- **Only what works there is offered:** no MangoHud, which Flathub doesn't
+  build for ARM, and no Proton builds made for the other processor.
 
 ### The window
 

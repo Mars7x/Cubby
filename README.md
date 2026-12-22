@@ -18,12 +18,19 @@ UI toolkit. It runs on Linux with Wayland, and comes only as a Flatpak.
 
 ## Install
 
-Download `skiff-x86_64.flatpak` from the
+Download Skiff from the
 [latest release](https://github.com/Mars7x/Skiff/releases/latest) and open
-it, or install it from a terminal:
+it:
+
+- `skiff-x86_64.flatpak` for most PCs (Intel and AMD);
+- `skiff-aarch64.flatpak` for 64-bit ARM computers, such as Snapdragon X
+  laptops. It's new, and comes with the first release after 0.1.0; until
+  then, [build it yourself](#build-it-yourself).
+
+Or install it from a terminal, which picks the right one:
 
 ```sh
-flatpak install --user skiff-x86_64.flatpak
+flatpak install --user skiff-$(uname -m).flatpak
 ```
 
 Its runtime comes from Flathub, which is added if you don't have it. Skiff
@@ -93,6 +100,15 @@ Windows games run with Proton (GE-Proton by default), through
 game gets a Windows folder of its own (a prefix). Skiff downloads Proton
 and keeps it up to date.
 
+### On ARM computers
+
+- **Windows games** run with Proton's ARM build, which translates them.
+- **Linux games** made for x86 run through FEX, Valve's translator. Skiff
+  installs it from Steam when a game first needs it, so you must be signed
+  in to Steam. A game with an ARM build gets that instead.
+- **Games with anti-cheat** haven't been tested on ARM.
+- **MangoHud** isn't available: Flathub has no ARM build of it.
+
 ## Good to know
 
 - **Downloads carry on after you close the window.** A small background
@@ -101,8 +117,8 @@ and keeps it up to date.
 - **Your files:** everything Skiff keeps is under
   `~/.var/app/io.github.Mars7x.Skiff/`. Games go there too, unless you
   choose another folder or drive.
-- **Extras while playing:** Gamescope and MangoHud (as Flatpak extensions)
-  and GameMode. Settings, Compatibility says how to install them.
+- **Extras while playing:** Gamescope and MangoHud (as Flatpak extensions;
+  MangoHud not on ARM) and GameMode. Settings, Compatibility says how to install them.
 
 ## How Skiff is made
 

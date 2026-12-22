@@ -200,16 +200,19 @@ pub(super) fn body(
         .row(speed_limit(skiff, preferences.speed_limit, theme, cx));
 
     let defaults = &preferences.new_games;
+    let overlay = skiff.store.read(cx).offers_tool("MangoHud");
     let new_games = PreferencesGroup::new()
         .heading("New games start with")
-        .row(toggle(
-            "default-mangohud".into(),
-            "Frame rate overlay".into(),
-            "MangoHud".into(),
-            defaults.mangohud,
-            &|p| p.new_games.mangohud = !p.new_games.mangohud,
-        ))
-        .when(defaults.mangohud, |group| {
+        .when(overlay, |group| {
+            group.row(toggle(
+                "default-mangohud".into(),
+                "Frame rate overlay".into(),
+                "MangoHud".into(),
+                defaults.mangohud,
+                &|p| p.new_games.mangohud = !p.new_games.mangohud,
+            ))
+        })
+        .when(overlay && defaults.mangohud, |group| {
             group.row(toggle(
                 "default-mangohud-hidden".into(),
                 "Start the overlay hidden".into(),

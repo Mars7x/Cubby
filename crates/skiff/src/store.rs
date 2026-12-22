@@ -1874,6 +1874,18 @@ impl Store {
         &self.tools
     }
 
+    /// Whether the tool called `name` can be had on this computer: the
+    /// service names those that can.
+    pub(crate) fn offers_tool(&self, name: &str) -> bool {
+        self.tools.is_empty() || self.tools.iter().any(|tool| tool.name == name)
+    }
+
+    /// Takes the tool called `name` away, as on a computer it isn't made for.
+    #[cfg(all(test, feature = "ui-tests"))]
+    pub(crate) fn drop_tool_for_test(&mut self, name: &str) {
+        self.tools.retain(|tool| tool.name != name);
+    }
+
     /// The Proton builds installed, newest first.
     pub(crate) fn proton_builds(&self) -> &[String] {
         &self.proton_builds
