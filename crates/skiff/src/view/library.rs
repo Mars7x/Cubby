@@ -169,7 +169,7 @@ pub(super) fn page(
 /// title, and Search, Sort, Add a
 /// game and the close button at its end. Dragging any empty part of it moves the window.
 ///
-/// Search is an icon, as in Aera's toolbar: it (or Ctrl+F, or typing over
+/// Search is an icon, as in Jellyfiche's toolbar: it (or Ctrl+F, or typing over
 /// the library) opens the search bar under the header; Escape or its clear
 /// button closes it.
 fn header(
@@ -244,7 +244,7 @@ fn header(
         .when(library, |header| {
             header
                 .end(
-                    // Lit while the search row is open, as Aera's; a second
+                    // Lit while the search row is open, as Jellyfiche's; a second
                     // press closes it.
                     Button::new("search")
                         .flat()
@@ -319,7 +319,7 @@ fn header(
 /// shortest forms.
 const NARROW_HEADER: f32 = 560.;
 
-/// The search bar under the library's header, as Aera's: it slides down
+/// The search bar under the library's header, as Jellyfiche's: it slides down
 /// open as search opens and up as it closes (the toolkit's `SearchBar`,
 /// at once with animations off).
 fn search_row(

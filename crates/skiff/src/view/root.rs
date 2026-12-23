@@ -78,7 +78,7 @@ pub(crate) struct Skiff {
     pub(super) page_scroll: skaera::ScrollHandle,
     /// The library grid's scroll: it's a virtual list, with its own handle.
     pub(super) grid_scroll: skaera::ScrollHandle,
-    /// Each scroll area's overlay scrollbar, as Aera's.
+    /// Each scroll area's overlay scrollbar, as Jellyfiche's.
     pub(super) page_bar: skaera::widgets::ScrollBar,
     /// Long lists in the page, built only near the screen.
     pub(super) lazy: skaera::widgets::LazyRows,
@@ -1437,7 +1437,7 @@ impl Render for Skiff {
             .text_color(theme.text)
             .font_family(theme.font.clone())
             .text_size(skaera::widgets::text::BODY.px())
-            // Inter Medium is the base weight, as Aera's: Regular renders thin
+            // Inter Medium is the base weight, as Jellyfiche's: Regular renders thin
             // light on dark. Muted secondary text is Regular, titles and
             // headings Semibold.
             .font_weight(skaera::FontWeight::MEDIUM)

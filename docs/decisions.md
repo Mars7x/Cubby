@@ -57,7 +57,7 @@ advisories.
 
 ## 0003: Skaera
 
-Skiff's interface is built on Skaera, the toolkit it shares with Aera, taken as
+Skiff's interface is built on Skaera, the toolkit it shares with Jellyfiche, taken as
 a path dependency from `../skaera`. It began as a fork of Zed's GPUI and no
 longer follows it. It runs on Linux with Wayland only.
 
