@@ -1430,204 +1430,212 @@ impl Render for Cubby {
             && !(self.place == Place::Friends
                 && self.chat.is_some()
                 && self.friends_collapsed.get());
-        let surface = div()
-            .id("surface")
-            .flex()
-            .size_full()
-            .text_color(theme.text)
-            .font_family(theme.font.clone())
-            .text_size(skaera::widgets::text::BODY.px())
-            // Inter Medium is the base weight, as Jellyfiche's: Regular renders thin
-            // light on dark. Muted secondary text is Regular, titles and
-            // headings Semibold.
-            .font_weight(skaera::FontWeight::MEDIUM)
-            .relative()
-            // The window's own colour, under everything: the pages are
-            // clear, so a game's art can fade in and out behind them
-            // without the window ever showing through.
-            .bg(theme.main)
-            // The art's colours behind the window, fading in as they
-            // come; another game's fades in afresh over the window's
-            // colour.
-            .children(ambient.as_ref().map(|(key, art)| {
-                super::motion::layer(
-                    super::motion::appear(
-                        "ambient",
-                        key,
-                        game::ambient(art, surface_size, collapsed),
+        let surface =
+            div()
+                .id("surface")
+                .flex()
+                .size_full()
+                .text_color(theme.text)
+                .font_family(theme.font.clone())
+                .text_size(skaera::widgets::text::BODY.px())
+                // Inter Medium is the base weight, as Jellyfiche's: Regular renders thin
+                // light on dark. Muted secondary text is Regular, titles and
+                // headings Semibold.
+                .font_weight(skaera::FontWeight::MEDIUM)
+                .relative()
+                // The window's own colour, under everything: the pages are
+                // clear, so a game's art can fade in and out behind them
+                // without the window ever showing through.
+                .bg(theme.main)
+                // The art's colours behind the window, fading in as they
+                // come; another game's fades in afresh over the window's
+                // colour.
+                .children(ambient.as_ref().map(|(key, art)| {
+                    super::motion::layer(
+                        super::motion::appear(
+                            "ambient",
+                            key,
+                            game::ambient(art, surface_size, collapsed),
+                        )
+                        .seconds(super::motion::LOAD)
+                        .changes_only(),
                     )
-                    .seconds(super::motion::LOAD)
-                    .changes_only(),
-                )
-                .opacity(art_shown)
-            }))
-            // Collapsed, no sidebar stands beside the page.
-            .children(ambient.as_ref().filter(|_| !collapsed).map(|(key, art)| {
-                super::motion::layer(
-                    super::motion::appear(
-                        "ambient-panel",
-                        key,
-                        game::sidebar_panel(art, surface_size),
+                    .opacity(art_shown)
+                }))
+                // Collapsed, no sidebar stands beside the page.
+                .children(ambient.as_ref().filter(|_| !collapsed).map(|(key, art)| {
+                    super::motion::layer(
+                        super::motion::appear(
+                            "ambient-panel",
+                            key,
+                            game::sidebar_panel(art, surface_size),
+                        )
+                        .seconds(super::motion::LOAD)
+                        .changes_only(),
                     )
-                    .seconds(super::motion::LOAD)
-                    .changes_only(),
-                )
-                .opacity(art_shown)
-            }))
-            // The sidebar full height beside the page.
-            .child({
-                let sidebar_colour = sidebar::sidebar_colour(&theme, art_shown);
-                NavigationSplitView::new("library-split")
-                    .sidebar(sidebar::sidebar(self, &sidebar_theme, collapsed, cx))
-                    // Collapsed, the sidebar is a page of its own and the
-                    // place's page is pushed over it, Back in its header
-                    // going back to it (`Cubby::show_sidebar`).
-                    .collapsed(collapsed)
-                    .show_content(!self.sidebar_shown)
-                    .when(to_sidebar, |split| split.swipe(&self.sidebar_swipe))
-                    .on_show_sidebar({
-                        let cubby = cx.entity().downgrade();
-                        move |window, cx| {
-                            cubby
-                                .update(cx, |cubby, cx| {
-                                    if cubby.keys_reach_page(window) {
-                                        cubby.show_sidebar(cx)
-                                    }
-                                })
-                                .ok();
-                        }
-                    })
-                    .content(
-                        NavigationPage::new("page", "Cubby")
-                            .no_header()
-                            // Clear, collapsed too: a game's art is
-                            // behind the whole window.
-                            .background(skaera::transparent_black())
-                            .content(
-                                // A game's page and a profile are pushed over the
-                                // library, Back (and Alt+Left, and the mouse's
-                                // buttons) going back through where the window
-                                // has been. Cubby brings each page in rising
-                                // itself, and keeps Escape for search and menus.
-                                NavigationView::new("pages")
-                                    .page(
-                                        // Cubby's keys first: Escape leaves the
-                                        // search before the views round it go up
-                                        // to the sidebar.
-                                        NavigationPage::new(page_tag, page_tag)
-                                            .no_header()
-                                            .content(
-                                                div()
-                                                    .size_full()
-                                                    .flex()
-                                                    .on_key_down(cx.listener(Cubby::key_down))
-                                                    .child(page),
-                                            ),
-                                    )
-                                    .depth(page_depth)
-                                    .transition(None)
-                                    .pop_on_escape(false)
-                                    .when(swipes, |pages| pages.swipe(&self.swipe))
-                                    .forward_follows(true)
-                                    .when_some(under, |pages, (tag, _, page)| {
-                                        pages.under(
-                                            NavigationPage::new(tag, tag).no_header().content(page),
-                                        )
-                                    })
-                                    .when_some(over, |pages, (tag, _, page)| {
-                                        pages.over(
-                                            NavigationPage::new(tag, tag).no_header().content(page),
-                                        )
-                                    })
-                                    .on_pop({
-                                        let cubby = cx.entity().downgrade();
-                                        move |window, cx| {
-                                            cubby
-                                                .update(cx, |cubby, cx| {
-                                                    if !cubby.keys_reach_page(window) {
-                                                        return;
-                                                    }
-                                                    // As Back on the page.
-                                                    if cubby.profile.is_none()
-                                                        && cubby.game.is_some()
-                                                    {
-                                                        cubby.close_game(cx);
-                                                    } else {
-                                                        cubby.go_back(cx);
-                                                    }
-                                                })
-                                                .ok();
+                    .opacity(art_shown)
+                }))
+                // The sidebar full height beside the page.
+                .child({
+                    let sidebar_colour = sidebar::sidebar_colour(&theme, art_shown);
+                    NavigationSplitView::new("library-split")
+                        .sidebar(sidebar::sidebar(self, &sidebar_theme, collapsed, cx))
+                        // Collapsed, the sidebar is a page of its own and the
+                        // place's page is pushed over it, Back in its header
+                        // going back to it (`Cubby::show_sidebar`).
+                        .collapsed(collapsed)
+                        .show_content(!self.sidebar_shown)
+                        .when(to_sidebar, |split| split.swipe(&self.sidebar_swipe))
+                        .on_show_sidebar({
+                            let cubby = cx.entity().downgrade();
+                            move |window, cx| {
+                                cubby
+                                    .update(cx, |cubby, cx| {
+                                        if cubby.keys_reach_page(window) {
+                                            cubby.show_sidebar(cx)
                                         }
                                     })
-                                    // On a shop's page, its site's own.
-                                    .when(self.can_go_forward() || self.on_shop_page(), |pages| {
-                                        let cubby = cx.entity().downgrade();
-                                        pages.on_forward(move |window, cx| {
-                                            cubby
-                                                .update(cx, |cubby, cx| {
-                                                    if cubby.keys_reach_page(window) {
-                                                        cubby.go_forward(cx)
-                                                    }
-                                                })
-                                                .ok();
+                                    .ok();
+                            }
+                        })
+                        .content(
+                            NavigationPage::new("page", "Cubby")
+                                .no_header()
+                                // Clear, collapsed too: a game's art is
+                                // behind the whole window.
+                                .background(skaera::transparent_black())
+                                .content(
+                                    // A game's page and a profile are pushed over the
+                                    // library, Back (and Alt+Left, and the mouse's
+                                    // buttons) going back through where the window
+                                    // has been. Cubby brings each page in rising
+                                    // itself, and keeps Escape for search and menus.
+                                    NavigationView::new("pages")
+                                        .page(
+                                            // Cubby's keys first: Escape leaves the
+                                            // search before the views round it go up
+                                            // to the sidebar.
+                                            NavigationPage::new(page_tag, page_tag)
+                                                .no_header()
+                                                .content(
+                                                    div()
+                                                        .size_full()
+                                                        .flex()
+                                                        .on_key_down(cx.listener(Cubby::key_down))
+                                                        .child(page),
+                                                ),
+                                        )
+                                        .depth(page_depth)
+                                        .transition(None)
+                                        .pop_on_escape(false)
+                                        .when(swipes, |pages| pages.swipe(&self.swipe))
+                                        .forward_follows(true)
+                                        .when_some(under, |pages, (tag, _, page)| {
+                                            pages.under(
+                                                NavigationPage::new(tag, tag)
+                                                    .no_header()
+                                                    .content(page),
+                                            )
                                         })
-                                    }),
-                            ),
-                    )
-                    .sidebar_width(f32::from(crate::theme::size::SIDEBAR))
-                    .sidebar_background(sidebar_colour)
-                    .palette(&theme)
-            })
-            // Settings first, under every dialog it opens (signing in, a
-            // question, Keyboard Shortcuts, About).
-            .children(self.overlays.settings.shown().map(|(page, phase)| {
-                super::settings_page::dialog(self, *page, phase, here, window, &theme, cx)
-            }))
-            .children(self.overlays.adding.shown().map(|(adding, phase)| {
-                super::add_game::dialog(self, adding, phase, here, &theme, cx)
-            }))
-            .children(self.overlays.installing.shown().map(|(installing, phase)| {
-                super::install::dialog(self, installing, phase, here, window, &theme, cx)
-            }))
-            .children(self.overlays.beta_code.shown().map(|(prompt, phase)| {
-                super::beta_code::dialog(self, prompt, phase, here, &theme, cx)
-            }))
-            .children(self.overlays.confirming.shown().map(|(confirming, phase)| {
-                super::confirm::dialog(confirming, phase, here, &theme, cx)
-            }))
-            .children(self.overlays.restoring.shown().map(|(restoring, phase)| {
-                super::restore::dialog(restoring, phase, here, &theme, cx)
-            }))
-            .children(
-                self.overlays
-                    .password_sign_in
-                    .shown()
-                    .map(|(dialog, phase)| {
-                        let name = self.store.read(cx).service_name(dialog.source);
-                        super::password_sign_in::dialog(
-                            self, dialog, phase, &name, here, &theme, cx,
+                                        .when_some(over, |pages, (tag, _, page)| {
+                                            pages.over(
+                                                NavigationPage::new(tag, tag)
+                                                    .no_header()
+                                                    .content(page),
+                                            )
+                                        })
+                                        .on_pop({
+                                            let cubby = cx.entity().downgrade();
+                                            move |window, cx| {
+                                                cubby
+                                                    .update(cx, |cubby, cx| {
+                                                        if !cubby.keys_reach_page(window) {
+                                                            return;
+                                                        }
+                                                        // As Back on the page.
+                                                        if cubby.profile.is_none()
+                                                            && cubby.game.is_some()
+                                                        {
+                                                            cubby.close_game(cx);
+                                                        } else {
+                                                            cubby.go_back(cx);
+                                                        }
+                                                    })
+                                                    .ok();
+                                            }
+                                        })
+                                        // On a shop's page, its site's own.
+                                        .when(
+                                            self.can_go_forward() || self.on_shop_page(),
+                                            |pages| {
+                                                let cubby = cx.entity().downgrade();
+                                                pages.on_forward(move |window, cx| {
+                                                    cubby
+                                                        .update(cx, |cubby, cx| {
+                                                            if cubby.keys_reach_page(window) {
+                                                                cubby.go_forward(cx)
+                                                            }
+                                                        })
+                                                        .ok();
+                                                })
+                                            },
+                                        ),
+                                ),
                         )
+                        .sidebar_width(f32::from(crate::theme::size::SIDEBAR))
+                        .sidebar_background(sidebar_colour)
+                        .palette(&theme)
+                })
+                // Settings first, under every dialog it opens (signing in, a
+                // question, Keyboard Shortcuts, About).
+                .children(self.overlays.settings.shown().map(|(page, phase)| {
+                    super::settings_page::dialog(self, *page, phase, window, &theme, cx)
+                }))
+                .children(self.overlays.adding.shown().map(|(adding, phase)| {
+                    super::add_game::dialog(self, adding, phase, &theme, cx)
+                }))
+                .children(self.overlays.installing.shown().map(|(installing, phase)| {
+                    super::install::dialog(self, installing, phase, window, &theme, cx)
+                }))
+                .children(self.overlays.beta_code.shown().map(|(prompt, phase)| {
+                    super::beta_code::dialog(self, prompt, phase, &theme, cx)
+                }))
+                .children(self.overlays.confirming.shown().map(|(confirming, phase)| {
+                    super::confirm::dialog(confirming, phase, &theme, cx)
+                }))
+                .children(
+                    self.overlays.restoring.shown().map(|(restoring, phase)| {
+                        super::restore::dialog(restoring, phase, &theme, cx)
                     }),
-            )
-            .children(self.overlays.menu.shown().and_then(|(menu, phase)| {
-                super::menu::overlay(menu, phase.leaving, here, &theme, cx)
-            }))
-            .children(
-                self.overlays
-                    .about
-                    .shown()
-                    .map(|(about, phase)| super::about::dialog(about, phase, here, &theme, cx)),
-            )
-            .children(
-                self.overlays
-                    .shortcuts
-                    .shown()
-                    .map(|(_, phase)| super::shortcuts::dialog(phase, here, &theme, cx)),
-            )
-            // Over any dialog, which may be what it's about.
-            .child(ToastOverlay::new(&self.toasts).palette(&theme))
-            // Last, over everything.
-            .child(self.ring.overlay(window.focus_visible(), animate));
+                )
+                .children(
+                    self.overlays
+                        .password_sign_in
+                        .shown()
+                        .map(|(dialog, phase)| {
+                            let name = self.store.read(cx).service_name(dialog.source);
+                            super::password_sign_in::dialog(self, dialog, phase, &name, &theme, cx)
+                        }),
+                )
+                .children(self.overlays.menu.shown().and_then(|(menu, phase)| {
+                    super::menu::overlay(menu, phase.leaving, &theme, cx)
+                }))
+                .children(
+                    self.overlays
+                        .about
+                        .shown()
+                        .map(|(about, phase)| super::about::dialog(about, phase, &theme, cx)),
+                )
+                .children(
+                    self.overlays
+                        .shortcuts
+                        .shown()
+                        .map(|(_, phase)| super::shortcuts::dialog(phase, &theme, cx)),
+                )
+                // Over any dialog, which may be what it's about.
+                .child(ToastOverlay::new(&self.toasts).palette(&theme))
+                // Last, over everything.
+                .child(self.ring.overlay(window.focus_visible(), animate));
         // Something drawn above is still moving: another frame.
         if self.wants_frame.take() {
             super::motion::next_frame(window);

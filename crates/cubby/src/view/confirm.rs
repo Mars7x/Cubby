@@ -132,7 +132,6 @@ impl ConfirmAction {
 pub(super) fn dialog(
     confirming: &Confirming,
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
@@ -145,9 +144,7 @@ pub(super) fn dialog(
     };
     let mut alert = AlertDialog::new("confirm", confirming.title.clone())
         .body(confirming.body.clone())
-        // Over a game's page, which blurs its art, glass; elsewhere the
-        // page's own dark colour (Skaera's surface rule).
-        .palette(&super::dialog_palette(theme, over_art))
+        .palette(theme)
         .phase(phase)
         .response("confirm-cancel", "Cancel", ResponseAppearance::Default)
         .close_response("confirm-cancel");

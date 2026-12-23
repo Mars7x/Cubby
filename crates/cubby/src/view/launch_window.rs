@@ -15,8 +15,6 @@ use skaera::{App, Context, Entity, ObjectFit, Window, div, img, px};
 /// The window's size, in points.
 pub(crate) const WIDTH: f32 = 380.;
 pub(crate) const HEIGHT: f32 = 160.;
-/// Its corners' radius, in points.
-const RADIUS: f32 = 14.;
 
 /// A game being started from its launcher.
 pub(crate) struct LaunchWindow {
@@ -114,9 +112,8 @@ impl LaunchWindow {
 
 impl Render for LaunchWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
-        // Frosted glass, as menus and dialogs are: the palette made for it,
-        // washes of white that let the blur show through.
-        let theme = cx.global::<Theme>().on_glass();
+        // Solid, as menus and dialogs are.
+        let theme = cx.global::<Theme>().raised();
         let store = self.store.read(cx);
         let game = store.game(&self.game).cloned();
         let title = game
@@ -160,7 +157,9 @@ impl Render for LaunchWindow {
         self.ring.begin();
         self.ring.follow_focus(true);
 
-        div()
+        // A dialog's card; the window is see-through (`main.rs`) round its
+        // corners.
+        skaera::widgets::dialog::panel(cx.global::<Theme>())
             // Its keys: Escape, and what closes Cubby's window.
             .key_context("Cubby")
             .track_focus(&self.focus)
@@ -173,13 +172,7 @@ impl Render for LaunchWindow {
             .relative()
             .size_full()
             .p(px(18.))
-            .flex()
-            .flex_col()
             .gap(px(14.))
-            // Glass, as every frosted panel is; the window is see-through
-            // (`main.rs`), so the desktop shows blurred behind it.
-            .rounded(px(RADIUS))
-            .map(|card| card.glass(theme.main))
             .font_family(theme.font.clone())
             .text_color(theme.text)
             // The game's row moves the window, which has no title bar, and

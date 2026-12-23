@@ -493,16 +493,23 @@ fn grid(
     let games = std::rc::Rc::new(games);
     let theme_for_items = theme.clone();
     let cubby_entity = cx.entity().downgrade();
-    let item = move |index: usize, _: &mut Window, cx: &mut skaera::App| {
-        let game = &games[index];
+    let across = layout.columns.max(1);
+    let item = move |index: usize, window: &mut Window, cx: &mut skaera::App| {
         // Its card in its game's colours, as its page has them, read from
         // the same art once it's in view.
-        let colours = game
-            .art
-            .hero
-            .as_ref()
-            .or(game.art.cover.as_ref())
-            .and_then(|path| super::key_art::colours_for(path, theme_for_items.light, cx));
+        let colour_art = |game: &Game| game.art.hero.clone().or_else(|| game.art.cover.clone());
+        let light = theme_for_items.light;
+        // A row's cards come in from the right.
+        if index.is_multiple_of(across) {
+            let cards = read_order(index, across, count).map(|at| super::key_art::CardArt {
+                cover: games[at].art.cover.clone(),
+                colour: colour_art(&games[at]),
+            });
+            super::key_art::read_row(cards, read_width(cover), light, window, cx);
+        }
+        let game = &games[index];
+        let colours =
+            colour_art(game).and_then(|path| super::key_art::colours_for(&path, light, cx));
         let job = jobs.get(&game.id).cloned();
         // Reading a game's key art, and asking for its achievements and
         // saves, starts under the pointer, so they're usually there by the
@@ -606,6 +613,12 @@ fn cover_size(room: f32) -> (f32, f32) {
     let across = ((room + gap) / (usual + gap)).round().max(2.);
     let card = ((room - gap * (across - 1.)) / across).floor();
     ((card - 2. * CARD_PAD).max(1.), gap)
+}
+
+/// The order the covers of the row starting at `first` are read in, `across`
+/// to a row and `count` in all: from the right.
+fn read_order(first: usize, across: usize, count: usize) -> impl Iterator<Item = usize> {
+    (first..(first + across).min(count)).rev()
 }
 
 /// The width a cover `width` points across is read at: the next step of 16
@@ -879,7 +892,13 @@ fn tile(
 
 #[cfg(test)]
 mod tests {
-    use super::{CARD_PAD, cover_size, matches_query, read_width};
+    use super::{CARD_PAD, cover_size, matches_query, read_order, read_width};
+
+    #[test]
+    fn a_rows_covers_are_read_from_the_right() {
+        assert!(read_order(0, 4, 10).eq([3, 2, 1, 0]));
+        assert!(read_order(8, 4, 10).eq([9, 8]), "a row not full");
+    }
 
     #[test]
     fn covers_fill_the_row_near_their_usual_size() {

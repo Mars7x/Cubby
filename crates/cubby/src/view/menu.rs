@@ -209,12 +209,10 @@ impl Cubby {
 }
 
 /// The menu Cubby opened from a button of its own or a settings row, drawn
-/// over everything in the window, in the game page's colours over its art
-/// (`over_art`). Drawn while it fades out too (`leaving`).
+/// over everything in the window. Drawn while it fades out too (`leaving`).
 pub(super) fn overlay(
     menu: &OpenMenu,
     leaving: bool,
-    over_art: bool,
     theme: &crate::theme::Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> Option<impl IntoElement + use<>> {
@@ -224,11 +222,7 @@ pub(super) fn overlay(
     let popover = PopoverMenu::new("menu", menu_of(&menu.rows, cubby))
         .anchor(at)
         .open(!leaving)
-        .palette(&if over_art {
-            theme.over_blur()
-        } else {
-            theme.clone()
-        })
+        .palette(theme)
         .min_width(220.)
         .on_close(move |window, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.close_menu(window, cx));

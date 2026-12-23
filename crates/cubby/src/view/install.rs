@@ -11,8 +11,7 @@
 //!
 //! It opens at once: the drives come from this computer, and the sizes,
 //! read once per build from its manifest, are fetched when the game's page
-//! opens (`Store::prefetch_install`). Over a game's page it's frosted glass
-//! tinted like the page, so it takes the art's colour.
+//! opens (`Store::prefetch_install`).
 
 use super::parts::icon;
 use super::root::Cubby;
@@ -359,8 +358,6 @@ impl Cubby {
     }
 }
 
-/// The dialog over the dimmed window. `over_art`: a game's page with art
-/// is behind it, so it's frosted and tinted like the page.
 /// Which build to install, for a game with a Linux and a Windows one: a
 /// segmented control (option CP), the choice lit inside one rounded track.
 fn platform_choice(
@@ -421,7 +418,6 @@ pub(super) fn dialog(
     cubby: &Cubby,
     installing: &Installing,
     phase: super::motion::Phase,
-    over_art: bool,
     window: &skaera::Window,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
@@ -431,11 +427,9 @@ pub(super) fn dialog(
     let inset = window.client_inset().map_or(0., f32::from);
     let viewport = window.viewport_size();
     let window_height = f32::from(viewport.height) - 2. * inset;
-    // Over a game's page, which blurs its art, glass, tinted with the page's
-    // colour so the art's colour comes through as on the page (Skaera's
-    // surface rule); what's in it in the glass palette.
-    let palette = super::dialog_palette(theme, over_art);
-    let theme = &skaera::widgets::dialog::content_palette(&palette);
+    // What's in it is in the palette for what floats.
+    let palette = theme;
+    let theme = &skaera::widgets::dialog::content_palette(palette);
     let prep = cubby
         .store
         .read(cx)
@@ -500,7 +494,7 @@ pub(super) fn dialog(
             format!("Install {}", installing.title)
         })
         .close_button(true)
-        .palette(&palette)
+        .palette(palette)
         .phase(phase)
         .on_close(move |_, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.close_install(cx));

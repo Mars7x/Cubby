@@ -1,5 +1,5 @@
 //! Restoring a backup of a game's saves (option AE, from mockups): an
-//! alert, frosted over a game's page as the install dialog is, that says
+//! alert that says
 //! what happens before it does, with Cancel and Restore. Cancel, Escape, or
 //! a click outside closes it.
 
@@ -65,7 +65,6 @@ impl Cubby {
 pub(super) fn dialog(
     restoring: &Restoring,
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
@@ -77,9 +76,7 @@ pub(super) fn dialog(
              so you can come back to them, and the restored save goes up to \
              the cloud after you next play.",
         )
-        // Over a game's page, which blurs its art, glass (Skaera's surface
-        // rule).
-        .palette(&super::dialog_palette(theme, over_art))
+        .palette(theme)
         .phase(phase)
         .response("cancel-restore", "Cancel", ResponseAppearance::Default)
         .response("confirm-restore", "Restore", ResponseAppearance::Suggested)

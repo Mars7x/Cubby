@@ -183,9 +183,6 @@ fn main() {
     // A slow frame (a page being built as it opens) holds motion back
     // rather than skipping it on.
     skaera::widgets::motion::hold_slow_frames(true);
-    // Nothing frosted until the preferences say otherwise: Cubby's default
-    // is off, Skaera's on.
-    skaera::widgets::style::allow_blur(cubby_core::Preferences::default().blur);
     Application::new()
         .with_assets(assets::Assets)
         .run(move |cx: &mut App| {
@@ -247,8 +244,7 @@ fn open_launch_window(store: skaera::Entity<store::Store>, game: cubby_core::Gam
     let options = WindowOptions {
         app_id: Some(cubby_core::sandbox::APP_ID.into()),
         window_decorations: Some(WindowDecorations::Client),
-        // See-through, so the card's glass blurs the desktop behind it
-        // where the desktop can (GNOME from 51).
+        // See-through, for the desktop to show round the card's corners.
         window_background: WindowBackgroundAppearance::Transparent,
         window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size, cx))),
         is_resizable: false,

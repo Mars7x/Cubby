@@ -306,10 +306,6 @@ fn tab_ready(cubby: &Cubby, game: &Game, cx: &skaera::App) -> bool {
     }
 }
 
-/// The art's colours across the whole window, behind the sidebar, the
-/// header and the scrolling content (the window draws it: `root.rs`): its small blurred copy, already washed with the page's
-/// own colour deepening downward (`key_art::wash`), stretched to cover, so
-/// text reads on it in either palette.
 /// The sidebar's panel over the art's colour: the copy of the colour with
 /// the panel baked in (`key_art`), laid out exactly as [`ambient`] lays out
 /// the whole window's, and shown only where the sidebar is.
@@ -322,22 +318,19 @@ pub(super) fn sidebar_panel(art: &Art, window: skaera::Size<skaera::Pixels>) -> 
         .w(size::SIDEBAR)
         .overflow_hidden()
         .child(
-            img(ImageSource::Render(
-                if skaera::widgets::style::blur_allowed() {
-                    art.panel.clone()
-                } else {
-                    art.panel_flat.clone()
-                },
-            ))
-            .absolute()
-            .top_0()
-            .left_0()
-            .w(window.width)
-            .h(window.height)
-            .object_fit(ObjectFit::Cover),
+            img(ImageSource::Render(art.panel.clone()))
+                .absolute()
+                .top_0()
+                .left_0()
+                .w(window.width)
+                .h(window.height)
+                .object_fit(ObjectFit::Cover),
         )
 }
 
+/// The page's colour from its art across the whole window, behind the
+/// sidebar, the header and the scrolling content (the window draws it:
+/// `root.rs`), deepening toward the foot, so text reads on it.
 ///
 /// `collapsed`, no sidebar is beside the page, and it covers the window.
 pub(super) fn ambient(
@@ -358,20 +351,13 @@ pub(super) fn ambient(
         .right_0()
         .overflow_hidden()
         .child(
-            // The art blurred, or with blur off, its colour alone.
-            img(ImageSource::Render(
-                if skaera::widgets::style::blur_allowed() {
-                    art.ambient.clone()
-                } else {
-                    art.ambient_flat.clone()
-                },
-            ))
-            .absolute()
-            .top_0()
-            .left(-beside)
-            .w(window.width)
-            .h(window.height)
-            .object_fit(ObjectFit::Cover),
+            img(ImageSource::Render(art.ambient.clone()))
+                .absolute()
+                .top_0()
+                .left(-beside)
+                .w(window.width)
+                .h(window.height)
+                .object_fit(ObjectFit::Cover),
         )
 }
 
@@ -693,7 +679,7 @@ fn title_row(
                 .label("More")
                 .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
                 .min_width(220.)
-                .palette(&theme.over_blur())
+                .palette(theme)
                 .open(cubby.menu_open_from("more"))
                 .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
                     cubby.toggle_menu_button("more", *open, cx)

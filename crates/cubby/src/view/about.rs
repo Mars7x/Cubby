@@ -59,15 +59,12 @@ fn credits() -> Vec<CreditGroup> {
 pub(super) fn dialog(
     about: &About,
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
     let cubby = cx.entity().downgrade();
     AboutDialog::new("about")
-        // Over a game's page, which blurs its art, glass; elsewhere the
-        // page's own dark colour (Skaera's surface rule).
-        .palette(&super::dialog_palette(theme, over_art))
+        .palette(theme)
         .icon("io.github.Mars7x.Cubby.svg")
         .name("Cubby")
         .version(VERSION)

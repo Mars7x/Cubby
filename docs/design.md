@@ -139,8 +139,6 @@ checked for contrast, so they work over any art in dark and light:
 - Text has at least 7:1 contrast. Quiet text and the accent have at least 4.5:1.
 - The accent is the art's most colourful part, adjusted until it reads. Grey art
   gets Cubby's teal.
-- With Blur on, a blurred copy of the art fills the page and the sidebar is a
-  darker see-through panel over it.
 
 ### Tabs
 
@@ -224,10 +222,7 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 - The accent follows the desktop's, in the same hue but a little softer. On a
   game's page it comes from the art.
 - Dark mode stays dark, even over bright art or a bright site.
-- Menus are solid. Dialogs are frosted only over a game page that blurs its art,
-  and solid everywhere else.
-- Blur is off by default. The flat colour reads cleaner, and blur is slow on
-  some computers.
+- Menus and dialogs are solid.
 - High contrast keeps its own palette, over any colour from art.
 
 Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
@@ -249,7 +244,8 @@ Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
 
 - Pages, tabs, profiles and conversations fade in and rise a little. The page
   you leave goes at once, so nothing waits for it.
-- Choices fill in place. No highlight slides between them.
+- Choices fill in place. No highlight slides between them, only the focus ring.
+- Covers fade in as they load, each row from right to left.
 - A row joining a list opens its gap, then fades in. Leaving is the reverse.
 - The window's colours blend when it moves into a shop or a game's page.
 - A slow frame holds motion back rather than skipping ahead.
@@ -300,7 +296,7 @@ asks.
 | A "Continue playing" shelf | The grid stays clean |
 | Counts beside sidebar places | Noise when nothing needs doing |
 | Filter buttons over the library | Installed games come first instead |
-| "Liquid Glass" effects | Frosted blur only, over art |
+| Frosted glass, and art blurred behind a page | The flat colour reads cleaner, and blur is slow on some computers |
 | Friends as a panel from a header button | Chat needs room |
 | Shops as links to the browser | The store shows inside Cubby |
 | A sidebar floating over the page | It's flush, or a page of its own |

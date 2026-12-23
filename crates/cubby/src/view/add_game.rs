@@ -277,14 +277,12 @@ pub(super) fn dialog(
     cubby: &Cubby,
     adding: &AddGame,
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
-    // Over a game's page, which blurs its art, glass (Skaera's surface
-    // rule); what's in it in the glass palette.
-    let palette = super::dialog_palette(theme, over_art);
-    let theme = &skaera::widgets::dialog::content_palette(&palette);
+    // What's in it is in the palette for what floats.
+    let palette = theme;
+    let theme = &skaera::widgets::dialog::content_palette(palette);
     let (title, back, body): (&str, bool, AnyElement) = match adding {
         AddGame::Choose => ("Add game", false, choose(cubby, theme, cx)),
         AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(list.as_deref(), theme, cx)),
@@ -293,7 +291,7 @@ pub(super) fn dialog(
     let close = cx.entity().downgrade();
     let dialog = Dialog::new("add-game-dialog")
         .title(title)
-        .palette(&palette)
+        .palette(palette)
         .phase(phase)
         .on_close(move |_, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.cancel_add_game(cx));

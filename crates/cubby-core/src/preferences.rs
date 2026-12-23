@@ -24,10 +24,6 @@ pub struct Preferences {
     /// Cubby's Flatpak, which can't see it otherwise (decision 0022).
     #[serde(default)]
     pub steam_client_folder: Option<ChosenFolder>,
-    /// Blur: the game page's art blurred behind it, and the frosted glass
-    /// of what opens over it. Off (the default), both are solid colour.
-    #[serde(default)]
-    pub blur: bool,
 }
 
 /// A folder the user chose through the file chooser.
@@ -100,7 +96,6 @@ impl Default for Preferences {
             new_games: NewGameDefaults::default(),
             services: BTreeMap::new(),
             steam_client_folder: None,
-            blur: false,
         }
     }
 }

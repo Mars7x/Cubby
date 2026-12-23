@@ -63,7 +63,6 @@ pub(super) fn dialog(
     cubby: &Cubby,
     page: SettingsPage,
     phase: super::motion::Phase,
-    over_art: bool,
     window: &Window,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
@@ -71,10 +70,9 @@ pub(super) fn dialog(
     let across = f32::from(window.viewport_size().width);
     let sheet = skaera::widgets::dialog::is_sheet(window);
     let width = content_width(across, sheet);
-    // Over a game's page, which blurs its art, glass (Skaera's surface
-    // rule); what's in it in the palette for what floats.
-    let palette = super::dialog_palette(theme, over_art);
-    let theme = &skaera::widgets::dialog::content_palette(&palette);
+    // What's in it is in the palette for what floats.
+    let palette = theme;
+    let theme = &skaera::widgets::dialog::content_palette(palette);
     let content = match page {
         SettingsPage::General => body(cubby, width, theme, cx),
         SettingsPage::Compatibility => super::compat::body(cubby, width, theme, cx),
@@ -86,7 +84,7 @@ pub(super) fn dialog(
     let entity = cx.entity().downgrade();
     let closing = entity.clone();
     PreferencesDialog::new("settings", "Settings")
-        .palette(&palette)
+        .palette(palette)
         .sheet(sheet)
         .phase(phase)
         .pages(SettingsPage::ALL.map(SettingsPage::tab))
@@ -244,18 +242,7 @@ pub(super) fn body(
                 .rows(updates),
         );
     }
-    // How it looks: blur, the one appearance choice Cubby has.
-    let appearance = PreferencesGroup::new().heading("Appearance").row(toggle(
-        "blur".into(),
-        "Blur".into(),
-        "A game's art behind its page, and frosted glass over it".into(),
-        preferences.blur,
-        &|p| p.blur = !p.blur,
-    ));
-    page.group(new_games)
-        .group(appearance)
-        .build(theme)
-        .into_any_element()
+    page.group(new_games).build(theme).into_any_element()
 }
 
 /// The download speed limit, as its button shows it.
