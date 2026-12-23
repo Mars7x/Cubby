@@ -1118,6 +1118,135 @@ dependencies = [
 ]
 
 [[package]]
+name = "cubby"
+version = "0.1.0"
+dependencies = [
+ "ashpd 0.11.1",
+ "async-channel",
+ "cubby-core",
+ "cubby-proto",
+ "cubby-web",
+ "image",
+ "jiff 0.2.46",
+ "qrcode",
+ "skaera",
+ "tempfile",
+]
+
+[[package]]
+name = "cubby-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "cubby-epic"
+version = "0.1.0"
+dependencies = [
+ "cubby-core",
+ "flate2",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "ureq",
+]
+
+[[package]]
+name = "cubby-install"
+version = "0.1.0"
+dependencies = [
+ "rustix",
+ "sha1 0.11.0",
+ "tempfile",
+]
+
+[[package]]
+name = "cubby-proto"
+version = "0.1.0"
+dependencies = [
+ "cubby-core",
+ "postcard",
+ "serde",
+]
+
+[[package]]
+name = "cubby-runner"
+version = "0.1.0"
+dependencies = [
+ "cubby-core",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "ureq",
+]
+
+[[package]]
+name = "cubby-steam"
+version = "0.1.0"
+dependencies = [
+ "aes 0.8.4",
+ "base64 0.22.1",
+ "cbc 0.1.2",
+ "flate2",
+ "indexmap",
+ "lzma-rs",
+ "prost",
+ "rand_core 0.6.4",
+ "rsa",
+ "rustls",
+ "ruzstd",
+ "serde",
+ "serde_json",
+ "sha1 0.11.0",
+ "sha2",
+ "tempfile",
+ "tungstenite",
+ "ureq",
+ "webpki-roots",
+]
+
+[[package]]
+name = "cubby-web"
+version = "0.1.0"
+dependencies = [
+ "cef",
+ "cubby-proto",
+ "rustix",
+ "serde",
+]
+
+[[package]]
+name = "cubbyd"
+version = "0.1.0"
+dependencies = [
+ "ashpd 0.11.1",
+ "base64 0.22.1",
+ "cubby-core",
+ "cubby-epic",
+ "cubby-install",
+ "cubby-proto",
+ "cubby-runner",
+ "cubby-steam",
+ "futures-lite",
+ "image",
+ "oo7",
+ "quick-xml",
+ "rustix",
+ "rustls",
+ "serde",
+ "serde_json",
+ "serde_norway",
+ "skaera-decode",
+ "tempfile",
+ "tokio",
+ "tungstenite",
+ "ureq",
+ "webpki-roots",
+ "zeroize",
+]
+
+[[package]]
 name = "data-encoding"
 version = "2.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3809,135 +3938,6 @@ dependencies = [
  "jiff 1.1.1",
  "skaera-core",
  "unicode-segmentation",
-]
-
-[[package]]
-name = "skiff"
-version = "0.1.0"
-dependencies = [
- "ashpd 0.11.1",
- "async-channel",
- "image",
- "jiff 0.2.46",
- "qrcode",
- "skaera",
- "skiff-core",
- "skiff-proto",
- "skiff-web",
- "tempfile",
-]
-
-[[package]]
-name = "skiff-core"
-version = "0.1.0"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "skiff-epic"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "skiff-core",
- "ureq",
-]
-
-[[package]]
-name = "skiff-install"
-version = "0.1.0"
-dependencies = [
- "rustix",
- "sha1 0.11.0",
- "tempfile",
-]
-
-[[package]]
-name = "skiff-proto"
-version = "0.1.0"
-dependencies = [
- "postcard",
- "serde",
- "skiff-core",
-]
-
-[[package]]
-name = "skiff-runner"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "skiff-core",
- "tempfile",
- "ureq",
-]
-
-[[package]]
-name = "skiff-steam"
-version = "0.1.0"
-dependencies = [
- "aes 0.8.4",
- "base64 0.22.1",
- "cbc 0.1.2",
- "flate2",
- "indexmap",
- "lzma-rs",
- "prost",
- "rand_core 0.6.4",
- "rsa",
- "rustls",
- "ruzstd",
- "serde",
- "serde_json",
- "sha1 0.11.0",
- "sha2",
- "tempfile",
- "tungstenite",
- "ureq",
- "webpki-roots",
-]
-
-[[package]]
-name = "skiff-web"
-version = "0.1.0"
-dependencies = [
- "cef",
- "rustix",
- "serde",
- "skiff-proto",
-]
-
-[[package]]
-name = "skiffd"
-version = "0.1.0"
-dependencies = [
- "ashpd 0.11.1",
- "base64 0.22.1",
- "futures-lite",
- "image",
- "oo7",
- "quick-xml",
- "rustix",
- "rustls",
- "serde",
- "serde_json",
- "serde_norway",
- "skaera-decode",
- "skiff-core",
- "skiff-epic",
- "skiff-install",
- "skiff-proto",
- "skiff-runner",
- "skiff-steam",
- "tempfile",
- "tokio",
- "tungstenite",
- "ureq",
- "webpki-roots",
- "zeroize",
 ]
 
 [[package]]

@@ -1,6 +1,6 @@
 # Decisions
 
-The larger choices behind Skiff, why each was made, and the limits to respect
+The larger choices behind Cubby, why each was made, and the limits to respect
 when changing the code. Comments in the code cite them by number ("decision
 0022").
 
@@ -36,7 +36,7 @@ number. Workarounds that come with a decision are listed in
 
 ## 0001: Pure Rust
 
-Skiff's build compiles no C or C++, as far as that can be done safely. This
+Cubby's build compiles no C or C++, as far as that can be done safely. This
 keeps builds reproducible with only Rust and a linker, and memory safety in one
 language.
 
@@ -51,17 +51,17 @@ HTTPS goes through `rustls` with `ring`, whose core is C and assembly. It is the
 only C that `cargo build --workspace` compiles. The pure-Rust provider,
 `rustls-rustcrypto`, is still experimental, and TLS protects account sign-ins.
 
-Only `skiffd` and the crates it uses for networking may link `ring`, never the
+Only `cubbyd` and the crates it uses for networking may link `ring`, never the
 window. Revisit when a pure-Rust provider has a stable release with no open
 advisories.
 
 ## 0003: Skaera
 
-Skiff's interface is built on Skaera, the toolkit it shares with Jellyfiche, taken as
+Cubby's interface is built on Skaera, the toolkit it shares with Jellyfiche, taken as
 a path dependency from `../skaera`. It began as a fork of Zed's GPUI and no
 longer follows it. It runs on Linux with Wayland only.
 
-- Something several apps need goes into Skaera, not into Skiff. The text field,
+- Something several apps need goes into Skaera, not into Cubby. The text field,
   and reading the desktop's accent colour and animations setting through the
   portal, live there.
 - Skaera loads pictures from files only. So the service downloads artwork and
@@ -69,11 +69,11 @@ longer follows it. It runs on Linux with Wayland only.
 
 ## 0004: A background service
 
-The library, downloads, accounts and running games live in a service, `skiffd`,
+The library, downloads, accounts and running games live in a service, `cubbyd`,
 so they carry on when the window closes. The window talks to it over a Unix
 socket. Each frame is a four-byte length and a `postcard` message.
 
-- Any change to a message, or to a `skiff-core` type inside one, raises
+- Any change to a message, or to a `cubby-core` type inside one, raises
   `PROTOCOL_VERSION`.
 - Events carry whole values, so the window replaces its copy and never patches
   it.
@@ -86,12 +86,12 @@ socket. Each frame is a four-byte length and a `postcard` message.
 
 Windows games run in Proton through umu-launcher. It sets up Valve's Steam Linux
 Runtime and applies fixes for many games, and other launchers share it. It is
-written in Python and runs when a game starts, so it isn't part of Skiff's
+written in Python and runs when a game starts, so it isn't part of Cubby's
 build.
 
 The Flatpak builds in a pinned version. umu downloads Proton and the runtime
 itself. Its command line and environment can change between releases, so check
-`skiff-runner` when moving the pin. Steam games start without it
+`cubby-runner` when moving the pin. Steam games start without it
 ([0023](#0023-hidden-steam-client)).
 
 ## 0006: Signing in to Epic
@@ -99,12 +99,12 @@ itself. Its command line and environment can change between releases, so check
 You sign in on Epic's own page, in the store's Chromium
 ([0017](#0017-the-stores-web-view)). The page ends on an answer holding a code.
 The store's browser reads it, and the service exchanges it for tokens. One
-sign-in covers both Skiff and the store.
+sign-in covers both Cubby and the store.
 
-- Skiff never asks for an Epic password.
+- Cubby never asks for an Epic password.
 - The page's text is read only from the answer's address, in the main frame.
 - Tokens never pass through the window.
-- Epic offers no client id to others, so Skiff uses its launcher's public one.
+- Epic offers no client id to others, so Cubby uses its launcher's public one.
 
 ## 0009: HTTP client
 
@@ -113,7 +113,7 @@ Requests use `ureq`, a small blocking client, with `rustls`
 own threads, so no second async stack is needed.
 
 The certificates are compiled in, not read from the system. A change to
-Mozilla's list needs a new Skiff build. Revisit if downloads ever need more
+Mozilla's list needs a new Cubby build. Revisit if downloads ever need more
 connections than threads can give.
 
 ## 0010: Sign-ins in the keyring
@@ -127,16 +127,16 @@ a file: that would quietly undo the protection.
 
 ## 0012: Cloud saves
 
-Skiff syncs saves around each launch with one engine for every service. Before
+Cubby syncs saves around each launch with one engine for every service. Before
 the start it compares the cloud, the local files and its record of the last
 sync, and brings the cloud save down if it's newer. After the game exits it
 sends up what changed.
 
 - Local files are backed up before anything replaces them. The newest ten
   backups are kept.
-- Skiff never deletes anything in the cloud, and a download leaves other local
+- Cubby never deletes anything in the cloud, and a download leaves other local
   files alone.
-- If the cloud save can't be brought down, Skiff asks before playing, and sends
+- If the cloud save can't be brought down, Cubby asks before playing, and sends
   nothing up after a session played without it.
 - A save folder must resolve inside the game's prefix or install folder, or it
   isn't synced.
@@ -147,9 +147,9 @@ reference.
 ## 0013: Add-ons
 
 Optional parts of a game and DLC you own are both add-ons, chosen when
-installing and changed later. For Epic, Skiff reads the build's own list of
+installing and changed later. For Epic, Cubby reads the build's own list of
 optional parts (the `.sdmeta` file) rather than a hand-made table, so any game
-works without Skiff knowing it.
+works without Cubby knowing it.
 
 The chosen parts are kept with the install. Tags change between builds, so an
 update looks the same parts up in the new build's list. DLC has its own manifest
@@ -157,7 +157,7 @@ and is removed with it.
 
 ## 0014: Achievements
 
-Epic has no documented achievements service for launchers, so Skiff uses the one
+Epic has no documented achievements service for launchers, so Cubby uses the one
 behind its website (GraphQL). Epic can change it without notice. If that
 happens, the tab says it couldn't load and nothing else is affected.
 
@@ -171,7 +171,7 @@ Stop asks a game to close (SIGTERM) and ends whatever remains after 10 seconds
 (SIGKILL). It doesn't ask first: the owner chose that.
 
 A game runs under several layers, and some leave its process group. So every
-process of a launch carries a `SKIFF_LAUNCH` mark in its environment, and Stop
+process of a launch carries a `CUBBY_LAUNCH` mark in its environment, and Stop
 finds them by it. Anti-cheat can hide a game's environment, so whatever a marked
 process started counts too. An Unreal game that hangs while closing is found by
 its own log and ended (`closing.rs`).
@@ -182,31 +182,31 @@ Friends, profiles and status come from the services Epic's own launcher and
 website use. None is documented.
 
 - Live status and messages need Epic's chat, a WebSocket connection. Epic accepts
-  only clients it knows there, so Skiff connects as its launcher.
+  only clients it knows there, so Cubby connects as its launcher.
 - A friend is shown as online only when the service says so.
-- Epic keeps no message history, so messages live only while Skiff runs.
-- With friends turned off for a service, Skiff leaves its chat, and friends see
+- Epic keeps no message history, so messages live only while Cubby runs.
+- With friends turned off for a service, Cubby leaves its chat, and friends see
   you as offline.
 
 ## 0017: The store's web view
 
 A store's site is drawn by Chromium (CEF), which Epic's launcher and Steam embed
-too, so the sites work in it. It runs in a helper of its own, `skiff-web`, so its
-C++ stays out of the window and a crash doesn't close Skiff.
+too, so the sites work in it. It runs in a helper of its own, `cubby-web`, so its
+C++ stays out of the window and a crash doesn't close Cubby.
 
 - The site is kept to its own hosts. Other links open in the browser.
-- Each Chrome security release needs the CEF pin moved, and a Skiff build.
-- Frames reach the window as GPU buffers without copies. `SKIFF_WEB_SOFTWARE`
+- Each Chrome security release needs the CEF pin moved, and a Cubby build.
+- Frames reach the window as GPU buffers without copies. `CUBBY_WEB_SOFTWARE`
   switches to pixels over the socket.
 - Chromium uses about 600 MB, so it closes 10 seconds after you leave the store.
   Its cookies are written first.
-- The page can't move Skiff's scrollbar: scroll reports need a token only the
+- The page can't move Cubby's scrollbar: scroll reports need a token only the
   helper's script has.
 
 ## 0018: Game services
 
 Epic and Steam are services behind one boundary. Each is a crate, a module in
-`skiffd/src/services/` and a Cargo feature. The window knows a service only by
+`cubbyd/src/services/` and a Cargo feature. The window knows a service only by
 what the daemon says it can do.
 
 - Keep what is specific to a service in its crate and module. Elsewhere, check
@@ -215,12 +215,12 @@ what the daemon says it can do.
 - A service counts only while signed in. Signed out, only its installed games
   show.
 - A game owned on two services is two games.
-- `cargo test -p skiffd --no-default-features` keeps this honest by building
+- `cargo test -p cubbyd --no-default-features` keeps this honest by building
   with no service.
 
 ## 0019: In-game overlays
 
-Skiff draws nothing inside games. Wayland and GNOME give no way to draw over a
+Cubby draws nothing inside games. Wayland and GNOME give no way to draw over a
 fullscreen game, and code injected into one risks trouble with anti-cheat.
 MangoHud and Gamescope are switches on each game instead, and news about
 downloads comes as notifications.
@@ -231,7 +231,7 @@ draw over games.
 
 ## 0020: Save locations
 
-Where no service syncs a game's saves, Skiff finds them with the list from
+Where no service syncs a game's saves, Cubby finds them with the list from
 Ludusavi, a backup tool. It is MIT licensed, compiled from PCGamingWiki, and
 covers over 20,000 games.
 
@@ -244,7 +244,7 @@ covers over 20,000 games.
 
 ## 0021: Steam
 
-`skiff-steam` is Skiff's own client for Steam's servers: sign-in, library,
+`cubby-steam` is Cubby's own client for Steam's servers: sign-in, library,
 downloads, cloud saves, friends, chat and Workshop. The existing Rust library
 would have brought a second network stack and C code.
 
@@ -253,16 +253,16 @@ would have brought a second network stack and C code.
 - SteamKit2, DepotDownloader and node-steam-user are the references when Steam
   changes. The first two, and Aurelia, are under LGPL or GPL licences: read them,
   but don't copy their code.
-- Skiff signs on with an id of its own, so it doesn't end the Steam client's
+- Cubby signs on with an id of its own, so it doesn't end the Steam client's
   session.
 - Steam's terms forbid other clients of its network. Valve has long tolerated
   them, but the risk is the user's.
-- Skiff changes no game's programs and answers no Steamworks calls. Never add
+- Cubby changes no game's programs and answers no Steamworks calls. Never add
   an emulator or strip a game's DRM.
 
 ## 0022: Flatpak
 
-Skiff ships only as the Flatpak `io.github.Mars7x.Skiff`, with as few permissions
+Cubby ships only as the Flatpak `io.github.Mars7x.Cubby`, with as few permissions
 as it can take. The window, service, store helper and games share one sandbox.
 Every permission and its reason is listed in
 [Engineering](engineering.md#the-flatpak).
@@ -272,32 +272,32 @@ Not taken, on purpose:
 - The home folder. Other folders come through the file chooser.
 - `org.freedesktop.Flatpak`, which leads out of the sandbox. Only the user can
   grant it, for Flatpak games.
-- Other apps' folders, or a Proton shared with them. They could change what Skiff
+- Other apps' folders, or a Proton shared with them. They could change what Cubby
   runs.
 
-Skiff's own programs are built in at pinned versions, never downloaded. umu
+Cubby's own programs are built in at pinned versions, never downloaded. umu
 fetches Proton, and Valve's launcher fetches the Steam client. The code must
-build with the Flatpak SDK's Rust. Skiff isn't published on Flathub.
+build with the Flatpak SDK's Rust. Cubby isn't published on Flathub.
 
 ## 0023: Hidden Steam client
 
-Most Steam games need a running Steam client that owns them. Skiff runs Valve's
+Most Steam games need a running Steam client that owns them. Cubby runs Valve's
 real one, hidden in its own sandbox, and starts every Steam game beside it. No
 part of Steam is imitated, so DRM, achievements and online play work and there
 is no added ban risk.
 
-- Skiff starts the game, not Steam, with the Proton build you chose and not
+- Cubby starts the game, not Steam, with the Proton build you chose and not
   through umu, whose stand-in for `steam.exe` hides Steam from the game.
 - The client sends saves up as a game exits, but doesn't bring them down for
-  games it didn't start. So Skiff brings them down, then waits for the client's
-  upload. Two uploads would look like a conflict. Skiff sends them itself only if
+  games it didn't start. So Cubby brings them down, then waits for the client's
+  upload. Two uploads would look like a conflict. Cubby sends them itself only if
   the client missed them.
-- Skiff doesn't report the game as played; the client does.
+- Cubby doesn't report the game as played; the client does.
 - A game won't start if the client is signed in to another account.
 - Two clients can't run at once, as games reach them over shared local ports.
 - Valve's Easy Anti-Cheat and BattlEye runtimes come from Steam, for any game
   that needs them.
-- Signing out of Steam in Skiff signs out the client too.
+- Signing out of Steam in Cubby signs out the client too.
 
 ## 0024: Folders and installs
 
@@ -307,13 +307,18 @@ to download or make again.
 
 An install must never break a game:
 
-- Files are staged in the game's `.skiff/staging`, checked, then moved into place
+- Files are staged in the game's `.cubby/staging`, checked, then moved into place
   together. A stopped update leaves the old build whole.
 - Staged files are tied to one build, and dropped if the build changes.
 - An install is refused into a folder with files in it, or inside another game's.
 - Updates, repairs, moves and uninstalls wait for the game to be quit.
 - A move points the library at the finished copy before deleting the original.
 - Removing a game deletes only the files its record lists.
+
+Cubby was called Skiff until December 2026. `scripts/move-from-skiff.sh` moves
+Skiff's folders to Cubby's and leaves links under the old names, because the
+library, Wine and Steam remember full paths. Sign-ins can't move: the Secret
+portal gives each app its own key.
 
 ## 0025: Wayland and the app grid
 
@@ -324,16 +329,16 @@ default.)
 
 A game can have its own launcher in the app grid, so the desktop shows it by its
 own name and icon. It is added through the Dynamic Launcher portal, and GNOME
-asks the user to confirm each one. For that reason Skiff adds one only when
+asks the user to confirm each one. For that reason Cubby adds one only when
 asked.
 
-- A launcher's id must start with Skiff's app id, or GNOME ignores it.
+- A launcher's id must start with Cubby's app id, or GNOME ignores it.
 - It must name the game's window, which is learned while the game plays.
 
 ## 0026: x86 Linux games on ARM
 
 On ARM computers, Linux games made for x86 run through FEX, the translator
-Valve's Steam client uses. Skiff installs it and Steam Linux Runtime 4.0 from
+Valve's Steam client uses. Cubby installs it and Steam Linux Runtime 4.0 from
 Steam when a game first needs them, so a Steam sign-in is needed for any store's
 games.
 

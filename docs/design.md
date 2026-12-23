@@ -1,10 +1,10 @@
 # Design
 
-How Skiff looks and behaves, and why. Read this before changing the
+How Cubby looks and behaves, and why. Read this before changing the
 interface. Rules shared by every Skaera app (window frame, buttons, menus,
 dialogs, switches, type, motion timings) are in
 [Skaera's design guidelines](https://github.com/Mars7x/Skaera/blob/main/docs/hig.md).
-This page covers only what is Skiff's own.
+This page covers only what is Cubby's own.
 
 - [Principles](#principles)
 - [The window](#the-window)
@@ -30,10 +30,10 @@ This page covers only what is Skiff's own.
 - Nothing sits over the art. No buttons, badges or text go on a cover or key
   art, so the picture shows whole and nothing has contrast problems.
 - The service is always the truth. The window shows what the background
-  service, `skiffd`, reports. An action shows its result once the service
+  service, `cubbyd`, reports. An action shows its result once the service
   confirms it, so a window closed and reopened never disagrees with itself.
 - The simplest design wins. Fix a look once in Skaera rather than adding a
-  special case to Skiff.
+  special case to Cubby.
 - Nothing pops in. Things fade or move into place.
 - The owner chooses the design. A visible change starts as a few mockups, and
   this page describes the one picked.
@@ -43,7 +43,7 @@ This page covers only what is Skiff's own.
 Views compose Skaera's widgets and draw no controls of their own. Header and
 footer shadows come from `ToolbarView`.
 
-Only Skiff's own content is drawn by hand, and marked where it's drawn: the
+Only Cubby's own content is drawn by hand, and marked where it's drawn: the
 sign-in QR code, game art, the shop's web view and chat bubbles.
 `scripts/check-nothing-custom.sh`, run by `cargo test`, fails on anything else.
 
@@ -131,14 +131,14 @@ One accent button shows the next step:
 
 ### The game page's colours
 
-They are worked out from the art in `crates/skiff/src/view/art_colours.rs`, and
+They are worked out from the art in `crates/cubby/src/view/art_colours.rs`, and
 checked for contrast, so they work over any art in dark and light:
 
 - The page is the art's average colour, toned down and kept dark in the dark
   palette.
 - Text has at least 7:1 contrast. Quiet text and the accent have at least 4.5:1.
 - The accent is the art's most colourful part, adjusted until it reads. Grey art
-  gets Skiff's teal.
+  gets Cubby's teal.
 - With Blur on, a blurred copy of the art fills the page and the sidebar is a
   darker see-through panel over it.
 
@@ -198,7 +198,7 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 
 ## The shops
 
-- The real website shows inside Skiff, edge to edge and signed in. Its own
+- The real website shows inside Cubby, edge to edge and signed in. Its own
   header and footer are hidden.
 - The window takes the shop's colours while it shows, dark whatever the
   desktop's style, so nothing grey sits beside the site.
@@ -213,7 +213,7 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 - Compatibility opens with whether Windows games run, in plain words. The tools
   behind that come after.
 - A chosen Proton build that's gone stays listed, marked "(not installed)".
-- After you install Gamescope or MangoHud, a banner offers to restart Skiff,
+- After you install Gamescope or MangoHud, a banner offers to restart Cubby,
   because Flatpak shows them only to a fresh start. It waits for a running
   game.
 
@@ -230,7 +230,7 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
   some computers.
 - High contrast keeps its own palette, over any colour from art.
 
-Values live in `crates/skiff/src/theme.rs` and Skaera's `style.rs`.
+Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
 
 ## Type and words
 
@@ -242,7 +242,7 @@ Values live in `crates/skiff/src/theme.rs` and Skaera's `style.rs`.
 - A refusal says why: under the buttons on a game's page, elsewhere in a notice
   at the window's foot for six seconds.
 - A menu row that can't apply is left out, not greyed.
-- A game's name on its page is the one type size of Skiff's own: 40 points, or
+- A game's name on its page is the one type size of Cubby's own: 40 points, or
   24 on a phone.
 
 ## Motion
@@ -257,7 +257,7 @@ Values live in `crates/skiff/src/theme.rs` and Skaera's `style.rs`.
 ## Keyboard and touch
 
 Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
-[Using Skiff](usage.md#keyboard-shortcuts). None needs an F key.
+[Using Cubby](usage.md#keyboard-shortcuts). None needs an F key.
 
 - Tab moves between parts of the window. The arrow keys move to the nearest
   control and reach everything.
@@ -268,7 +268,7 @@ Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
 - With a dialog or a menu open, shortcuts do nothing to the page behind it.
 - Enter in a dialog presses the control in use, or the dialog's main button when
   none is.
-- A shop's page is a Tab stop. Its site has every key but Skiff's own, and Ctrl+L
+- A shop's page is a Tab stop. Its site has every key but Cubby's own, and Ctrl+L
   leaves it.
 - Back and Forward stay within the current place. Back from a game returns to
   where it was opened. Changing a tab isn't a step.
@@ -303,6 +303,6 @@ asks.
 | A sliding highlight between choices | It ran into the hover fill |
 | "Liquid Glass" effects | Frosted blur only, over art and in menus |
 | Friends as a panel from a header button | Chat needs room |
-| Shops as links to the browser | The store shows inside Skiff |
+| Shops as links to the browser | The store shows inside Cubby |
 | A sidebar floating over the page | It's flush, or a page of its own |
-| A Skiff overlay inside games | See [decision 0019](decisions.md#0019-in-game-overlays) |
+| A Cubby overlay inside games | See [decision 0019](decisions.md#0019-in-game-overlays) |

@@ -1,4 +1,4 @@
-# Builds Skiff's Flatpak for x86_64 and aarch64 (ARM) with Flathub's builder,
+# Builds Cubby's Flatpak for x86_64 and aarch64 (ARM) with Flathub's builder,
 # as scripts/install-flatpak.sh does, each on a runner of its own kind, and
 # keeps the bundles as artifacts. A pushed tag (v0.1.0) also publishes both as
 # that tag's GitHub release, once both have built.
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: .flatpak-builder/downloads
-          key: flatpak-downloads-${{ matrix.arch }}-${{ hashFiles('packaging/flatpak/io.github.Mars7x.Skiff.yml') }}
+          key: flatpak-downloads-${{ matrix.arch }}-${{ hashFiles('packaging/flatpak/io.github.Mars7x.Cubby.yml') }}
       - name: Build
         run: |
           # The builder installs the SDK through flatpak, which needs a
@@ -55,13 +55,13 @@ jobs:
           dbus-run-session -- flatpak run org.flatpak.Builder --user --force-clean --disable-rofiles-fuse \
             --install-deps-from=flathub --repo=repo \
             --state-dir=.flatpak-builder \
-            build packaging/flatpak/io.github.Mars7x.Skiff.yml
+            build packaging/flatpak/io.github.Mars7x.Cubby.yml
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo \
-            repo skiff-${{ matrix.arch }}.flatpak io.github.Mars7x.Skiff master
+            repo cubby-${{ matrix.arch }}.flatpak io.github.Mars7x.Cubby master
       - uses: actions/upload-artifact@v4
         with:
-          name: skiff-${{ matrix.arch }}
-          path: skiff-${{ matrix.arch }}.flatpak
+          name: cubby-${{ matrix.arch }}
+          path: cubby-${{ matrix.arch }}.flatpak
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -72,25 +72,25 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: skiff-*
+          pattern: cubby-*
           merge-multiple: true
       - uses: softprops/action-gh-release@v2
         with:
-          name: Skiff ${{ github.ref_name }}
+          name: Cubby ${{ github.ref_name }}
           files: |
-            skiff-x86_64.flatpak
-            skiff-aarch64.flatpak
+            cubby-x86_64.flatpak
+            cubby-aarch64.flatpak
           fail_on_unmatched_files: true
           body: |
-            Skiff as a Flatpak. Download the one for your computer and open it:
+            Cubby as a Flatpak. Download the one for your computer and open it:
 
-            - `skiff-x86_64.flatpak` for most PCs (Intel and AMD);
-            - `skiff-aarch64.flatpak` for 64-bit ARM computers.
+            - `cubby-x86_64.flatpak` for most PCs (Intel and AMD);
+            - `cubby-aarch64.flatpak` for 64-bit ARM computers.
 
             Or, from a terminal:
 
             ```sh
-            flatpak install --user skiff-$(uname -m).flatpak
+            flatpak install --user cubby-$(uname -m).flatpak
             ```
 
-            Its runtime comes from Flathub, which is added if it isn't there. What's new is in [CHANGELOG.md](https://github.com/Mars7x/Skiff/blob/main/CHANGELOG.md).
+            Its runtime comes from Flathub, which is added if it isn't there. What's new is in [CHANGELOG.md](https://github.com/Mars7x/Cubby/blob/main/CHANGELOG.md).

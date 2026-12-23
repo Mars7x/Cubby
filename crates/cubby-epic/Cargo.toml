@@ -1,0 +1,23 @@
+[package]
+name = "cubby-epic"
+description = "The Epic Games Store's web API, as Cubby uses it: sign-in, tokens, the library and artwork"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cubby-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# HTTPS through rustls with ring (docs/decisions.md, 0002),
+# trusting Mozilla's roots; blocking, run on the service's worker threads
+# (docs/decisions.md, 0009).
+ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
+# Manifests and chunks: zlib through miniz_oxide (Rust), SHA-1 (RustCrypto).
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+sha1 = "0.11"
+
+[lints]
+workspace = true

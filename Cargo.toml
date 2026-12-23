@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/skiff-core", "crates/skiff-proto", "crates/skiff-epic", "crates/skiff-steam", "crates/skiff-install", "crates/skiff-runner", "crates/skiffd", "crates/skiff", "crates/skiff-web"]
+members = ["crates/cubby-core", "crates/cubby-proto", "crates/cubby-epic", "crates/cubby-steam", "crates/cubby-install", "crates/cubby-runner", "crates/cubbyd", "crates/cubby", "crates/cubby-web"]
 resolver = "3"
 
 [workspace.package]
@@ -10,15 +10,15 @@ license = "MIT OR Apache-2.0"
 publish = false
 
 [workspace.dependencies]
-# Already built for Skaera, with these formats; Skiff reads key art's
+# Already built for Skaera, with these formats; Cubby reads key art's
 # brightness with it, to choose frosted glass that reads over it.
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "gif", "ico", "bmp"] }
-skiff-core = { path = "crates/skiff-core" }
-skiff-proto = { path = "crates/skiff-proto" }
-skiff-epic = { path = "crates/skiff-epic" }
-skiff-steam = { path = "crates/skiff-steam" }
-skiff-install = { path = "crates/skiff-install" }
-skiff-runner = { path = "crates/skiff-runner" }
+cubby-core = { path = "crates/cubby-core" }
+cubby-proto = { path = "crates/cubby-proto" }
+cubby-epic = { path = "crates/cubby-epic" }
+cubby-steam = { path = "crates/cubby-steam" }
+cubby-install = { path = "crates/cubby-install" }
+cubby-runner = { path = "crates/cubby-runner" }
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 postcard = { version = "1", default-features = false, features = ["use-std"] }
 serde_json = "1"
@@ -26,7 +26,7 @@ tokio = { version = "1", default-features = false }
 tempfile = "3"
 # Skaera, the UI toolkit shared with Jellyfiche, beside this repository; see
 # docs/decisions.md, 0003. Its widgets (`skaera::widgets`)
-# hold the design tokens (Skiff's `Theme`), motion, press fills, icons and
+# hold the design tokens (Cubby's `Theme`), motion, press fills, icons and
 # the typeface.
 skaera = { path = "../skaera/crates/skaera" }
 # Skaera's picture decoders and their sandboxed workers, with no UI: the
@@ -53,7 +53,7 @@ dbg_macro = "warn"
 todo = "warn"
 unwrap_used = "warn"
 
-# Optimised as one program: Skaera, Taffy and Skiff inline into one another,
+# Optimised as one program: Skaera, Taffy and Cubby inline into one another,
 # about 5% less work a frame (measured on the library and long lists), at
 # the cost of slower release builds.
 [profile.release]
