@@ -34,7 +34,8 @@ What changed in Cubby, newest first.
 - The chosen toggle or tab slides to the next one, and every highlight fades in and
   out.
 - Game covers press in under a click, and games on a profile light under the pointer.
-- With blur on in Settings, menus are frosted on every page.
+- Menus are solid, over a game's art too.
+- A message at the window's foot shows over an open dialog, not behind it.
 - The accent keeps the hue you chose on your desktop. Yellow used to come out
   green.
 - About Cubby has a larger icon, and System details has Report a problem.

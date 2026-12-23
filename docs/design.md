@@ -224,8 +224,8 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 - The accent follows the desktop's, in the same hue but a little softer. On a
   game's page it comes from the art.
 - Dark mode stays dark, even over bright art or a bright site.
-- With blur on, menus are frosted. Dialogs are frosted only over a game page that
-  blurs its art, and solid everywhere else.
+- Menus are solid. Dialogs are frosted only over a game page that blurs its art,
+  and solid everywhere else.
 - Blur is off by default. The flat colour reads cleaner, and blur is slow on
   some computers.
 - High contrast keeps its own palette, over any colour from art.
@@ -300,8 +300,7 @@ asks.
 | A "Continue playing" shelf | The grid stays clean |
 | Counts beside sidebar places | Noise when nothing needs doing |
 | Filter buttons over the library | Installed games come first instead |
-| A sliding highlight between choices | It ran into the hover fill |
-| "Liquid Glass" effects | Frosted blur only, over art and in menus |
+| "Liquid Glass" effects | Frosted blur only, over art |
 | Friends as a panel from a header button | Chat needs room |
 | Shops as links to the browser | The store shows inside Cubby |
 | A sidebar floating over the page | It's flush, or a page of its own |

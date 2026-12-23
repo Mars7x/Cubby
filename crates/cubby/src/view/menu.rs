@@ -1,6 +1,6 @@
 //! What Cubby's menus hold and what their rows do. The menus themselves
 //! are Skaera's ([`skaera::widgets::PopoverMenu`]), drawn inside the window
-//! rather than as native popups: frosted with blur on, and solid without.
+//! rather than as native popups, and solid.
 //! They open below their button, right edges aligned (above when there's no
 //! room below), kept inside the window. A press anywhere else, or the wheel,
 //! closes one and does nothing more; Escape closes it too; the arrows, Home, End, typing and Enter work
@@ -209,8 +209,8 @@ impl Cubby {
 }
 
 /// The menu Cubby opened from a button of its own or a settings row, drawn
-/// over everything in the window: frosted with blur on, over the game page's
-/// art (`over_art`) as everywhere. Drawn while it fades out too (`leaving`).
+/// over everything in the window, in the game page's colours over its art
+/// (`over_art`). Drawn while it fades out too (`leaving`).
 pub(super) fn overlay(
     menu: &OpenMenu,
     leaving: bool,
