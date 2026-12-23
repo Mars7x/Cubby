@@ -52,17 +52,6 @@ mod wishlist;
 
 pub(crate) use launch_window::LaunchWindow;
 
-/// A dialog's palette: over a game's page, which blurs its art, the page's
-/// palette marked as blurred, so the dialog is frosted glass (Skaera's one
-/// surface rule, `Style::over_blur`); the page's own everywhere else.
-pub(crate) fn dialog_palette(theme: &crate::theme::Theme, over_art: bool) -> crate::theme::Theme {
-    if over_art {
-        theme.over_blur()
-    } else {
-        theme.clone()
-    }
-}
-
 /// The launch window's size, in points.
 pub(crate) fn launch_window_size() -> (f32, f32) {
     (launch_window::WIDTH, launch_window::HEIGHT)

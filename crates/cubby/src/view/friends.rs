@@ -1,4 +1,4 @@
-//! Friends: the people button in every header, the frosted panel it opens
+//! Friends: the people button in every header, the panel it opens
 //! (option AT; its Requests side, AW), and a friend's profile as a page of
 //! its own (AZ; a private one, BA). Every service with friends is listed
 //! together, each friend with their service (decision 0018). A service may

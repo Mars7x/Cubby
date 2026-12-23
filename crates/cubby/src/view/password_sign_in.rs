@@ -329,14 +329,12 @@ pub(super) fn dialog(
     dialog: &PasswordSignIn,
     phase: super::motion::Phase,
     name: &str,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
-    // Over a game's page, which blurs its art, glass (Skaera's surface
-    // rule); what's in it in the glass palette.
-    let palette = super::dialog_palette(theme, over_art);
-    let theme = &skaera::widgets::dialog::content_palette(&palette);
+    // What's in it is in the palette for what floats.
+    let palette = theme;
+    let theme = &skaera::widgets::dialog::content_palette(palette);
     let title = match dialog.step {
         Step::Form => format!("Sign in to {name}"),
         Step::Code { .. } => "Enter the code".to_owned(),
@@ -359,7 +357,7 @@ pub(super) fn dialog(
     Dialog::new("password-sign-in")
         .title(title)
         .close_button(true)
-        .palette(&palette)
+        .palette(palette)
         .phase(phase)
         .on_close(move |_, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.close_password_sign_in(cx));

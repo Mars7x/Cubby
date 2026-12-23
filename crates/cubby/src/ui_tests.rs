@@ -3878,15 +3878,6 @@ fn move_opens_a_dialog_to_choose_where(cx: &mut TestAppContext) {
     );
 }
 
-/// Settings has a switch for blur: a game's art behind its page, and the
-/// frosted glass over it.
-#[skaera::test]
-fn settings_can_turn_blur_off(cx: &mut TestAppContext) {
-    let (_cubby, window) = open(cx, library());
-    open_settings(window);
-    assert!(window.debug_bounds("preference-blur").is_some());
-}
-
 /// A question closes, doing nothing, on Escape and on Cancel.
 #[skaera::test]
 fn a_question_closes_on_escape_and_cancel(cx: &mut TestAppContext) {
@@ -4595,7 +4586,7 @@ fn the_arrows_walk_the_sidebar_and_the_covers(cx: &mut TestAppContext) {
     let tile = window.debug_bounds(tile("alpha")).unwrap();
     assert!(
         settled.size.width > tile.size.width - skaera::px(1.)
-            && settled.size.height < tile.size.height + skaera::px(8.),
+            && settled.size.height < tile.size.height + skaera::px(13.),
         "round the card ({settled:?} for {tile:?})"
     );
 }

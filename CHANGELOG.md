@@ -31,11 +31,17 @@ What changed in Cubby, newest first.
   are.
 - The line beside the sidebar on a game's page is gone. A page sliding in or out has
   it on its own edge instead, as in Jellyfiche.
+- The search bar settles in without shaking the page.
+- Menus and cards grow out of the pointer or the button that opens them.
+- A choice between a few, such as your status, has its background in dialogs too.
 - The chosen toggle or tab slides to the next one, and every highlight fades in and
   out.
 - Game covers press in under a click, and games on a profile light under the pointer.
-- Menus are solid, over a game's art too.
+- Menus, dialogs, messages and the window that starts a game are solid. The Blur
+  setting is gone, and a game's page always takes its flat colour from the art.
 - A message at the window's foot shows over an open dialog, not behind it.
+- Menus and sheets move more smoothly.
+- Tooltips show for the pointer, not as you move with the keyboard.
 - The accent keeps the hue you chose on your desktop. Yellow used to come out
   green.
 - About Cubby has a larger icon, and System details has Report a problem.
@@ -43,11 +49,12 @@ What changed in Cubby, newest first.
 ### The library
 
 - Covers fill the row at every window size, with the same space between them.
-- Covers fade in as Cubby opens.
+- Covers fade in as Cubby opens, each row from right to left.
 - The store's name has more room beside a game's title.
 
 ### Keyboard and screen readers
 
+- The focus ring stands clear of its item, and slides from one to the next.
 - A game opens on Play or Install, and a profile on its first control. Going back
   returns to where you were.
 - Dialogs keep the keyboard from step to step and give it back as they close.

@@ -1862,10 +1862,8 @@ impl Store {
     }
 
     /// The user's preferences, once loaded.
-    /// Takes the preferences as they are now, and what they change at once:
-    /// whether anything is blurred (Skaera's switch), every window redrawn.
+    /// Takes the preferences as they are now, every window redrawn.
     fn preferences_changed(&mut self, preferences: Preferences, cx: &mut Context<'_, Store>) {
-        skaera::widgets::style::allow_blur(preferences.blur);
         self.preferences = Some(preferences);
         cx.refresh_windows();
     }

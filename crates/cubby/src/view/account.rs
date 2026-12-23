@@ -131,13 +131,7 @@ pub(super) fn account_button(
         return None;
     }
     let (status, connected) = status_now(cubby, cx);
-    // The card floats, so what's in it is in the palette for that; over a
-    // game's blurred art the card is glass, and keeps the page's.
-    let floating = if theme.blurred {
-        theme.clone()
-    } else {
-        theme.raised()
-    };
+    // The card floats, so what's in it is in the palette for that.
     let dot = connected.then(|| super::status::presence(status));
     Some(
         MenuButton::new("account")
@@ -146,7 +140,7 @@ pub(super) fn account_button(
             .palette(theme)
             .open(cubby.account_open)
             .on_toggle(cx.listener(|cubby, open: &bool, _, cx| cubby.toggle_account(*open, cx)))
-            .popover(card(cubby, &accounts, &floating, cx)),
+            .popover(card(cubby, &accounts, &theme.raised(), cx)),
     )
 }
 

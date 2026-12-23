@@ -1,4 +1,4 @@
-//! A small dialog with one field, frosted over a game's page as the
+//! A small dialog with one field, over a game's page as the
 //! install dialog is: a beta code (option DH, from the Version menu's
 //! "Enter a beta code…"; the branches it opens join the menu, and a code
 //! that opens none says so in a notice), or a nickname for someone (from
@@ -99,14 +99,12 @@ pub(super) fn dialog(
     cubby: &Cubby,
     prompt: &PromptFor,
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
-    // Over a game's page, which blurs its art, glass (Skaera's surface rule);
-    // its field in the glass palette.
-    let palette = super::dialog_palette(theme, over_art);
-    let theme = &skaera::widgets::dialog::content_palette(&palette);
+    // What's in it is in the palette for what floats.
+    let palette = theme;
+    let theme = &skaera::widgets::dialog::content_palette(palette);
     let (title, body, label) = match prompt {
         PromptFor::Nickname(_) => (
             "Give them a nickname",
@@ -134,7 +132,7 @@ pub(super) fn dialog(
         .on_close(move |_, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.close_beta_code(cx));
         })
-        .palette(&palette)
+        .palette(palette)
         .phase(phase)
         .child(skaera::widgets::dialog::body(body, theme))
         .child(field)

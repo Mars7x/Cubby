@@ -352,12 +352,7 @@ fn encode(c: f32) -> f32 {
     }
 }
 
-/// An 8-bit sRGB colour in OKLab (Björn Ottosson's).
-pub(crate) fn oklab([r, g, b]: [u8; 3]) -> [f32; 3] {
-    oklab_linear([r, g, b].map(|c| linear(f32::from(c) / 255.)))
-}
-
-/// A linear-light sRGB colour in OKLab.
+/// A linear-light sRGB colour in OKLab (Björn Ottosson's).
 fn oklab_linear([r, g, b]: [f32; 3]) -> [f32; 3] {
     let l = (0.412_221_47 * r + 0.536_332_54 * g + 0.051_445_99 * b).cbrt();
     let m = (0.211_903_5 * r + 0.680_699_5 * g + 0.107_396_96 * b).cbrt();
@@ -379,11 +374,6 @@ fn linear_srgb([lightness, a, b]: [f32; 3]) -> Rgb {
         -1.268_438 * l + 2.609_757_4 * m - 0.341_319_38 * s,
         -0.004_196_086_3 * l - 0.703_418_6 * m + 1.707_614_7 * s,
     ]
-}
-
-/// An OKLab colour in sRGB, 0 to 1, clipped to what sRGB can show.
-pub(crate) fn srgb(lab: [f32; 3]) -> Rgb {
-    linear_srgb(lab).map(|c| encode(c.clamp(0., 1.)))
 }
 
 #[cfg(test)]
@@ -493,13 +483,14 @@ mod tests {
     #[test]
     fn oklab_round_trips() {
         for colour in [
-            [0, 0, 0],
+            [0_u8, 0, 0],
             [255, 255, 255],
             [16, 16, 16],
             [220, 40, 40],
             [40, 90, 200],
         ] {
-            let back = srgb(oklab(colour));
+            let lab = oklab_linear(colour.map(|c| linear(f32::from(c) / 255.)));
+            let back = linear_srgb(lab).map(|c| encode(c.clamp(0., 1.)));
             for (channel, value) in colour.into_iter().zip(back) {
                 assert!(
                     (f32::from(channel) - value * 255.).abs() < 0.6,

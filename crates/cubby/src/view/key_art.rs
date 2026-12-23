@@ -1,24 +1,18 @@
 //! Key art, read once in the background: the picture, ready for Skaera, so a
 //! game's page shows it without decoding or uploading it on the UI thread
-//! again; its shape, so the page shows all of it; and its colours, as a
-//! small blurred copy the page stretches behind everything (the game page's
-//! ambient colour, docs/design.md).
+//! again; its shape, so the page shows all of it; and its colours, which
+//! tint the page and its sidebar (docs/design.md).
 //!
-//! The page's own colour is washed over that copy here, for the palette in
-//! use, rather than drawn over it as a second layer: two layers each
-//! smoothed at the window's rounded corner let the bright art show through
-//! the wash there, as a light ring. The wash works in OKLab, taking the
-//! art's lightness toward the page's while keeping most of its colour, so
-//! the page stays dark but plainly takes on the art's hues. The copy is
-//! blurred small, then smoothed up, in floating point, to about the size
-//! the page draws it, and dithered on its way to 8 bits by half a level at
-//! most, so its slow gradients don't step into bands and the grain stays
-//! finer than the eye picks out.
+//! The page's colour under the sidebar has the sidebar's panel mixed in
+//! here rather than drawn over it as a second layer: two layers each
+//! smoothed at the window's rounded corner let the one beneath show through
+//! there, as a light ring. Both are dithered on their way to 8 bits by half
+//! a level at most, so their slow gradients don't step into bands.
 
-use super::art_colours::{GameColours, oklab, panel, srgb};
+use super::art_colours::{GameColours, panel};
 use image::RgbaImage;
-use skaera::RenderImage;
 use skaera::widgets::preferences::CONTENT_MAX;
+use skaera::{App, RenderImage, Window};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,43 +22,21 @@ use std::sync::Arc;
 const SAMPLE_WIDTH: u32 = 48;
 /// The sample's blur, in its own pixels.
 const SAMPLE_BLUR: f32 = 3.;
-/// How wide the ambient copy is, smoothed up from the sample: about as wide
-/// as the page draws it, so its dither stays a pixel fine rather than
-/// stretching into visible grain.
+/// How wide the page's colour is made: about as wide as the page draws it,
+/// so its dither stays a pixel fine rather than stretching into visible
+/// grain.
 const AMBIENT_WIDTH: u32 = 1280;
-/// How much of a colour's strength (OKLab chroma) the light palette's full
-/// wash keeps.
-const KEEP_COLOUR: f32 = 0.7;
-/// How much of it the dark palette keeps: most, so a dark page still
-/// plainly takes the art's hues.
-const KEEP_COLOUR_DARK: f32 = 0.8;
-
-/// The dark palette's band of OKLab lightness, at the top and at the foot:
-/// the art's own lightness, black to white, is laid across it. Dark art is
-/// lifted to the bottom of the band rather than sinking to black, and white
-/// art stops at its top (about #444444 at the top of the page), so the page
-/// stays dark but never dead.
-const DARK_BAND: [(f32, f32); 2] = [(0.25, 0.39), (0.20, 0.30)];
-
-/// How much of the page's own colour the light palette washes over the
-/// art's, at the top and the foot.
-const LIGHT_WASH: (f32, f32) = (0.55, 0.92);
 
 /// A piece of key art, read.
 pub(crate) struct Art {
     /// The picture, as Skaera draws it.
     pub(crate) picture: Arc<RenderImage>,
-    /// Its colours: a blurred copy washed with the page's colour, stretched
-    /// to fill the window...
+    /// The page's own colour from the art ([`GameColours`]), deepening toward
+    /// the foot, to fill the window...
     pub(crate) ambient: Arc<RenderImage>,
     /// ...and the same with the sidebar's panel over it, drawn behind the
     /// sidebar.
     pub(crate) panel: Arc<RenderImage>,
-    /// The two again with blur turned off: the page's own colour from the
-    /// art ([`GameColours`]), deepening toward the foot, with no picture in
-    /// it.
-    pub(crate) ambient_flat: Arc<RenderImage>,
-    pub(crate) panel_flat: Arc<RenderImage>,
     /// The page's colours, worked out from the art (option K).
     pub(crate) colours: GameColours,
     /// The picture softly blurred, the page's colour washed over it most on
@@ -95,8 +67,7 @@ impl Art {
         let sample = sample(&picture);
         let size = (AMBIENT_WIDTH, (AMBIENT_WIDTH * height / width).max(1));
         let colours = colours_of_sample(&sample, light);
-        let (ambient_flat, panel_flat) = flat(&colours, light, size);
-        let (ambient, panel) = ambient(&sample, light, size);
+        let (ambient, panel) = ambient(&colours, light, size);
         let banner = banner(&picture, light);
         let picture = if width > widest {
             let fitted = (widest * height / width).max(1);
@@ -112,8 +83,6 @@ impl Art {
         Some(Art {
             ambient: render(ambient),
             panel: render(panel),
-            ambient_flat: render(ambient_flat),
-            panel_flat: render(panel_flat),
             colours,
             banner: render(banner),
             picture: render(picture),
@@ -185,15 +154,13 @@ impl skaera::Global for Colours {}
 /// The colours of the art at `path` for the light palette or the dark, once
 /// read ([`colours`]); read in the background the first time, the windows
 /// drawn again when they come.
-pub(crate) fn colours_for(path: &Path, light: bool, cx: &mut skaera::App) -> Option<GameColours> {
-    if !cx.has_global::<Colours>() {
-        cx.set_global(Colours::default());
-    }
+pub(crate) fn colours_for(path: &Path, light: bool, cx: &mut App) -> Option<GameColours> {
     let key = (path.to_path_buf(), light);
-    if let Some(known) = cx.global::<Colours>().0.get(&key) {
+    let known = &mut colours_mut(cx).0;
+    if let Some(known) = known.get(&key) {
         return *known;
     }
-    cx.global_mut::<Colours>().0.insert(key.clone(), None);
+    known.insert(key.clone(), None);
     cx.spawn(async move |cx| {
         let (path, light) = key.clone();
         let read = cx
@@ -201,7 +168,7 @@ pub(crate) fn colours_for(path: &Path, light: bool, cx: &mut skaera::App) -> Opt
             .spawn(async move { colours(&path, light) })
             .await;
         let _ = cx.update(|cx| {
-            cx.global_mut::<Colours>().0.insert(key, read);
+            colours_mut(cx).0.insert(key, read);
             cx.refresh_windows();
         });
     })
@@ -209,10 +176,22 @@ pub(crate) fn colours_for(path: &Path, light: bool, cx: &mut skaera::App) -> Opt
     None
 }
 
-/// The page's colour with blur off, and its copy under the sidebar's
-/// panel: `colours`' top deepening to its foot, at `size` (laid out as the
-/// blurred copy is, so the two meet the same way), dithered to 8 bits.
-fn flat(colours: &GameColours, light: bool, (width, height): (u32, u32)) -> (RgbaImage, RgbaImage) {
+/// The cards' colours read so far.
+fn colours_mut(cx: &mut App) -> &mut Colours {
+    if !cx.has_global::<Colours>() {
+        cx.set_global(Colours::default());
+    }
+    cx.global_mut::<Colours>()
+}
+
+/// The page's colour, and its copy under the sidebar's panel: `colours`' top
+/// deepening to its foot, at `size` (the two laid out alike, so they meet
+/// seamlessly), dithered to 8 bits.
+fn ambient(
+    colours: &GameColours,
+    light: bool,
+    (width, height): (u32, u32),
+) -> (RgbaImage, RgbaImage) {
     let (over, amount) = panel(light);
     let rows = height.max(2) - 1;
     let quantise = |mix: bool| {
@@ -220,37 +199,6 @@ fn flat(colours: &GameColours, light: bool, (width, height): (u32, u32)) -> (Rgb
             let t = y as f32 / rows as f32;
             let channel = |c: usize| {
                 let mut value = colours.top[c] + (colours.foot[c] - colours.top[c]) * t;
-                if mix {
-                    value += (over[c] - value) * amount;
-                }
-                (value * 255. + dither(x, y, c as u32))
-                    .round()
-                    .clamp(0., 255.) as u8
-            };
-            image::Rgba([channel(0), channel(1), channel(2), 255])
-        })
-    };
-    (quantise(false), quantise(true))
-}
-
-/// The ambient copy, and its copy under the sidebar's panel: `sample`
-/// washed for the palette ([`washed`]), smoothed up to `size` in floating
-/// point, the panel's colour mixed in for the second, and each dithered to
-/// 8 bits, every pixel opaque.
-fn ambient(sample: &RgbaImage, light: bool, (width, height): (u32, u32)) -> (RgbaImage, RgbaImage) {
-    let washed = washed(sample, light);
-    let smooth = image::imageops::resize(
-        &washed,
-        width,
-        height,
-        image::imageops::FilterType::CatmullRom,
-    );
-    let (over, amount) = panel(light);
-    let quantise = |mix: bool| {
-        RgbaImage::from_fn(width, height, |x, y| {
-            let pixel = smooth.get_pixel(x, y).0;
-            let channel = |c: usize| {
-                let mut value = pixel[c].clamp(0., 1.);
                 if mix {
                     value += (over[c] - value) * amount;
                 }
@@ -305,42 +253,6 @@ fn banner(picture: &RgbaImage, light: bool) -> RgbaImage {
                 .clamp(0., 255.) as u8
         };
         image::Rgba([channel(0), channel(1), channel(2), 255])
-    })
-}
-
-/// `sample` washed for the palette, in OKLab. Dark: its lightness laid
-/// across [`DARK_BAND`], from the band at the top row to the one at the
-/// foot, keeping [`KEEP_COLOUR_DARK`] of its colour. Light: its lightness
-/// taken [`LIGHT_WASH`] of the way toward the page's, keeping
-/// [`KEEP_COLOUR`] of its colour at full strength. sRGB, 0 to 1.
-fn washed(sample: &RgbaImage, light: bool) -> image::ImageBuffer<image::Rgba<f32>, Vec<f32>> {
-    let page = oklab([
-        (crate::theme::PAGE_LIGHT >> 16) as u8,
-        (crate::theme::PAGE_LIGHT >> 8) as u8,
-        crate::theme::PAGE_LIGHT as u8,
-    ]);
-    let rows = sample.height().max(2) - 1;
-    image::ImageBuffer::from_fn(sample.width(), sample.height(), |x, y| {
-        let t = y as f32 / rows as f32;
-        let [r, g, b, _] = sample.get_pixel(x, y).0;
-        let [lightness, a, b] = oklab([r, g, b]);
-        let (lightness, keep) = if light {
-            let amount = LIGHT_WASH.0 + (LIGHT_WASH.1 - LIGHT_WASH.0) * t;
-            (
-                lightness + (page[0] - lightness) * amount,
-                1. - amount * (1. - KEEP_COLOUR),
-            )
-        } else {
-            let [(top_low, top_high), (foot_low, foot_high)] = DARK_BAND;
-            let low = top_low + (foot_low - top_low) * t;
-            let high = top_high + (foot_high - top_high) * t;
-            (
-                low + (high - low) * lightness.clamp(0., 1.),
-                KEEP_COLOUR_DARK,
-            )
-        };
-        let [r, g, b] = srgb([lightness, a * keep, b * keep]);
-        image::Rgba([r, g, b, 1.])
     })
 }
 
@@ -555,18 +467,13 @@ impl skaera::Global for Pictures {}
 /// width, or loading (so a picture's fade-in plays as it comes).
 pub(crate) fn sharp(path: PathBuf, points: f32) -> skaera::ImageSource {
     skaera::ImageSource::Custom(Arc::new(move |window, cx| {
-        let width = (points * window.scale_factor()).ceil() as u32;
-        if !cx.has_global::<Pictures>() {
-            cx.set_global(Pictures::default());
-        }
-        let pictures = &mut cx.global_mut::<Pictures>().0;
+        let width = pixels(points, window);
+        let pictures = pictures_mut(cx);
         let meanwhile = pictures.nearest(&path, width);
         if let Some(known) = pictures.get(&path, width) {
             return known.or(meanwhile).map(Ok);
         }
-        cx.global_mut::<Pictures>()
-            .0
-            .insert(path.clone(), width, None);
+        pictures.insert(path.clone(), width, None);
         let reading = path.clone();
         cx.spawn(async move |cx| {
             let from = reading.clone();
@@ -575,15 +482,105 @@ pub(crate) fn sharp(path: PathBuf, points: f32) -> skaera::ImageSource {
                 .spawn(async move { shrunk(&from, width) })
                 .await;
             let _ = cx.update(|cx| {
-                cx.global_mut::<Pictures>()
-                    .0
-                    .insert(reading, width, picture);
+                pictures_mut(cx).insert(reading, width, picture);
                 cx.refresh_windows();
             });
         })
         .detach();
         meanwhile.map(Ok)
     }))
+}
+
+/// `points` across in the pixels of `window`'s display.
+fn pixels(points: f32, window: &Window) -> u32 {
+    (points * window.scale_factor()).ceil() as u32
+}
+
+/// The pictures kept so far.
+fn pictures_mut(cx: &mut App) -> &mut Shrunk {
+    if !cx.has_global::<Pictures>() {
+        cx.set_global(Pictures::default());
+    }
+    &mut cx.global_mut::<Pictures>().0
+}
+
+/// How long after one card of a row the next comes in, at the soonest.
+const NEXT_CARD: std::time::Duration = std::time::Duration::from_millis(30);
+
+/// One card to read for a row: the cover, and the art its colour is from.
+pub(crate) struct CardArt {
+    pub(crate) cover: Option<PathBuf>,
+    pub(crate) colour: Option<PathBuf>,
+}
+
+/// Reads what isn't yet of a row's `cards`, their covers `points` across.
+/// They're read at once but shown one after another in the order given, each
+/// cover with its card's colour, however long each took.
+pub(crate) fn read_row(
+    cards: impl IntoIterator<Item = CardArt>,
+    points: f32,
+    light: bool,
+    window: &Window,
+    cx: &mut App,
+) {
+    let width = pixels(points, window);
+    let mut reading = Vec::new();
+    for card in cards {
+        // Marked as being read, so nothing else reads it too.
+        let cover = card.cover.filter(|path| {
+            let pictures = pictures_mut(cx);
+            let new = pictures.get(path, width).is_none();
+            if new {
+                pictures.insert(path.clone(), width, None);
+            }
+            new
+        });
+        let colour = card.colour.map(|path| (path, light)).filter(|key| {
+            let known = &mut colours_mut(cx).0;
+            let new = !known.contains_key(key);
+            if new {
+                known.insert(key.clone(), None);
+            }
+            new
+        });
+        if cover.is_none() && colour.is_none() {
+            continue;
+        }
+        let read = cx.background_executor().spawn(async move {
+            let cover = cover.map(|path| {
+                let picture = shrunk(&path, width);
+                (path, picture)
+            });
+            let colour = colour.map(|key| {
+                let read = colours(&key.0, key.1);
+                (key, read)
+            });
+            (cover, colour)
+        });
+        reading.push(read);
+    }
+    if reading.is_empty() {
+        return;
+    }
+    let animate = super::motion::animate(cx);
+    cx.spawn(async move |cx| {
+        for (at, read) in reading.into_iter().enumerate() {
+            if at > 0 && animate {
+                cx.background_executor().timer(NEXT_CARD).await;
+            }
+            let (cover, colour) = read.await;
+            let _ = cx.update(|cx| {
+                if let Some((path, picture)) = cover {
+                    pictures_mut(cx).insert(path, width, picture);
+                }
+                if let Some((key, read)) = colour {
+                    colours_mut(cx).0.insert(key, read);
+                }
+                cx.refresh_windows();
+            });
+        }
+    })
+    .detach();
 }
 
 /// A scale in hundredths, for comparing.
@@ -595,10 +592,10 @@ fn hundredths(scale: f32) -> u32 {
 mod tests {
 
     #[test]
-    fn the_flat_page_is_one_colour_across_deepening_downward() {
+    fn the_page_is_one_colour_across_deepening_downward() {
         let red = RgbaImage::from_pixel(8, 4, image::Rgba([200, 30, 30, 255]));
         let colours = GameColours::of(red.pixels().map(|p| [p.0[0], p.0[1], p.0[2]]), false);
-        let (page, panel) = flat(&colours, false, (40, 40));
+        let (page, panel) = ambient(&colours, false, (40, 40));
         let row = |y| page.get_pixel(0, y).0.map(i32::from);
         let (top, foot) = (row(0), row(39));
         // Across a row, no more than the dither apart.
@@ -655,36 +652,6 @@ mod tests {
         let right = banner.get_pixel(BANNER_WIDTH - 1, 0).0[0];
         assert!(left < right, "{left} < {right}");
         assert!(banner.pixels().all(|pixel| pixel.0[3] == 255));
-    }
-
-    #[test]
-    fn dark_mode_stays_dark_over_white_art() {
-        let white = RgbaImage::from_pixel(4, 4, image::Rgba([255, 255, 255, 0]));
-        let (dark, panel) = ambient(&white, false, (40, 40));
-        // A grey no lighter than #444 at the top, darker below, and opaque;
-        // the sidebar's panel darker still.
-        let (top, foot) = (dark.get_pixel(20, 0).0, dark.get_pixel(20, 39).0);
-        assert!(top[0] <= 72, "{top:?}");
-        assert!(foot[0] < top[0]);
-        assert_eq!(top[3], 255);
-        assert!(panel.get_pixel(20, 0).0[0] < top[0]);
-        // Black art is lifted off black, so the page never goes dead.
-        let black = RgbaImage::from_pixel(4, 4, image::Rgba([0, 0, 0, 255]));
-        let (lifted, _) = ambient(&black, false, (40, 40));
-        assert!(
-            lifted.get_pixel(20, 0).0[0] >= 25,
-            "{:?}",
-            lifted.get_pixel(20, 0)
-        );
-    }
-
-    #[test]
-    fn the_wash_keeps_the_arts_colour() {
-        let red = RgbaImage::from_pixel(4, 4, image::Rgba([220, 40, 40, 255]));
-        let (dark, _) = ambient(&red, false, (8, 8));
-        let [r, g, b, _] = dark.get_pixel(4, 0).0;
-        // Dark, and still plainly red rather than grey.
-        assert!(r < 140 && r > 2 * g && r > 2 * b, "{r} {g} {b}");
     }
 
     #[test]

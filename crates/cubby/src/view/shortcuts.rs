@@ -60,16 +60,13 @@ impl Cubby {
 
 pub(super) fn dialog(
     phase: super::motion::Phase,
-    over_art: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
     let cubby = cx.entity().downgrade();
     ShortcutsDialog::new("shortcuts")
         .sections(sections())
-        // Over a game's page, which blurs its art, glass (Skaera's surface
-        // rule).
-        .palette(&super::dialog_palette(theme, over_art))
+        .palette(theme)
         .phase(phase)
         .on_close(move |_, cx| {
             let _ = cubby.update(cx, |cubby, cx| cubby.close_shortcuts(cx));
