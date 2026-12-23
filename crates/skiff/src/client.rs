@@ -4,7 +4,7 @@
 //! the socket is plain blocking I/O: one thread reads frames and hands them
 //! over through channels, and requests write their frame directly. Replies
 //! come back as futures any executor can await
-//! (`docs/decisions/0004-daemon-and-ipc.md`).
+//! (`docs/decisions.md`, 0004).
 
 use skiff_proto::{
     ClientMessage, ErrorKind, Event, FrameDecoder, PROTOCOL_VERSION, Request, RequestId, Response,

@@ -67,7 +67,7 @@ pub enum Runner {
     /// Run a Linux build directly.
     Native,
     /// Run a Windows build with Proton, through umu-launcher
-    /// (see `docs/decisions/0005-umu-launcher.md`).
+    /// (see `docs/decisions.md`, 0005).
     Proton {
         /// The Proton build's name. `None` follows Skiff's default build.
         build: Option<String>,

@@ -1,118 +1,88 @@
 <p align="center">
-  <img src="data/icons/io.github.Mars7x.Skiff.svg" width="128" alt="">
+  <img src="data/icons/io.github.Mars7x.Skiff.svg" width="128" height="128" alt="">
 </p>
 
 <h1 align="center">Skiff</h1>
 
-<p align="center">A game launcher for GNOME, for your Epic Games, Steam and own games.</p>
+<p align="center">A game launcher for Linux.</p>
 
-![Skiff](docs/images/skiff.png)
+![Skiff showing a library of games](docs/images/skiff.png)
 
-Skiff keeps all your games in one library. It installs and updates them,
-runs Windows games with Proton, keeps their cloud saves in step, and shows
-achievements, friends and chat. Each store's own website opens inside
-Skiff, signed in.
+Skiff keeps your Epic Games, Steam and own games in one library, and installs,
+updates and starts them. It fits a desktop, a laptop or a phone-sized screen.
 
-Skiff is written in Rust, on the [Skaera](https://github.com/Mars7x/skaera)
-UI toolkit. It runs on Linux with Wayland, and comes only as a Flatpak.
+Skiff is written in Rust with the [Skaera](https://github.com/Mars7x/Skaera)
+toolkit, and runs on Linux with Wayland.
+
+## Features
+
+- One library for Epic Games, Steam and games you add yourself
+- Downloads and updates that carry on after you close the window
+- Windows games through Proton, which Skiff sets up for you
+- Cloud saves, with backups you can go back to
+- Achievements, add-ons, friends and chat
+- The Epic Games and Steam stores inside Skiff, already signed in
+- Cover art for your own games
+- Gamescope, MangoHud and GameMode for those who want them
+- 64-bit ARM computers, as well as ordinary PCs
+- Swiping back and forward, on a touchpad or a touchscreen
+- Light and dark styles that follow your desktop
 
 ## Install
 
-There's no release to download at the moment, so
-[build it yourself](#build-it-yourself): one script does it all. Skiff isn't
-published on Flathub.
+You need:
 
-You need a Wayland session, a Vulkan driver, and a keyring (GNOME Keyring,
-KWallet or the Secret portal) to remember your sign-ins.
+- a Wayland desktop
+- a graphics card with a Vulkan driver
+- `git` and `flatpak`
+- a keyring, such as GNOME Keyring or KWallet, to remember your sign-ins
 
-## Build it yourself
-
-You need only `flatpak` and `git`. Rust and everything else come from the
-Flatpak SDK.
+Then run:
 
 ```sh
 git clone https://github.com/Mars7x/Skiff
 cd Skiff
 scripts/install-flatpak.sh
-flatpak run io.github.Mars7x.Skiff
 ```
 
-The script:
+This builds Skiff and adds it to your app grid, for your user only. The first
+time, it also downloads the build tools, and Skaera into a folder beside Skiff,
+so it takes a while.
 
-1. clones Skaera beside Skiff (into `../skaera`) the first time;
-2. installs Flathub's builder (`org.flatpak.Builder`) if it's missing;
-3. builds the Flatpak and installs it for your user.
+To update, get the new code and install again. Do the same in the `skaera`
+folder beside it:
 
-The first build downloads the SDK and takes a while. Run the script again
-to update. More detail is in
-[packaging/flatpak/](packaging/flatpak/README.md).
+```sh
+git -C ../skaera pull
+git pull
+scripts/install-flatpak.sh
+```
 
-## How it works with each store
+To uninstall:
 
-### Epic Games
-
-- **Sign in** on Epic's own page, shown inside Skiff.
-- **Downloads and updates** come straight from Epic's servers.
-- **Cloud saves** sync before and after each session.
-
-### Steam
-
-- **Sign in** with your name and password, or a QR code from the Steam
-  app, then Steam Guard.
-- **Downloads and updates** come straight from Steam's servers, through
-  Skiff's own Steam client code.
-- **Playing:** most Steam games need a running Steam client. Skiff keeps
-  the real Steam client hidden inside its Flatpak and starts each game
-  beside it, so you never see Steam. Skiff doesn't imitate Steam or change
-  any game's files.
-- **One Steam at a time:** Steam allows one client per account, so close
-  any other Steam before you play.
-- **Games you installed with your own Steam client** show too, once you
-  choose its folder in Settings.
-
-### Your own games
-
-- **Add** a program (Windows or Linux) or a game installed as a Flatpak
-  with **+** in the library, or drop a program on the window.
-- Skiff finds cover art for it by name.
-- Its saves are found and backed up using
-  [Ludusavi's](https://github.com/mtkennerly/ludusavi) list of save
-  locations.
-
-### Windows games
-
-Windows games run with Proton (GE-Proton by default), through
-[umu-launcher](https://github.com/Open-Wine-Components/umu-launcher). Each
-game gets a Windows folder of its own (a prefix). Skiff downloads Proton
-and keeps it up to date.
-
-### On ARM computers
-
-- **Windows games** run with Proton's ARM build, which translates them.
-- **Linux games** made for x86 run through FEX, Valve's translator. Skiff
-  installs it from Steam when a game first needs it, so you must be signed
-  in to Steam. A game with an ARM build gets that instead.
-- **Games with anti-cheat** haven't been tested on ARM.
-- **MangoHud** isn't available: Flathub has no ARM build of it.
+```sh
+flatpak uninstall io.github.Mars7x.Skiff
+```
 
 ## Good to know
 
-- **Downloads carry on after you close the window.** A small background
-  service, `skiffd`, does the work, and stops itself when there's nothing
-  to do.
-- **Your files:** everything Skiff keeps is under
-  `~/.var/app/io.github.Mars7x.Skiff/`. Games go there too, unless you
-  choose another folder or drive.
-- **Extras while playing:** Gamescope and MangoHud (as Flatpak extensions;
-  MangoHud not on ARM) and GameMode. Settings, Compatibility says how to install them.
+- Most Steam games need Steam itself. Skiff runs the real Steam client out of
+  sight, so close any other Steam before you play.
+- Games and settings are kept in `~/.var/app/io.github.Mars7x.Skiff/`, unless
+  you choose another folder for games.
+- Games with anti-cheat haven't been tested on ARM computers.
+- Skiff isn't on Flathub, and there's no ready-made download yet.
 
-## How Skiff is made
+## Documentation
 
-- [docs/](docs/README.md): the interface guidelines, how the code is split,
-  every workaround, and the decisions behind it all.
-- [CHANGELOG.md](CHANGELOG.md): what changed in each release.
+- [Using Skiff](docs/usage.md): the user guide, with every keyboard shortcut
+- [Design](docs/design.md): how Skiff looks and behaves
+- [Engineering](docs/engineering.md): how to build, test and change it
+- [Decisions](docs/decisions.md): why it's made the way it is
+- [Changelog](CHANGELOG.md): what changed, newest first
 
 ## Licence
 
 MIT or Apache 2.0, at your choice. See [LICENSE-MIT](LICENSE-MIT) and
-[LICENSE-APACHE](LICENSE-APACHE).
+[LICENSE-APACHE](LICENSE-APACHE). Skiff's icons are Skaera's, based on
+Lucide's (ISC).

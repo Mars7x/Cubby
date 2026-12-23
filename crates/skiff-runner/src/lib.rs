@@ -1,4 +1,4 @@
-//! Starting games (docs/decisions/0005-umu-launcher.md): Windows games
+//! Starting games (docs/decisions.md, 0005): Windows games
 //! through umu-launcher with a Proton build, in a prefix of their own;
 //! Linux games directly; either wrapped in GameMode, MangoHud and Gamescope
 //! when a game's settings ask and the tool is installed.

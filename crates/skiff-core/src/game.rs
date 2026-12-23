@@ -78,7 +78,7 @@ pub enum Platform {
 /// The daemon downloads and caches artwork; frontends only ever read files.
 /// That keeps networking (and TLS) out of the interface process entirely, and
 /// matches Skaera as Skiff builds it, which loads images from files and refuses
-/// URLs (see `docs/decisions/0003-shared-gpui-fork.md`).
+/// URLs (see `docs/decisions.md`, 0003).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Artwork {
     /// Portrait box art, about 3:4.

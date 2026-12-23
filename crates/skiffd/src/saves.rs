@@ -1,6 +1,6 @@
 //! Cloud saves around a launch: the game's service's copy brought down
 //! before the game starts when it's newer, and the local saves sent up after it exits when
-//! they changed (`docs/decisions/0012-cloud-saves.md`).
+//! they changed (`docs/decisions.md`, 0012).
 //!
 //! Each game's last sync is kept in `saves/GAME.json`: the cloud save it
 //! matched and a fingerprint of the local files then. Comparing both with
