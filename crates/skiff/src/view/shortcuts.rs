@@ -1,4 +1,4 @@
-//! The Keyboard Shortcuts dialog (Skaera's `ShortcutsDialog`): Skiff's keys
+//! The Keyboard shortcuts dialog (Skaera's `ShortcutsDialog`): Skiff's keys
 //! as they're bound (`root::bind_keys` and `Skiff::key_down`), and the
 //! library's (Skaera's grid view). Opened with Ctrl+? as GNOME's apps do,
 //! and from Settings beside About.

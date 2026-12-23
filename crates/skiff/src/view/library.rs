@@ -11,7 +11,7 @@ use skaera::widgets::preferences::page_padding;
 use skaera::widgets::{
     Button, ButtonSize, GridLayout, GridView, Item, MenuButton, SelectionMode, Windowing,
 };
-use skaera::widgets::{SearchBar, SearchEntry, StatusPage, Tag, ToolbarView, Tooltip};
+use skaera::widgets::{SearchBar, SearchEntry, StatusPage, Tag, ToolbarView};
 use skaera::{
     AnyElement, App, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit,
     ParentElement, SharedString, StatefulInteractiveElement, Styled, StyledImage, Window, div, px,
@@ -248,8 +248,8 @@ fn header(
                         .flat()
                         .size(ButtonSize::Icon)
                         .icon("search")
-                        .label("Search library")
-                        .tooltip(Tooltip::new("Search library").shortcut("ctrl-f"))
+                        .label("Search")
+                        .shortcut("ctrl-f")
                         .chosen(searching)
                         .build(theme)
                         .debug_selector(|| "search".into())
@@ -293,7 +293,6 @@ fn header(
                         .size(ButtonSize::Icon)
                         .icon("plus")
                         .label("Add game")
-                        .tooltip("Add game")
                         .build(theme)
                         .debug_selector(|| "add-game".into())
                         .on_click(cx.listener(|skiff, _, window, cx| skiff.add_game(window, cx))),

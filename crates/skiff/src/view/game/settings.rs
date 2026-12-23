@@ -81,7 +81,7 @@ pub(super) fn settings_tab(
         toggles.push((
             "mangohud-hidden",
             "Start the overlay hidden",
-            "Right Shift+F12 shows it",
+            "Right Shift+Backspace shows it",
             settings.mangohud_hidden,
             |s| s.mangohud_hidden = !s.mangohud_hidden,
         ));

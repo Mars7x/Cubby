@@ -3,6 +3,10 @@
 use skiff_core::{GameSettings, Runner};
 use std::path::{Path, PathBuf};
 
+/// MangoHud's own settings for an overlay that starts hidden, and the keys
+/// that show it: its own are Shift+F12, and nothing here needs an F key.
+const HIDDEN_OVERLAY: &str = "no_display,toggle_hud=Shift_R+BackSpace";
+
 /// What's known about the game to start.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Game {
@@ -224,7 +228,7 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                 // Read after its config file, so this adds to it; a
                 // MANGOHUD_CONFIG of the game's own, set after, wins.
                 if settings.mangohud_hidden {
-                    environment.push(("MANGOHUD_CONFIG".into(), "no_display".into()));
+                    environment.push(("MANGOHUD_CONFIG".into(), HIDDEN_OVERLAY.into()));
                 }
             }
             None => skipped.push("MangoHud isn't installed, so it's left out".into()),
@@ -562,7 +566,7 @@ mod tests {
         assert_eq!(
             command.environment,
             [
-                ("MANGOHUD_CONFIG".into(), "no_display".into()),
+                ("MANGOHUD_CONFIG".into(), HIDDEN_OVERLAY.into()),
                 ("DXVK_HUD".into(), "fps".into())
             ]
         );

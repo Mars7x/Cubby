@@ -79,6 +79,7 @@ pub(super) fn dialog(
         .release_notes(recent_changes(CHANGELOG, 8, 1))
         .system_details(about.details.clone())
         .credits(credits())
+        .report_problems_at("https://github.com/Mars7x/Skiff/issues")
         .legal("Skiff is free software under the MIT or Apache 2.0 licence, at your choice.")
         .phase(phase)
         .on_close(move |window, cx| {

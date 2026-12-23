@@ -113,7 +113,7 @@ fn header(
                 .size(ButtonSize::Icon)
                 .icon("back")
                 .label("Back")
-                .tooltip("Back")
+                .shortcut("alt-left")
                 .build(theme)
                 .debug_selector(|| "profile-back".into())
                 .on_click(cx.listener(move |skiff, _, _, cx| back(skiff, cx))),

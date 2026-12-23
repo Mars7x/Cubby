@@ -284,7 +284,6 @@ pub(super) fn header_actions(
                     .size(ButtonSize::Icon)
                     .icon("pause")
                     .label("Pause all")
-                    .tooltip("Pause all")
                     .build(theme)
             } else {
                 Button::new("pause-all")
@@ -328,7 +327,6 @@ fn check_updates(
             .size(ButtonSize::Icon)
             .icon("refresh-cw")
             .label(label)
-            .tooltip(label)
             .build(theme)
     } else {
         Button::new(id)

@@ -293,8 +293,8 @@ pub(super) fn sidebar(
         .lit(skiff.menu.is_some())
         .end_buttons(collapsed)
         .gap(px(4.))
-        // The main menu at its end, as GNOME's apps have it: Settings,
-        // Keyboard Shortcuts and About.
+        // The main menu at its end, as every app of ours has it: Keyboard
+        // shortcuts, About and Settings.
         .end(main_menu(skiff, theme, cx))
         // The app's name, as every sidebar's header has it.
         .title(skaera::widgets::navigation::page_title(
@@ -409,8 +409,8 @@ fn current_card(
         .into_any_element()
 }
 
-/// The main menu, the sidebar header's "three lines" button, as GNOME's
-/// apps have it: Settings, Keyboard Shortcuts and About Skiff.
+/// The main menu, the sidebar header's "three lines" button, as every
+/// app of ours has it: Keyboard shortcuts, About Skiff and Settings.
 fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyElement {
     let item = |id: &'static str,
                 label: &'static str,
@@ -427,16 +427,8 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
     };
     let menu = Menu::new()
         .item(item(
-            "menu-settings",
-            "Settings",
-            Some("ctrl-,"),
-            |skiff, window, cx| {
-                skiff.open_settings(super::settings_page::SettingsPage::General, window, cx)
-            },
-        ))
-        .item(item(
             "menu-shortcuts",
-            "Keyboard Shortcuts",
+            "Keyboard shortcuts",
             Some("ctrl-?"),
             |skiff, window, cx| skiff.open_shortcuts(window, cx),
         ))
@@ -445,10 +437,18 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
             "About Skiff",
             None,
             |skiff, window, cx| skiff.open_about(window, cx),
+        ))
+        .item(item(
+            "menu-settings",
+            "Settings",
+            Some("ctrl-,"),
+            |skiff, window, cx| {
+                skiff.open_settings(super::settings_page::SettingsPage::General, window, cx)
+            },
         ));
     MenuButton::new("main-menu")
         .icon("open-menu")
-        .label("Main Menu")
+        .label("Menu")
         .menu(menu)
         .min_width(220.)
         .palette(theme)

@@ -298,7 +298,6 @@ pub(super) fn body(
                 Button::new(SharedString::from(id.clone()))
                     .size(ButtonSize::Small)
                     .label("Copy command")
-                    .tooltip("Copy the command that installs it")
                     .build(theme)
                     .debug_selector(move || id.clone())
                     .on_click(cx.listener(move |skiff, _, _, cx| {

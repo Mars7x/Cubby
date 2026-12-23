@@ -3362,8 +3362,8 @@ fn a_long_profile_scrolls_with_the_pages_bar(cx: &mut TestAppContext) {
     );
 }
 
-/// Settings, Keyboard Shortcuts and About are in the main menu at the end
-/// of the sidebar's header, as GNOME's apps have them.
+/// Keyboard shortcuts, About and Settings are in the main menu at the end
+/// of the sidebar's header, Settings last.
 #[skaera::test]
 fn settings_open_from_the_main_menu(cx: &mut TestAppContext) {
     let (skiff, window) = open(cx, library());
@@ -3375,6 +3375,11 @@ fn settings_open_from_the_main_menu(cx: &mut TestAppContext) {
     let header = window.debug_bounds("sidebar-header").unwrap();
     assert!(menu.right() <= header.right() && menu.left() > header.center().x);
     click(window, "main-menu");
+    let rows = ["shortcuts", "about", "settings"].map(|row| {
+        let selector: &'static str = format!("main-menu-menu-menu-{row}").leak();
+        window.debug_bounds(selector).expect(row).top()
+    });
+    assert!(rows.is_sorted());
     click(window, "main-menu-menu-menu-settings");
     assert!(skiff.update(window, |skiff, _| skiff.settings.is_some()));
     window.simulate_keystrokes("escape");
@@ -4417,7 +4422,7 @@ fn keyboard_shortcuts_open_with_ctrl_question_mark_and_from_settings(cx: &mut Te
     assert!(all.contains(&("Search".into(), "Ctrl+F or start typing".into())));
     let nodes = window.a11y_tree();
     assert!(nodes.iter().any(|node| {
-        node.role() == skaera::Role::Dialog && node.label() == Some("Keyboard Shortcuts")
+        node.role() == skaera::Role::Dialog && node.label() == Some("Keyboard shortcuts")
     }));
     window.simulate_input("close");
     window.run_until_parked();
