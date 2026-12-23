@@ -8,7 +8,7 @@ use super::root::Skiff;
 use crate::theme::Theme;
 use skaera::prelude::*;
 use skaera::widgets::{AlertDialog, ResponseAppearance};
-use skaera::{AnyElement, Context, Window};
+use skaera::{AnyElement, Context};
 use skiff_core::{GameId, UnixTime};
 use skiff_proto::SaveBackup;
 
@@ -41,19 +41,17 @@ impl Skiff {
         cx.notify();
     }
 
-    pub(super) fn close_restore(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_restore(&mut self, cx: &mut Context<'_, Skiff>) {
         self.restoring = None;
-        self.refocus(window);
         cx.notify();
     }
 
-    pub(super) fn confirm_restore(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm_restore(&mut self, cx: &mut Context<'_, Skiff>) {
         if let Some(restoring) = self.restoring.take() {
             self.store.update(cx, |store, cx| {
                 store.restore_backup(restoring.game, restoring.backup.id, cx)
             });
         }
-        self.refocus(window);
         cx.notify();
     }
 
@@ -86,17 +84,17 @@ pub(super) fn dialog(
         .response("cancel-restore", "Cancel", ResponseAppearance::Default)
         .response("confirm-restore", "Restore", ResponseAppearance::Suggested)
         .default_response("confirm-restore")
-        .on_response(move |id, window, cx| {
+        .on_response(move |id, _, cx| {
             let _ = answer.update(cx, |skiff, cx| {
                 if id == "confirm-restore" {
-                    skiff.confirm_restore(window, cx)
+                    skiff.confirm_restore(cx)
                 } else {
-                    skiff.close_restore(window, cx)
+                    skiff.close_restore(cx)
                 }
             });
         })
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.close_restore(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.close_restore(cx));
         })
         .into_any_element()
 }

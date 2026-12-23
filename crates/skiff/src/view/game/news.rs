@@ -5,7 +5,7 @@ use super::*;
 use crate::store::NewsState;
 use crate::theme::Theme;
 use crate::view::format::ago;
-use crate::view::parts::status_card;
+use crate::view::parts::{heading, readable, status_card};
 use crate::view::root::Skiff;
 use skaera::prelude::*;
 use skaera::widgets::{Button, ButtonSize, PreferencesGroup};
@@ -73,19 +73,20 @@ pub(super) fn news(
         } else {
             START
         };
-        let blocks = post.blocks.iter().take(shown).map(|block| match block {
-            NewsBlock::Heading(text) => div()
+        let blocks = post.blocks.iter().take(shown).enumerate();
+        let blocks = blocks.map(|(at, block)| match block {
+            NewsBlock::Heading(text) => heading(format!("news-{index}-{at}"), 3, text.clone())
                 .pt(px(6.))
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(text.clone())
                 .into_any_element(),
-            NewsBlock::Paragraph(text) => div()
+            NewsBlock::Paragraph(text) => readable(format!("news-{index}-{at}"), text.clone())
                 .text_color(theme.text.opacity(0.85))
                 .font_weight(FontWeight::NORMAL)
                 .line_height(skaera::relative(1.5))
                 .child(text.clone())
                 .into_any_element(),
-            NewsBlock::Item(text) => div()
+            NewsBlock::Item(text) => readable(format!("news-{index}-{at}"), text.clone())
                 .flex()
                 .gap(px(10.))
                 .text_color(theme.text.opacity(0.85))
@@ -105,7 +106,7 @@ pub(super) fn news(
             .flex_col()
             .gap(px(8.))
             .child(
-                div()
+                readable(format!("news-{index}-when"), ago(Some(post.date), now))
                     .text_size(skaera::widgets::text::CAPTION.px())
                     .text_color(theme.muted)
                     .font_weight(FontWeight::NORMAL)
@@ -117,7 +118,7 @@ pub(super) fn news(
                     .items_center()
                     .gap(px(10.))
                     .child(
-                        div()
+                        heading(format!("news-{index}-title"), 2, post.title.clone())
                             .text_size(skaera::widgets::text::TITLE_4.px())
                             .font_weight(FontWeight::SEMIBOLD)
                             .child(post.title.clone()),

@@ -5,7 +5,7 @@ use crate::store::AchievementsState;
 use crate::theme::Theme;
 use crate::view::format::day;
 use crate::view::parts::icon;
-use crate::view::parts::status_card;
+use crate::view::parts::{readable, status_card};
 use crate::view::root::Skiff;
 use skaera::prelude::*;
 use skaera::widgets::{ActionRow, Button, ButtonSize, PreferencesGroup, ProgressBar};
@@ -205,7 +205,21 @@ pub(super) fn achievements(
                 .child(day(when, now))
         });
         let id = item.id.clone();
-        div()
+        let words = [
+            Some(title.clone()),
+            Some(description.clone()).filter(|words| !words.is_empty()),
+            item.rarity
+                .filter(|_| !concealed)
+                .map(|rarity| format!("{} of players", percentage(rarity))),
+            Some(match item.unlocked {
+                Some(when) if when.0 > 0 => format!("Unlocked {}", day(when, now)),
+                Some(_) => "Unlocked".to_owned(),
+                None => "Locked".to_owned(),
+            }),
+        ];
+        let words = words.into_iter().flatten().collect::<Vec<_>>().join(". ");
+        readable(format!("achievement-{id}"), words)
+            .role(skaera::Role::ListItem)
             .debug_selector(move || format!("achievement-{id}"))
             .min_h(px(64.))
             .py(px(10.))

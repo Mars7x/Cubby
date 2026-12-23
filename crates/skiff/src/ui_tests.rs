@@ -345,7 +345,7 @@ fn sample_jobs() -> Vec<Job> {
 fn downloads_show_now_the_queue_and_what_finished(cx: &mut TestAppContext) {
     let (_, window) = open_with_jobs(cx, library(), sample_jobs());
     // Two jobs still to do: the badge counts them, the card shows the first.
-    assert!(window.debug_bounds("Downloads-count").is_some());
+    assert!(window.debug_bounds("place-Downloads-count").is_some());
     assert!(window.debug_bounds("current-download").is_some());
     // Bravo's cover shows its download.
     click(window, "current-download");
@@ -669,7 +669,7 @@ fn the_downloads_limit_is_the_speed_limit_preference(cx: &mut TestAppContext) {
 #[skaera::test]
 fn an_empty_queue_says_so(cx: &mut TestAppContext) {
     let (_, window) = open(cx, library());
-    assert!(window.debug_bounds("Downloads-count").is_none());
+    assert!(window.debug_bounds("place-Downloads-count").is_none());
     assert!(window.debug_bounds("current-download").is_none());
     click(window, "place-Downloads");
     assert!(window.debug_bounds("downloads").is_none());
@@ -4507,6 +4507,7 @@ fn the_sidebars_rows_span_it_from_frame_to_frame(cx: &mut TestAppContext) {
 }
 
 /// The window at a phone's width: every view adapts (`ui_tests/phone.rs`).
+mod keyboard;
 mod phone;
 
 /// Every header's title is the same, centred on its header: the app's name

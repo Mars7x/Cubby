@@ -337,6 +337,10 @@ fn check_updates(
     };
     let handle = handle.clone();
     button
+        // How it goes is read out.
+        .when(!matches!(check, UpdatesCheck::Idle), |button| {
+            button.aria_live(skaera::Live::Polite)
+        })
         .debug_selector(move || id.into())
         .on_click(move |_, _, cx| handle.update(cx, |store, cx| store.check_updates(cx)))
 }
@@ -762,13 +766,13 @@ fn queue_row(
                 .size(ButtonSize::Small)
                 .icon("chevron-up")
                 .label("Move up")
+                .disabled(before.is_none())
                 .build(theme)
                 .debug_selector(move || "move-up".into())
-                .when(before.is_none(), |button| button.opacity(0.4))
-                .on_click(move |_, _, cx| {
-                    if let Some(before) = before {
+                .when_some(before, |button, before| {
+                    button.on_click(move |_, _, cx| {
                         up.update(cx, |store, cx| store.reorder(id, Some(before), cx))
-                    }
+                    })
                 }),
         )
     };

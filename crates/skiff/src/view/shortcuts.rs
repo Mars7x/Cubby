@@ -7,7 +7,7 @@ use super::root::Skiff;
 use crate::theme::Theme;
 use skaera::prelude::*;
 use skaera::widgets::{ShortcutsDialog, ShortcutsItem, ShortcutsSection};
-use skaera::{AnyElement, Context, Window};
+use skaera::{AnyElement, Context};
 
 /// Skiff's keyboard shortcuts, grouped as the window is: what works
 /// anywhere, moving about, and the library.
@@ -20,9 +20,14 @@ pub(crate) fn sections() -> Vec<ShortcutsSection> {
             .item(ShortcutsItem::new("Close the window", "ctrl-w").or("ctrl-q")),
         ShortcutsSection::new("Moving about")
             .item(ShortcutsItem::new("Back", "alt-left"))
+            .item(ShortcutsItem::new("Leave a game or a profile", "escape").or("backspace"))
             .item(ShortcutsItem::new("Forward", "alt-right"))
             .item(ShortcutsItem::new("Next section", "tab"))
             .item(ShortcutsItem::new("Previous section", "shift-tab"))
+            .item(ShortcutsItem::new(
+                "From a shop's page to the header",
+                "ctrl-l",
+            ))
             .item(ShortcutsItem::new(
                 "Close search, a menu or a dialog",
                 "escape",
@@ -41,17 +46,13 @@ pub(crate) fn sections() -> Vec<ShortcutsSection> {
 }
 
 impl Skiff {
-    pub(super) fn open_shortcuts(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
-        // Out of any field: the dialog's search takes the keyboard as it
-        // opens.
-        self.refocus(window);
+    pub(super) fn open_shortcuts(&mut self, cx: &mut Context<'_, Skiff>) {
         self.shortcuts = Some(());
         cx.notify();
     }
 
-    pub(super) fn close_shortcuts(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_shortcuts(&mut self, cx: &mut Context<'_, Skiff>) {
         if self.shortcuts.take().is_some() {
-            self.refocus(window);
             cx.notify();
         }
     }
@@ -70,8 +71,8 @@ pub(super) fn dialog(
         // rule).
         .palette(&super::dialog_palette(theme, over_art))
         .phase(phase)
-        .on_close(move |window, cx| {
-            let _ = skiff.update(cx, |skiff, cx| skiff.close_shortcuts(window, cx));
+        .on_close(move |_, cx| {
+            let _ = skiff.update(cx, |skiff, cx| skiff.close_shortcuts(cx));
         })
         .into_any_element()
 }

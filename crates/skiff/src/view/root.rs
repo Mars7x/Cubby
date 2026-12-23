@@ -139,8 +139,6 @@ pub(crate) struct Skiff {
     /// The window's focus ring: round whatever Tab or the arrows moved the
     /// keyboard focus to, while the keyboard is in use.
     pub(super) ring: skaera::widgets::focus::Ring,
-    /// Whether the keyboard is in use: since the last key, until a press.
-    keyboard: bool,
     /// Where the window has been, for the mouse's back and forward buttons
     /// (and Alt+Left, Alt+Right), as a browser keeps it.
     pub(super) back: Vec<Location>,
@@ -197,7 +195,8 @@ pub(crate) struct Skiff {
     pub(super) install_scroll: skaera::ScrollHandle,
     /// The store's browser, once the store has been opened.
     pub(super) web: Option<Entity<crate::web::WebView>>,
-    /// Its keyboard focus, and where its page was last drawn.
+    /// Its keyboard focus, a stop Tab comes to, and where its page was last
+    /// drawn.
     pub(super) web_focus: skaera::FocusHandle,
     pub(super) web_origin: std::rc::Rc<std::cell::Cell<skaera::Point<skaera::Pixels>>>,
     /// The install dialog's height when last drawn, to place it on whole
@@ -237,7 +236,17 @@ pub(crate) struct Skiff {
     /// Sign-outs whose bar the user closed (service and why): one that
     /// happens again shows again.
     pub(super) dismissed_sign_outs: std::collections::HashSet<(skiff_core::Source, String)>,
-    _subscriptions: [Subscription; 10],
+    /// The controls the keyboard is sent to, the pages as last drawn, and
+    /// whether the window has yet to give the keyboard its first
+    /// (`pages.rs`).
+    pub(super) stops: super::pages::Stops,
+    pub(super) shown: Vec<super::pages::ShownPage>,
+    pub(super) landing: bool,
+    /// The cover to scroll into view as the grid is next drawn, by its stop.
+    pub(super) reveal: std::cell::RefCell<Option<SharedString>>,
+    /// What had the keyboard as the search opened, to go back to.
+    search_from: Option<skaera::FocusHandle>,
+    _subscriptions: [Subscription; 11],
 }
 
 impl Skiff {
@@ -261,6 +270,7 @@ impl Skiff {
         let chat_input = cx.new(|cx| TextInput::new("", "Message", cx));
         let focus = cx.focus_handle();
         window.focus(&focus);
+        let web_focus = cx.focus_handle().tab_stop(true);
         // Started on a game's page: its data loads once connected.
         if let Start::Game(game) = &start {
             let game = game.clone();
@@ -269,6 +279,13 @@ impl Skiff {
         let mut skiff =
             Skiff {
                 _subscriptions: [
+                    // The shop's page knows whether it has the keyboard.
+                    cx.on_focus(&web_focus, window, |skiff, _, cx| {
+                        skiff.to_shop(skiff_web::ToWeb::Focus(true), cx)
+                    }),
+                    cx.on_blur(&web_focus, window, |skiff, _, cx| {
+                        skiff.to_shop(skiff_web::ToWeb::Focus(false), cx)
+                    }),
                     cx.subscribe_in(&search, window, |skiff, search, event, window, cx| {
                         match event {
                             TextInputEvent::Changed => {
@@ -279,16 +296,17 @@ impl Skiff {
                             // second press.
                             TextInputEvent::Cancelled => {
                                 if search::escape(search, cx) {
-                                    skiff.search_open = false;
-                                    window.focus(&skiff.focus);
+                                    skiff.close_search(window, cx);
                                 }
                                 cx.notify();
                             }
-                            TextInputEvent::Submitted => {}
+                            // Enter goes to the first game found.
+                            TextInputEvent::Submitted => skiff.focus_page(window, cx),
                         }
                     }),
                     // Launch options are what's typed: saved once typing pauses,
-                    // or at once on Enter or Escape, which hand the keyboard back.
+                    // or at once on Enter or Escape, which go on to the next
+                    // control.
                     cx.subscribe_in(
                         &arguments,
                         window,
@@ -296,7 +314,7 @@ impl Skiff {
                             TextInputEvent::Changed => skiff.save_arguments_soon(cx),
                             TextInputEvent::Submitted | TextInputEvent::Cancelled => {
                                 skiff.save_arguments(cx);
-                                window.focus(&skiff.focus);
+                                window.focus_next();
                             }
                         },
                     ),
@@ -373,16 +391,6 @@ impl Skiff {
                         }
                         cx.notify();
                     }),
-                    // What had the keyboard's focus is gone (a pressed Play that
-                    // became Stop, a closed page's tab): the window takes it
-                    // back, or its own keys (Ctrl+Q) would reach nothing until
-                    // a click.
-                    cx.on_focus_lost(window, |skiff, window, cx| {
-                        skiff.refocus(window);
-                        // Skaera tells of it while drawing, when a change of
-                        // focus doesn't ask for the next frame by itself.
-                        cx.defer_in(window, |_, window, _| window.refresh());
-                    }),
                     // Skaera follows the desktop's colour scheme through the portal.
                     cx.observe_window_appearance(window, |_, window, cx| {
                         Theme::follow_window(window, cx);
@@ -410,33 +418,39 @@ impl Skiff {
                                 skiff.friend_query = search.read(cx).text().trim().to_owned();
                                 cx.notify();
                             }
-                            // Escape empties the search, then leaves it.
+                            // Escape empties the search, then leaves it for
+                            // the list.
                             TextInputEvent::Cancelled => {
                                 if search::escape(search, cx) {
-                                    skiff.refocus(window);
+                                    window.focus_next();
                                 }
                             }
                             TextInputEvent::Submitted => {}
                         },
                     ),
-                    // Enter sends; Escape goes back to the list.
-                    cx.subscribe_in(
-                        &chat_input,
-                        window,
-                        |skiff, _, event, window, cx| match event {
-                            TextInputEvent::Changed => {}
-                            TextInputEvent::Submitted => skiff.send_chat(cx),
-                            TextInputEvent::Cancelled => skiff.close_chat(window, cx),
-                        },
-                    ),
-                    // Enter gives the code; Escape closes the dialog.
-                    cx.subscribe_in(&beta_code_input, window, |skiff, _, event, window, cx| {
+                    // Enter sends; Escape empties the field, then goes back to
+                    // the list.
+                    cx.subscribe_in(&chat_input, window, |skiff, input, event, window, cx| {
                         match event {
                             TextInputEvent::Changed => {}
-                            TextInputEvent::Submitted => skiff.confirm_beta_code(window, cx),
-                            TextInputEvent::Cancelled => skiff.close_beta_code(window, cx),
+                            TextInputEvent::Submitted => skiff.send_chat(cx),
+                            TextInputEvent::Cancelled => {
+                                if search::escape(input, cx) {
+                                    skiff.close_chat(window, cx);
+                                }
+                            }
                         }
                     }),
+                    // Enter gives the code; Escape closes the dialog.
+                    cx.subscribe_in(
+                        &beta_code_input,
+                        window,
+                        |skiff, _, event, _, cx| match event {
+                            TextInputEvent::Changed => {}
+                            TextInputEvent::Submitted => skiff.confirm_beta_code(cx),
+                            TextInputEvent::Cancelled => skiff.close_beta_code(cx),
+                        },
+                    ),
                     // Enter sends the request; Escape puts the field away.
                     cx.subscribe_in(
                         &friend_name,
@@ -446,7 +460,7 @@ impl Skiff {
                             TextInputEvent::Submitted => skiff.send_friend_request(window, cx),
                             TextInputEvent::Cancelled => {
                                 skiff.adding_friend = false;
-                                skiff.refocus(window);
+                                window.focus(&skiff.stops.get("add-friend", cx));
                                 cx.notify();
                             }
                         },
@@ -498,12 +512,16 @@ impl Skiff {
                 sidebar_shown: false,
                 friends_collapsed: std::cell::Cell::new(false),
                 ring: Default::default(),
-                keyboard: false,
                 grid_scroll: skaera::ScrollHandle::new(),
                 page_bar: Default::default(),
                 swipe: Default::default(),
                 sidebar_swipe: Default::default(),
                 under_scroll: skaera::ScrollHandle::new(),
+                stops: Default::default(),
+                shown: Vec::new(),
+                landing: false,
+                reveal: Default::default(),
+                search_from: None,
                 under_bar: Default::default(),
                 lazy: Default::default(),
                 overlays: Overlays::new(),
@@ -542,7 +560,7 @@ impl Skiff {
                 friends_scroll: skaera::ScrollHandle::new(),
                 install_scroll: skaera::ScrollHandle::new(),
                 web: None,
-                web_focus: cx.focus_handle(),
+                web_focus,
                 web_origin: Default::default(),
                 shop_sign_in_pending: false,
                 shop_source: None,
@@ -586,6 +604,12 @@ impl Skiff {
     #[cfg(all(test, feature = "ui-tests"))]
     pub(crate) fn store_for_test(&self) -> Entity<Store> {
         self.store.clone()
+    }
+
+    /// Shows shops' pages in `web`, for tests.
+    #[cfg(all(test, feature = "ui-tests"))]
+    pub(crate) fn set_web_for_test(&mut self, web: Entity<crate::web::WebView>) {
+        self.web = Some(web);
     }
 
     /// Scrolls the page to its end, for tests.
@@ -763,14 +787,15 @@ impl Skiff {
         }
     }
 
-    /// Gives the keyboard back to the window, after a field or dialog closes.
+    /// Gives the keyboard to the window itself, no control of it, for tests.
+    #[cfg(all(test, feature = "ui-tests"))]
     pub(crate) fn refocus(&self, window: &mut Window) {
         window.focus(&self.focus);
     }
 
     /// Asks before uninstalling `game`, offering to remove its data too, once
     /// the service says how much there is (option UA).
-    fn ask_to_uninstall(&mut self, game: GameId, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    fn ask_to_uninstall(&mut self, game: GameId, cx: &mut Context<'_, Skiff>) {
         let Some(found) = self.store.read(cx).game(&game).cloned() else {
             return;
         };
@@ -798,7 +823,6 @@ impl Skiff {
                 choice: None,
                 second: None,
             },
-            window,
             cx,
         );
         // The tick box shows once the service says there's data to remove.
@@ -877,7 +901,7 @@ impl Skiff {
             }
             MenuAction::Uninstall => {
                 let Some(game) = game else { return };
-                self.ask_to_uninstall(game, window, cx);
+                self.ask_to_uninstall(game, cx);
             }
             MenuAction::Verify | MenuAction::Forget => {
                 let Some(game) = game else { return };
@@ -1078,128 +1102,102 @@ impl Skiff {
         .detach();
     }
 
-    /// A key nothing else took. Typing over the
-    /// library, with nothing else focused, starts a search with what's typed,
-    /// as GNOME's apps do.
+    /// Whether a dialog, a menu or the account card is open over the page:
+    /// the page behind it then takes no keys.
+    pub(super) fn something_open(&self) -> bool {
+        self.adding.is_some()
+            || self.installing.is_some()
+            || self.beta_code.is_some()
+            || self.confirming.is_some()
+            || self.restoring.is_some()
+            || self.password_sign_in.is_some()
+            || self.menu.is_some()
+            || self.account_open
+            || self.about.is_some()
+            || self.shortcuts.is_some()
+            || self.settings.is_some()
+    }
+
+    /// Whether the window's shortcuts are the page's: nothing is open over
+    /// it, nor a button's own menu.
+    fn keys_reach_page(&self, window: &Window) -> bool {
+        let in_menu = window
+            .context_stack()
+            .iter()
+            .any(|context| context.contains(skaera::widgets::menu::MENU_CONTEXT));
+        !self.something_open() && !in_menu
+    }
+
+    /// A key nothing else took: Escape, Backspace and Alt with the arrows
+    /// go back a step. Typing over the library starts a search with what's
+    /// typed, as GNOME's apps do.
     fn key_down(
         &mut self,
         event: &skaera::KeyDownEvent,
         window: &mut Window,
         cx: &mut Context<'_, Skiff>,
     ) {
-        let keys = &event.keystroke;
-        let modifiers = keys.modifiers;
-        // Tab and Shift+Tab move the keyboard focus between the window's
-        // sections (the sidebar, a header bar, the page), the arrows within
-        // one; a dialog keeps it within itself, control by control.
-        if keys.key == "tab" && !(modifiers.control || modifiers.alt || modifiers.platform) {
-            if modifiers.shift {
-                window.focus_prev_section();
-            } else {
-                window.focus_next_section();
-            }
-            cx.stop_propagation();
+        // What's open takes its own keys, Escape among them.
+        let key = event.keystroke.key.as_str();
+        let modifiers = event.keystroke.modifiers;
+        if !self.keys_reach_page(window) {
             return;
         }
-        // An alert (a question, restoring a backup) takes its own keys, and
-        // none else while it's open.
-        if self.confirming.is_some() || self.restoring.is_some() {
-            return;
-        }
-        // The shortcuts dialog takes its own keys (Escape empties its
-        // search, then closes it), and none else while it's open.
-        if self.shortcuts.is_some() {
-            return;
-        }
-        // So does Settings (Escape closes it; its pages and rows take the
-        // rest).
-        if self.settings.is_some() {
-            return;
-        }
-        // About takes Escape (from wherever the focus went as its pages
-        // changed), and no other key of the window's.
-        if self.about.is_some() {
-            if keys.key == "escape" {
-                self.close_about(window, cx);
-                cx.stop_propagation();
-            }
-            return;
-        }
-        // Escape closes search wherever the caret is (in its field, the
-        // field takes it first and empties it).
-        if self.installing.is_some() {
-            match keys.key.as_str() {
-                "escape" => self.close_install(window, cx),
-                "enter" => self.confirm_install(window, cx),
-                _ => return,
-            }
-            cx.stop_propagation();
-            return;
-        }
-        if keys.key == "escape" && self.password_sign_in.is_some() {
-            self.close_password_sign_in(window, cx);
-            cx.stop_propagation();
-            return;
-        }
-        if keys.key == "escape" && self.adding.is_some() {
-            self.cancel_add_game(window, cx);
-            cx.stop_propagation();
-            return;
-        }
-        if keys.key == "escape" && self.searching() && self.adding.is_none() {
-            self.close_search(window, cx);
-            cx.stop_propagation();
-            return;
-        }
-        // Escape and Backspace leave a game's page, or a profile, as its
-        // Back does (a controller's B button will send the same), unless
-        // the caret is in a field: those keys are the field's.
-        let plain = !(modifiers.control || modifiers.alt || modifiers.platform || modifiers.shift);
+        let alt = modifiers.alt && !(modifiers.control || modifiers.platform || modifiers.shift);
         let in_field = window
             .context_stack()
             .iter()
             .any(|context| context.contains(skaera::widgets::text_input::TEXT_INPUT_CONTEXT));
-        if plain
-            && !in_field
-            && matches!(keys.key.as_str(), "escape" | "backspace")
-            && (self.game.is_some() || self.profile.is_some())
-        {
-            if self.profile.is_some() {
-                self.go_back(cx);
-            } else {
-                self.close_game(cx);
-            }
-            cx.stop_propagation();
-            return;
-        }
-        // Alt+Left and Alt+Right, as browsers and file managers take them.
-        if modifiers.alt && !(modifiers.control || modifiers.platform || modifiers.shift) {
-            match keys.key.as_str() {
-                "left" => {
+        let on_page = self.game.is_some() || self.profile.is_some();
+        match key {
+            // Alt+Left and Alt+Right, as browsers and file managers take them.
+            "left" if alt => self.go_back(cx),
+            "right" if alt => self.go_forward(cx),
+            // Escape and Backspace leave a game's page, or a profile, as its
+            // Back does (a controller's B button will send the same), unless
+            // the caret is in a field: those keys are the field's.
+            "escape" | "backspace" if !modifiers.modified() && !in_field && on_page => {
+                if self.profile.is_some() {
                     self.go_back(cx);
-                    cx.stop_propagation();
+                } else {
+                    self.close_game(cx);
+                }
+            }
+            "escape" if !modifiers.modified() && self.searching() => self.close_search(window, cx),
+            // From a conversation, and on a narrow window up to the sidebar.
+            "escape" if !modifiers.modified() && !in_field && self.chat_shown() => {
+                self.close_chat(window, cx)
+            }
+            "escape" if !modifiers.modified() && !in_field && self.collapsed() => {
+                self.page_back(cx)
+            }
+            // From the search to the first game found.
+            "down"
+                if !modifiers.modified()
+                    && self.search.read(cx).focus_handle(cx).is_focused(window) =>
+            {
+                self.focus_page(window, cx)
+            }
+            _ => {
+                // Typing goes to search unless the caret is in a field already
+                // (`search::typed` checks the "TextInput" key context).
+                if on_page || self.place.is_page() {
                     return;
                 }
-                "right" => {
-                    self.go_forward(cx);
-                    cx.stop_propagation();
+                let Some(text) = search::typed(event, window) else {
                     return;
-                }
-                _ => {}
+                };
+                self.open_search(window, cx);
+                self.search
+                    .update(cx, |search, cx| search.set_text(text, cx));
             }
         }
-        let over_library = self.game.is_none() && !self.place.is_page() && self.adding.is_none();
-        // Typing goes to search unless the caret is in a field already
-        // (`search::typed` checks the "TextInput" key context). Not only
-        // when the window itself has the keyboard: a press on a pill or
-        // cover gives it to that, and a page left behind takes its focused
-        // element with it, leaving none.
-        if over_library && let Some(text) = search::typed(event, window) {
-            self.open_search(window, cx);
-            self.search
-                .update(cx, |search, cx| search.set_text(text, cx));
-            cx.stop_propagation();
-        }
+        cx.stop_propagation();
+    }
+
+    /// Whether a conversation shows, on the Friends page.
+    fn chat_shown(&self) -> bool {
+        self.place == Place::Friends && self.chat.is_some()
     }
 
     /// Whether the library is being searched: its field is open, or holds
@@ -1208,30 +1206,53 @@ impl Skiff {
         self.search_open || !self.query.is_empty()
     }
 
-    /// Empties and closes the search, bringing the filter pills back.
+    /// Empties and closes the search, bringing the filter pills back. From
+    /// its field the keyboard goes back to what had it as the search opened;
+    /// a cover found keeps it.
     pub(super) fn close_search(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
         self.leave_search(cx);
-        window.focus(&self.focus);
+        let in_field = self.search.read(cx).focus_handle(cx).is_focused(window);
+        let keep = if in_field {
+            self.search_from.take()
+        } else {
+            window.focused(cx)
+        };
+        match keep {
+            Some(stop) => self.focus_and_reveal(&stop, window),
+            None => self.focus_page(window, cx),
+        }
     }
 
-    /// Empties and closes the search, as on going to another place. The
-    /// next frame takes the keyboard back from its field, if it had it.
+    /// Empties and closes the search, as on going to another place.
     pub(super) fn leave_search(&mut self, cx: &mut Context<'_, Skiff>) {
         self.search.update(cx, |search, cx| search.set_text("", cx));
+        // Now, not once its change is told of: what's shown next is drawn
+        // without it.
+        self.query.clear();
         self.search_open = false;
         cx.notify();
     }
 
     /// Opens the library's search and puts the caret in it (Ctrl+F, or the
-    /// search icon).
+    /// search icon), leaving a game, a profile or a place without games.
     pub(super) fn open_search(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
-        self.game = None;
+        let search = self.search.read(cx).focus_handle(cx);
         self.sidebar_shown = false;
         if self.place.is_page() {
-            self.place = Place::All;
+            self.choose_place(Place::All, cx);
+        } else {
+            self.profile = None;
+            self.profile_game = None;
+            self.profile_forward.clear();
+            if self.game.is_some() {
+                self.close_game(cx);
+            }
+        }
+        if !search.is_focused(window) {
+            self.search_from = window.focused(cx).filter(|focus| *focus != self.focus);
         }
         self.search_open = true;
-        window.focus(&self.search.read(cx).focus_handle(cx));
+        window.focus(&search);
         self.search.update(cx, |search, cx| search.select_all(cx));
         cx.notify();
     }
@@ -1280,9 +1301,10 @@ impl Render for Skiff {
         self.ring.begin();
         self.ring.follow_focus(true);
         self.sync_overlays(window, cx);
-        // A closed search keeps no caret: typing goes to the window again.
+        self.follow_pages(window, cx);
+        // A closed search keeps no caret, though its field is still fading.
         if !self.searching() && self.search.read(cx).focus_handle(cx).is_focused(window) {
-            window.focus(&self.focus);
+            self.focus_page(window, cx);
         }
         let theme = cx.global::<Theme>().clone();
         // Over a service's shop, the window takes its colours.
@@ -1466,8 +1488,14 @@ impl Render for Skiff {
                     .when(to_sidebar, |split| split.swipe(&self.sidebar_swipe))
                     .on_show_sidebar({
                         let skiff = cx.entity().downgrade();
-                        move |_, cx| {
-                            skiff.update(cx, |skiff, cx| skiff.show_sidebar(cx)).ok();
+                        move |window, cx| {
+                            skiff
+                                .update(cx, |skiff, cx| {
+                                    if skiff.keys_reach_page(window) {
+                                        skiff.show_sidebar(cx)
+                                    }
+                                })
+                                .ok();
                         }
                     })
                     .content(
@@ -1484,9 +1512,18 @@ impl Render for Skiff {
                                 // itself, and keeps Escape for search and menus.
                                 NavigationView::new("pages")
                                     .page(
+                                        // Skiff's keys first: Escape leaves the
+                                        // search before the views round it go up
+                                        // to the sidebar.
                                         NavigationPage::new(page_tag, page_tag)
                                             .no_header()
-                                            .content(page),
+                                            .content(
+                                                div()
+                                                    .size_full()
+                                                    .flex()
+                                                    .on_key_down(cx.listener(Skiff::key_down))
+                                                    .child(page),
+                                            ),
                                     )
                                     .depth(page_depth)
                                     .transition(None)
@@ -1505,9 +1542,12 @@ impl Render for Skiff {
                                     })
                                     .on_pop({
                                         let skiff = cx.entity().downgrade();
-                                        move |_, cx| {
+                                        move |window, cx| {
                                             skiff
                                                 .update(cx, |skiff, cx| {
+                                                    if !skiff.keys_reach_page(window) {
+                                                        return;
+                                                    }
                                                     // As Back on the page.
                                                     if skiff.profile.is_none()
                                                         && skiff.game.is_some()
@@ -1523,8 +1563,14 @@ impl Render for Skiff {
                                     // On a shop's page, its site's own.
                                     .when(self.can_go_forward() || self.on_shop_page(), |pages| {
                                         let skiff = cx.entity().downgrade();
-                                        pages.on_forward(move |_, cx| {
-                                            skiff.update(cx, |skiff, cx| skiff.go_forward(cx)).ok();
+                                        pages.on_forward(move |window, cx| {
+                                            skiff
+                                                .update(cx, |skiff, cx| {
+                                                    if skiff.keys_reach_page(window) {
+                                                        skiff.go_forward(cx)
+                                                    }
+                                                })
+                                                .ok();
                                         })
                                     }),
                             ),
@@ -1540,11 +1586,9 @@ impl Render for Skiff {
             .children(self.overlays.settings.shown().map(|(page, phase)| {
                 super::settings_page::dialog(self, *page, phase, here, window, &theme, cx)
             }))
-            .children(
-                self.overlays.adding.shown().map(|(adding, phase)| {
-                    super::add_game::dialog(adding, phase, here, &theme, cx)
-                }),
-            )
+            .children(self.overlays.adding.shown().map(|(adding, phase)| {
+                super::add_game::dialog(self, adding, phase, here, &theme, cx)
+            }))
             .children(self.overlays.installing.shown().map(|(installing, phase)| {
                 super::install::dialog(self, installing, phase, here, window, &theme, cx)
             }))
@@ -1563,7 +1607,9 @@ impl Render for Skiff {
                     .shown()
                     .map(|(dialog, phase)| {
                         let name = self.store.read(cx).service_name(dialog.source);
-                        super::password_sign_in::dialog(dialog, phase, &name, here, &theme, cx)
+                        super::password_sign_in::dialog(
+                            self, dialog, phase, &name, here, &theme, cx,
+                        )
                     }),
             )
             .children(self.overlays.menu.shown().and_then(|(menu, phase)| {
@@ -1582,7 +1628,7 @@ impl Render for Skiff {
                     .map(|(_, phase)| super::shortcuts::dialog(phase, here, &theme, cx)),
             )
             // Last, over everything.
-            .child(self.ring.overlay(self.keyboard, animate));
+            .child(self.ring.overlay(window.focus_visible(), animate));
         // Something drawn above is still moving: another frame.
         if self.wants_frame.take() {
             super::motion::next_frame(window);
@@ -1600,6 +1646,9 @@ impl Render for Skiff {
                 }),
             )
             .on_action(cx.listener(|skiff, _: &ToggleSearch, window, cx| {
+                if !skiff.keys_reach_page(window) {
+                    return;
+                }
                 // On the Friends page, Ctrl+F searches friends.
                 if skiff.place == Place::Friends && skiff.profile.is_none() {
                     if skiff.friends_tab == super::friends::FriendsTab::Requests {
@@ -1621,32 +1670,17 @@ impl Render for Skiff {
                 }
             }))
             .on_action(cx.listener(|_, _: &CloseWindow, window, _| window.remove_window()))
-            .on_action(
-                cx.listener(|skiff, _: &ShowShortcuts, window, cx| {
-                    skiff.open_shortcuts(window, cx)
-                }),
-            )
+            .on_action(cx.listener(|skiff, _: &ShowShortcuts, window, cx| {
+                if skiff.keys_reach_page(window) {
+                    skiff.open_shortcuts(cx)
+                }
+            }))
             .on_action(cx.listener(|skiff, _: &ShowSettings, window, cx| {
-                skiff.open_settings(super::settings_page::SettingsPage::General, window, cx)
-            }))
-            .on_key_down(
-                cx.listener(|skiff, event: &skaera::KeyDownEvent, window, cx| {
-                    skiff.key_down(event, window, cx)
-                }),
-            )
-            // The ring shows from a key, wherever it goes, until a press.
-            .capture_key_down(cx.listener(|skiff, _: &skaera::KeyDownEvent, _, cx| {
-                if !skiff.keyboard {
-                    skiff.keyboard = true;
-                    cx.notify();
+                if skiff.keys_reach_page(window) {
+                    skiff.open_settings(super::settings_page::SettingsPage::General, cx)
                 }
             }))
-            .capture_any_mouse_down(cx.listener(|skiff, _: &skaera::MouseDownEvent, _, cx| {
-                if skiff.keyboard {
-                    skiff.keyboard = false;
-                    cx.notify();
-                }
-            }))
+            .on_key_down(cx.listener(Skiff::key_down))
             // The mouse's back and forward buttons move through where the
             // window has been.
             .on_mouse_down(

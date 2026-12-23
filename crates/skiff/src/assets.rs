@@ -23,7 +23,14 @@ impl AssetSource for Assets {
                 }
             };
         }
-        let bytes = icons!("epic", "epic-store", "steam", "steam-store");
+        let bytes = icons!(
+            "epic",
+            "epic-outline",
+            "epic-store",
+            "steam",
+            "steam-outline",
+            "steam-store",
+        );
         Ok(bytes.map(Cow::Borrowed))
     }
 

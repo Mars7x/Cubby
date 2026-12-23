@@ -209,6 +209,7 @@ fn header(
                     theme,
                     cx,
                 )
+                .track_focus(&skiff.stops.get(super::pages::PAGE_BACK, cx))
                 .on_click(cx.listener(|skiff, _, _, cx| skiff.page_back(cx))),
             )
         })
@@ -216,6 +217,7 @@ fn header(
         // before its name, as a browser's toolbar (option BB).
         .when(skiff.place.shop().is_some(), |header| {
             header.start(super::shop_page::navigation(
+                skiff,
                 skiff.web.as_ref(),
                 collapsed,
                 theme,
@@ -357,6 +359,53 @@ pub(super) fn header_width(window: &Window) -> f32 {
     }
 }
 
+/// The games in the chosen place that the search leaves, in the order
+/// they show.
+pub(super) fn games_shown(skiff: &Skiff, cx: &App) -> Vec<Game> {
+    let store = skiff.store.read(cx);
+    let mut games: Vec<Game> = store
+        .games()
+        .into_iter()
+        .filter(|game| skiff.place.holds(game))
+        .filter(|game| matches_query(&game.title, &skiff.query))
+        .cloned()
+        .collect();
+    skiff.sort.apply(&mut games);
+    // Installed games (and those installing) first, then the rest, each in
+    // the sort's order: what can be played is what comes first.
+    games.sort_by_key(|game| {
+        game.install.installation().is_none() && store.job_for(&game.id).is_none()
+    });
+    games
+}
+
+/// Scrolls the grid to the cover `skiff` was asked to reveal, if it's out of
+/// view, before the rows near the screen are chosen.
+fn reveal(skiff: &Skiff, games: &[Game], layout: &GridLayout) {
+    let Some(stop) = skiff.reveal.take() else {
+        return;
+    };
+    let Some(index) = games
+        .iter()
+        .position(|game| super::pages::tile(&game.id) == stop)
+    else {
+        return;
+    };
+    let room = f32::from(skiff.grid_scroll.bounds().size.height);
+    let row = (index / layout.columns.max(1)) as f32 * layout.pitch();
+    let mut at = skiff.grid_scroll.offset();
+    let top = f32::from(at.y);
+    // The page's own room over the first row and under the last shows too.
+    let shown = top.clamp(
+        (room - row - layout.pitch() - size::PAGE_TOP).min(-row),
+        -row,
+    );
+    if room > 0. && shown != top {
+        at.y = px(shown);
+        skiff.grid_scroll.set_offset(at);
+    }
+}
+
 /// The covers in the chosen place, installed games first and the rest
 /// after (faded), as many across as fit; and whether that's the scrolled list, not a notice with none.
 fn grid(
@@ -366,20 +415,7 @@ fn grid(
     cx: &mut Context<'_, Skiff>,
 ) -> (AnyElement, bool) {
     let store = skiff.store.read(cx);
-    let games: Vec<Game> = store
-        .games()
-        .into_iter()
-        .filter(|game| skiff.place.holds(game))
-        .filter(|game| matches_query(&game.title, &skiff.query))
-        .cloned()
-        .collect();
-    let mut games = games;
-    skiff.sort.apply(&mut games);
-    // Installed games (and those installing) first, then the rest, each in
-    // the sort's order: what can be played is what comes first.
-    games.sort_by_key(|game| {
-        game.install.installation().is_none() && store.job_for(&game.id).is_none()
-    });
+    let games = games_shown(skiff, cx);
     let jobs: std::collections::HashMap<skiff_core::GameId, Job> = games
         .iter()
         .filter_map(|game| Some((game.id.clone(), store.job_for(&game.id)?.clone())))
@@ -429,6 +465,8 @@ fn grid(
                 .description(detail)
                 .children(action)
                 .build(theme)
+                // Read out as a search finds nothing.
+                .aria_live(skaera::Live::Polite)
                 .into_any_element(),
             false,
         );
@@ -450,6 +488,8 @@ fn grid(
     // covers keep their own look (they lift under the pointer, with no
     // fill or marks), their own Tab stops and clicks.
     let count = games.len();
+    reveal(skiff, &games, &layout);
+    let stops = skiff.stops.clone();
     let games = std::rc::Rc::new(games);
     let theme_for_items = theme.clone();
     let skiff_entity = cx.entity().downgrade();
@@ -490,6 +530,7 @@ fn grid(
         let content = tile(
             game.clone(),
             cover,
+            stops.get(super::pages::tile(&game.id), cx),
             colours,
             badge,
             job,
@@ -595,9 +636,11 @@ const TITLE_LINE: f32 = 19.;
 const STATUS_LINE: f32 = 22.;
 const LINE_GAP: f32 = 6.;
 
+#[allow(clippy::too_many_arguments)]
 fn tile(
     game: Game,
     width: f32,
+    focus: skaera::FocusHandle,
     colours: Option<GameColours>,
     mark: Option<SharedString>,
     job: Option<Job>,
@@ -653,6 +696,17 @@ fn tile(
     };
 
     let favourite = game.favourite;
+    // All the card shows, in words.
+    let described = [
+        (installation.is_none() && job.is_none()).then_some("Not installed"),
+        Some(status.as_str()).filter(|status| !status.is_empty()),
+        favourite.then_some("Favourite"),
+        mark.as_ref().map(SharedString::as_ref),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(", ");
     // Its card (option G, from mockups): its game's colour, the colour its
     // page opens in, once read, and the text in that palette; a game not
     // installed (nor on its way) a grey card.
@@ -732,9 +786,11 @@ fn tile(
                 // The card is what the keyboard focuses and opens, so the
                 // focus ring is round it, at its corners, rising with it.
                 .tab_index(0)
+                .track_focus(&focus)
                 .on_click(open)
                 .role(skaera::Role::Button)
                 .aria_label(game.title.clone())
+                .aria_description(described)
                 .child(colour)
                 // nothing-custom: game-art, the cover clipped to its card.
                 .child(

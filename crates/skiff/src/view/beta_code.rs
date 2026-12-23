@@ -61,13 +61,12 @@ impl Skiff {
         cx.notify();
     }
 
-    pub(super) fn close_beta_code(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_beta_code(&mut self, cx: &mut Context<'_, Skiff>) {
         self.beta_code = None;
-        self.refocus(window);
         cx.notify();
     }
 
-    pub(super) fn confirm_beta_code(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm_beta_code(&mut self, cx: &mut Context<'_, Skiff>) {
         let text = self.beta_code_input.read(cx).text().trim().to_owned();
         match self.beta_code.clone() {
             Some(PromptFor::BetaCode(game)) => {
@@ -92,7 +91,6 @@ impl Skiff {
             None => {}
         }
         self.beta_code = None;
-        self.refocus(window);
         cx.notify();
     }
 }
@@ -130,11 +128,11 @@ pub(super) fn dialog(
         .description(body)
         .cancel("Cancel")
         .action("confirm-beta-code", label, ResponseAppearance::Suggested)
-        .on_action(move |window, cx| {
-            let _ = answer.update(cx, |skiff, cx| skiff.confirm_beta_code(window, cx));
+        .on_action(move |_, cx| {
+            let _ = answer.update(cx, |skiff, cx| skiff.confirm_beta_code(cx));
         })
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.close_beta_code(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.close_beta_code(cx));
         })
         .palette(&palette)
         .phase(phase)

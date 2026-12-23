@@ -46,9 +46,11 @@ impl Skiff {
 
     /// Leaves the conversation: none is chosen.
     pub(super) fn close_chat(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
-        self.chat = None;
+        // Back to its row in the list.
+        if let Some(chat) = self.chat.take() {
+            window.focus(&self.stops.get(chat_key(&chat), cx));
+        }
         self.sync_chat(cx);
-        self.refocus(window);
         cx.notify();
     }
 
@@ -113,7 +115,7 @@ fn chat_name(skiff: &Skiff, chat: &Chat, cx: &Context<'_, Skiff>) -> String {
 
 /// A conversation's selector in tests: "chat-steam-123" for a friend,
 /// "chat-steam-group-1/2" for a group.
-fn chat_key(chat: &Chat) -> String {
+pub(super) fn chat_key(chat: &Chat) -> String {
     match chat {
         Chat::Friend(person) => format!("chat-{}-{}", person.source.key(), person.id),
         Chat::Group { source, id } => format!("chat-{}-group-{id}", source.key()),
@@ -244,6 +246,7 @@ pub(super) fn conversation_row(
     let chosen = skiff.chat.as_ref() == Some(&chat);
     let unread = skiff.store.read(cx).unread(&chat);
     let key = chat_key(&chat);
+    let stop = skiff.stops.get(key.clone(), cx);
     let picture = chat_picture(skiff, &chat, &name, 36., theme, cx);
     // The conversation open beside the list is filled, fading in where it
     // is; each lights under the pointer.
@@ -261,6 +264,7 @@ pub(super) fn conversation_row(
             cx.listener(move |skiff, _, window, cx| skiff.open_chat(chat.clone(), window, cx)),
         )
         .build(theme)
+        .track_focus(&stop)
         .into_any_element()
 }
 
@@ -333,7 +337,7 @@ pub(super) fn conversation(
                     .label("Leave")
                     .build(theme)
                     .debug_selector(|| "leave-chat".into())
-                    .on_click(cx.listener(move |skiff, _, window, cx| {
+                    .on_click(cx.listener(move |skiff, _, _, cx| {
                         skiff.ask(
                             super::confirm::Confirming {
                                 title: format!("Leave {name}?").into(),
@@ -345,7 +349,6 @@ pub(super) fn conversation(
                                 choice: None,
                                 second: None,
                             },
-                            window,
                             cx,
                         )
                     })),
@@ -407,6 +410,7 @@ pub(super) fn conversation(
         // Only those near the screen are laid out: a chat may be long.
         Some(ChatState::Known(messages)) => {
             let lines = lines(&messages);
+            let last = messages.len() - 1;
             skiff.lazy.rows(
                 format!("chat-{chat:?}"),
                 lines.len(),
@@ -416,7 +420,7 @@ pub(super) fn conversation(
                     from_end: true,
                 },
                 &skiff.chat_scroll,
-                |index| drawn(&lines[index], theme),
+                |index| drawn(&lines[index], &name, last, theme),
             )
         }
     };
@@ -453,12 +457,13 @@ pub(super) fn conversation(
 }
 
 fn quiet(text: impl Into<SharedString>, theme: &Theme) -> AnyElement {
-    div()
+    let text = text.into();
+    super::parts::spoken("chat-quiet", text.clone())
         .py(px(24.))
         .text_color(theme.muted)
         .font_weight(FontWeight::NORMAL)
         .text_center()
-        .child(text.into())
+        .child(text)
         .into_any_element()
 }
 
@@ -499,8 +504,9 @@ fn lines(messages: &[ChatMessage]) -> Vec<Line<'_>> {
     lines
 }
 
-/// A conversation row, as drawn.
-fn drawn(line: &Line<'_>, theme: &Theme) -> AnyElement {
+/// A conversation row, as drawn, in the chat called `name`. The message at
+/// `last`, if it's someone else's, is read out as it comes.
+fn drawn(line: &Line<'_>, name: &SharedString, last: usize, theme: &Theme) -> AnyElement {
     match *line {
         Line::Time(at) => div()
             .pt(px(8.))
@@ -519,10 +525,20 @@ fn drawn(line: &Line<'_>, theme: &Theme) -> AnyElement {
             .child(from.to_owned())
             .into_any_element(),
         Line::Said(index, message) => {
+            let who = match &message.from {
+                _ if message.mine => "You",
+                Some(from) => from,
+                None => name,
+            };
+            let words = format!("{who}: {}", message.text);
+            let bubble = if index == last && !message.mine {
+                super::parts::spoken("chat-latest", words)
+            } else {
+                super::parts::readable(format!("chat-message-{index}"), words)
+            };
             // nothing-custom: message, the bubble of what was said, yours
             // in the accent at the end, theirs in a fill at the start.
-            let bubble = div()
-                .id(("chat-message", index))
+            let bubble = bubble
                 .debug_selector(move || format!("chat-message-{index}"))
                 .max_w(skaera::relative(0.8))
                 .px(px(12.))

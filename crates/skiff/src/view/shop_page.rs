@@ -778,6 +778,8 @@ pub(super) fn body(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) ->
         .id("store-web")
         .debug_selector(|| "store-web".into())
         .track_focus(&skiff.web_focus)
+        .role(skaera::Role::WebView)
+        .aria_label(format!("{} page", skiff.place.title(skiff.store.read(cx))))
         .size_full()
         .bg(skaera::rgb(page_colour))
         .cursor(match cursor {
@@ -869,26 +871,43 @@ pub(super) fn body(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) ->
                 window.refresh();
             }),
         )
-        .on_key_down(cx.listener(|skiff, event: &skaera::KeyDownEvent, _, cx| {
-            let keys = &event.keystroke;
-            // Chromium off screen has no clipboard of the desktop's: copying
-            // and cutting ask the page for its selection, and pasting
-            // passes the desktop's text (text only) to the page.
-            let message = match skiff_web::keys::clipboard(&keys.key, modifiers(&keys.modifiers)) {
-                Some(Clipboard::Copy) => Some(ToWeb::Copy { cut: false }),
-                Some(Clipboard::Cut) => Some(ToWeb::Copy { cut: true }),
-                Some(Clipboard::Paste) => cx
-                    .read_from_clipboard()
-                    .and_then(|item| item.text())
-                    .and_then(|text| skiff_web::clipboard_text(&text))
-                    .map(ToWeb::Paste),
-                None => Some(ToWeb::Key(key(KeyKind::Down, keys, event.keycode))),
-            };
-            if let Some(message) = message {
-                skiff.to_shop(message, cx);
-            }
-            cx.stop_propagation();
-        }))
+        .on_key_down(
+            cx.listener(|skiff, event: &skaera::KeyDownEvent, window, cx| {
+                let keys = &event.keystroke;
+                let held = keys.modifiers;
+                // Skiff's own: back and forward go on to the window, and Ctrl+L
+                // to its header. The rest are the site's, Tab and Escape too.
+                if held.alt
+                    && !(held.control || held.shift || held.platform)
+                    && matches!(keys.key.as_str(), "left" | "right")
+                {
+                    return;
+                }
+                if keys.key == "l" && held.control && !(held.alt || held.shift || held.platform) {
+                    window.focus(&skiff.stops.get(HEADER, cx));
+                    cx.stop_propagation();
+                    return;
+                }
+                // Chromium off screen has no clipboard of the desktop's: copying
+                // and cutting ask the page for its selection, and pasting
+                // passes the desktop's text (text only) to the page.
+                let message =
+                    match skiff_web::keys::clipboard(&keys.key, modifiers(&keys.modifiers)) {
+                        Some(Clipboard::Copy) => Some(ToWeb::Copy { cut: false }),
+                        Some(Clipboard::Cut) => Some(ToWeb::Copy { cut: true }),
+                        Some(Clipboard::Paste) => cx
+                            .read_from_clipboard()
+                            .and_then(|item| item.text())
+                            .and_then(|text| skiff_web::clipboard_text(&text))
+                            .map(ToWeb::Paste),
+                        None => Some(ToWeb::Key(key(KeyKind::Down, keys, event.keycode))),
+                    };
+                if let Some(message) = message {
+                    skiff.to_shop(message, cx);
+                }
+                cx.stop_propagation();
+            }),
+        )
         .on_key_up(cx.listener(|skiff, event: &skaera::KeyUpEvent, _, cx| {
             skiff.to_shop(
                 ToWeb::Key(key(KeyKind::Up, &event.keystroke, event.keycode)),
@@ -910,7 +929,7 @@ pub(super) fn body(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) ->
 }
 
 fn message(text: &str, theme: &Theme) -> AnyElement {
-    div()
+    super::parts::spoken("shop-message", text.to_owned())
         .size_full()
         .flex()
         .items_center()
@@ -921,11 +940,15 @@ fn message(text: &str, theme: &Theme) -> AnyElement {
         .into_any_element()
 }
 
+/// Where Ctrl+L goes from the page: Reload, always there in the header.
+const HEADER: &str = "store-header";
+
 /// Back, Forward and Reload for the store's header, and whether each can.
 ///
 /// `collapsed`, the page's own Back (`Skiff::page_back`) goes back through
 /// the store's pages first, so there's no second Back here.
 pub(super) fn navigation(
+    skiff: &Skiff,
     web: Option<&Entity<WebView>>,
     collapsed: bool,
     theme: &Theme,
@@ -943,10 +966,11 @@ pub(super) fn navigation(
             .icon(icon)
             .label(label)
             .when_some(keys, skaera::widgets::Button::shortcut)
+            .disabled(!can)
             .build(theme)
             .debug_selector(move || id.into())
-            .when(!can, |button| button.opacity(0.4))
     };
+    let header_stop = skiff.stops.get(HEADER, cx);
     div()
         .flex()
         .items_center()
@@ -960,7 +984,9 @@ pub(super) fn navigation(
                     Some("alt-left"),
                     page.can_back,
                 )
-                .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Back, cx))),
+                .when(page.can_back, |button| {
+                    button.on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Back, cx)))
+                }),
             )
         })
         .child(
@@ -971,10 +997,13 @@ pub(super) fn navigation(
                 Some("alt-right"),
                 page.can_forward,
             )
-            .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Forward, cx))),
+            .when(page.can_forward, |button| {
+                button.on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Forward, cx)))
+            }),
         )
         .child(
             button("store-reload", "refresh-cw", "Reload", None, true)
+                .track_focus(&header_stop)
                 .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Reload, cx))),
         )
 }

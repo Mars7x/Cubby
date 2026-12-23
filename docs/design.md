@@ -261,6 +261,15 @@ Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
 
 - Tab moves between parts of the window. The arrow keys move to the nearest
   control and reach everything.
+- A page opens on its main control: Play or Install, or a profile's first. Going
+  back returns to what it was opened from, scrolled into view.
+- Escape undoes one thing at a time: a menu, a dialog, a field's text, the page,
+  then the search.
+- With a dialog or a menu open, shortcuts do nothing to the page behind it.
+- Enter in a dialog presses the control in use, or the dialog's main button when
+  none is.
+- A shop's page is a Tab stop. Its site has every key but Skiff's own, and Ctrl+L
+  leaves it.
 - Back and Forward stay within the current place. Back from a game returns to
   where it was opened. Changing a tab isn't a step.
 - A swipe right goes back and a swipe left goes forward, the page following the
@@ -275,6 +284,10 @@ Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
 - With the desktop's animations off, everything happens at once.
 - Status is said in words as well as colour, such as the Online tag.
 - Buttons with only an icon have a name for screen readers and a tooltip.
+- A cover says what it shows: not installed, downloading, an update, a favourite,
+  its store.
+- Errors, a start's steps, new messages and a search with no match are read out.
+- A button that can't be used says so, and Tab passes it.
 
 ## Ruled out
 

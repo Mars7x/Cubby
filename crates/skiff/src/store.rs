@@ -640,6 +640,11 @@ impl Store {
         self.wishlists.insert(source, wished);
     }
 
+    #[cfg(all(test, feature = "ui-tests"))]
+    pub(crate) fn set_updates_check_for_test(&mut self, check: UpdatesCheck) {
+        self.updates_check = check;
+    }
+
     /// How a game is rated for Linux (Steam Deck, ProtonDB), once known.
     pub(crate) fn compatibility(&self, game: &GameId) -> Option<&skiff_proto::Compatibility> {
         self.compatibility.get(game)

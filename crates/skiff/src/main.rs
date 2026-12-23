@@ -191,13 +191,13 @@ fn main() {
         .run(move |cx: &mut App| {
             skaera::widgets::init(cx, desktop);
             theme::colour_text_fields(cx);
+            view::bind_keys(cx);
             let store = cx.new(store::Store::new);
             if let Some(game) = play.clone() {
                 open_launch_window(store, game, cx);
                 return;
             }
             background::ask_to_run_in_background(cx);
-            view::bind_keys(cx);
             cx.on_window_closed(|cx| {
                 if cx.windows().is_empty() {
                     cx.quit();

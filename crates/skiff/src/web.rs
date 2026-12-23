@@ -231,7 +231,24 @@ impl WebView {
     /// Starts the helper; it shows nothing until told where to go
     /// ([`WebView::send`] with `ToWeb::Open`).
     pub(crate) fn new(cx: &mut Context<'_, WebView>) -> WebView {
-        let mut view = WebView {
+        let mut view = WebView::idle();
+        if let Err(why) = view.start(cx) {
+            view.state = WebState::Failed(why.into());
+        }
+        view
+    }
+
+    /// A view with no helper behind it, and what it would be sent, for tests.
+    #[cfg(all(test, feature = "ui-tests"))]
+    pub(crate) fn for_test() -> (WebView, std::sync::mpsc::Receiver<ToWeb>) {
+        let (out, sent) = std::sync::mpsc::channel();
+        let mut view = WebView::idle();
+        view.out = Some(out);
+        (view, sent)
+    }
+
+    fn idle() -> WebView {
+        WebView {
             state: WebState::Starting,
             page: PageInfo::default(),
             cursor: skiff_web::Cursor::Arrow,
@@ -251,11 +268,7 @@ impl WebView {
             socket: None,
             stream: Arc::default(),
             _reading: None,
-        };
-        if let Err(why) = view.start(cx) {
-            view.state = WebState::Failed(why.into());
         }
-        view
     }
 
     fn start(&mut self, cx: &mut Context<'_, WebView>) -> Result<(), String> {
