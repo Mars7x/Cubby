@@ -30,6 +30,8 @@ What changed in Cubby, newest first.
 - Settings and the account card are dark grey rather than black, as other dialogs
   are.
 - With blur on in Settings, menus are frosted on every page.
+- The accent keeps the hue you chose on your desktop. Yellow used to come out
+  green.
 - About Cubby has a larger icon, and System details has Report a problem.
 
 ### The library

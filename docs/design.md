@@ -221,8 +221,8 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 
 - Surfaces, hover and selection are grey. The accent marks the main action,
   switches, progress and focus.
-- The accent follows the desktop's, as the nearest of Skaera's muted accents. On
-  a game's page it comes from the art.
+- The accent follows the desktop's, in the same hue but a little softer. On a
+  game's page it comes from the art.
 - Dark mode stays dark, even over bright art or a bright site.
 - With blur on, menus are frosted. Dialogs are frosted only over a game page that
   blurs its art, and solid everywhere else.
