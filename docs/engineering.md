@@ -1,6 +1,6 @@
 # Engineering
 
-How to build and test Skiff, how its code is organised, and the workarounds in
+How to build and test Cubby, how its code is organised, and the workarounds in
 it. The reasons behind the larger choices are in [Decisions](decisions.md).
 
 - [Building and testing](#building-and-testing)
@@ -15,11 +15,11 @@ it. The reasons behind the larger choices are in [Decisions](decisions.md).
 
 ## Building and testing
 
-Skiff runs only as a Flatpak. Build and install it with:
+Cubby runs only as a Flatpak. Build and install it with:
 
 ```sh
 scripts/install-flatpak.sh
-flatpak run io.github.Mars7x.Skiff
+flatpak run io.github.Mars7x.Cubby
 ```
 
 [The packaging page](../packaging/flatpak/README.md) has the steps by hand, and
@@ -40,9 +40,9 @@ To run the tests outside the Flatpak you need:
 | `cargo fmt --check` | Formatting. Not `--all`, which formats Skaera too |
 | `cargo clippy --locked --workspace --all-targets -- -D warnings` | Lints |
 | `cargo test --locked --workspace` | Every crate, and that views draw no controls of their own |
-| `cargo test --locked -p skiff --features ui-tests` | The real window, on Skaera's test platform |
-| `cargo test -p skiffd --no-default-features` | The service with no Epic or Steam |
-| `cargo test -p skiff-epic -- --ignored` | Reaches Epic, which refuses a made-up code |
+| `cargo test --locked -p cubby --features ui-tests` | The real window, on Skaera's test platform |
+| `cargo test -p cubbyd --no-default-features` | The service with no Epic or Steam |
+| `cargo test -p cubby-epic -- --ignored` | Reaches Epic, which refuses a made-up code |
 | `scripts/check-flatpak-rust.sh` | The code builds with the Flatpak SDK's Rust |
 
 Signing in, installing and playing are checked by hand in the installed Flatpak.
@@ -50,7 +50,7 @@ Signing in, installing and playing are checked by hand in the installed Flatpak.
 To time the window in a library of 500 games:
 
 ```sh
-cargo test --release -p skiff --features ui-tests -- --ignored --nocapture timings
+cargo test --release -p cubby --features ui-tests -- --ignored --nocapture timings
 ```
 
 The UI tests run with animations off, so each sees things where they end. Tests
@@ -64,7 +64,7 @@ are warnings, which the checks treat as errors.
 
 ### Command line
 
-After `flatpak run io.github.Mars7x.Skiff`:
+After `flatpak run io.github.Mars7x.Cubby`:
 
 | Argument | Opens |
 | --- | --- |
@@ -87,12 +87,12 @@ After `flatpak run io.github.Mars7x.Skiff`:
 
 | Program | What it does |
 | --- | --- |
-| `skiffd` | The service. It owns the library, accounts, downloads, installs and running games |
-| `skiff` | The window. It shows what the service reports and sends it requests |
-| `skiff-web` | The store's helper. It draws a store's website with Chromium |
+| `cubbyd` | The service. It owns the library, accounts, downloads, installs and running games |
+| `cubby` | The window. It shows what the service reports and sends it requests |
+| `cubby-web` | The store's helper. It draws a store's website with Chromium |
 
 The window starts the service if nothing answers on its socket,
-`$XDG_RUNTIME_DIR/app/io.github.Mars7x.Skiff/skiffd.sock`. Closing the window
+`$XDG_RUNTIME_DIR/app/io.github.Mars7x.Cubby/cubbyd.sock`. Closing the window
 leaves the service running. It exits after five minutes with nothing to do: no
 window, game, download, or installed game that updates by itself.
 
@@ -100,45 +100,45 @@ window, game, download, or installed game that updates by itself.
 
 | Crate | What it owns |
 | --- | --- |
-| `skiff-core` | The shared types: games, jobs, settings, preferences, save rules |
-| `skiff-proto` | The messages between window and service, and their framing |
-| `skiff-epic` | Epic's web services, manifests and chunks |
-| `skiff-steam` | Skiff's own Steam client, and reading an installed Steam's files. Other apps can use it as a git dependency |
-| `skiff-install` | The download engine, for any store: stage, check, resume, verify, remove |
-| `skiff-runner` | The command that starts a game, and finding Proton builds |
-| `skiffd` | The service |
-| `skiff-web` | The store's helper, and the window's side of talking to it |
-| `skiff` | The window |
+| `cubby-core` | The shared types: games, jobs, settings, preferences, save rules |
+| `cubby-proto` | The messages between window and service, and their framing |
+| `cubby-epic` | Epic's web services, manifests and chunks |
+| `cubby-steam` | Cubby's own Steam client, and reading an installed Steam's files. Other apps can use it as a git dependency |
+| `cubby-install` | The download engine, for any store: stage, check, resume, verify, remove |
+| `cubby-runner` | The command that starts a game, and finding Proton builds |
+| `cubbyd` | The service |
+| `cubby-web` | The store's helper, and the window's side of talking to it |
+| `cubby` | The window |
 
 ### Rules at the boundaries
 
-- `skiff-core` and `skiff-proto` do no I/O. The one exception is
-  `skiff_core::sandbox`, which reads what the Flatpak may reach.
+- `cubby-core` and `cubby-proto` do no I/O. The one exception is
+  `cubby_core::sandbox`, which reads what the Flatpak may reach.
 - The window never connects to the internet. Only the service, the crates it uses
   and the store's helper do.
-- The window depends on `skiff-core`, `skiff-proto` and `skiff-web`, never on the
+- The window depends on `cubby-core`, `cubby-proto` and `cubby-web`, never on the
   service's crates. If it needs something, that is a request in the protocol.
-- A store crate turns its service into `skiff-core` types and install plans.
+- A store crate turns its service into `cubby-core` types and install plans.
   Adding a store shouldn't change the window ([0018](decisions.md#0018-game-services)).
 - The service uses tokio. The window uses Skaera's executor and doesn't link
   tokio.
 
 ### Folders
 
-In `~/.var/app/io.github.Mars7x.Skiff/` (`skiffd/src/paths.rs`):
+In `~/.var/app/io.github.Mars7x.Cubby/` (`cubbyd/src/paths.rs`):
 
 | Folder | Holds |
 | --- | --- |
-| `config/skiff/` | Preferences |
-| `data/skiff/` | The library and accounts, `saves/`, `save-backups/`, `manifests/` (install records), `prefixes/`, `workshop/`, `tools/steam/` and, by default, `games/` |
+| `config/cubby/` | Preferences |
+| `data/cubby/` | The library and accounts, `saves/`, `save-backups/`, `manifests/` (install records), `prefixes/`, `workshop/`, `tools/steam/` and, by default, `games/` |
 | `data/Steam/` | The hidden Steam client, and Proton builds in `compatibilitytools.d/` |
 | `data/umu/` | umu's copy of the Steam Linux Runtime |
-| `.local/state/skiff/` | Logs, the download queue, the window's sort and sidebar |
-| `cache/skiff/` | Pictures, shader caches, looked-up lists, the store browser's profile |
+| `.local/state/cubby/` | Logs, the download queue, the window's sort and sidebar |
+| `cache/cubby/` | Pictures, shader caches, looked-up lists, the store browser's profile |
 
 ## The service
 
-Paths are in `crates/skiffd/src/`.
+Paths are in `crates/cubbyd/src/`.
 
 | Part | Where |
 | --- | --- |
@@ -155,7 +155,7 @@ Paths are in `crates/skiffd/src/`.
 | Notifications | `notify.rs` |
 
 - State files are written whole through a temporary file and a rename, so a
-  crash leaves the old file or the new one. A file from a newer Skiff is refused.
+  crash leaves the old file or the new one. A file from a newer Cubby is refused.
 - Each connection says `Hello` with its protocol version first. A malformed frame
   closes it.
 - A window more than 1,024 events behind is disconnected, and reloads.
@@ -185,14 +185,14 @@ Paths are in `crates/skiffd/src/`.
 - Steam's shader cache is replayed with Fossilize for this GPU and driver.
 - The hidden client is started for the first Steam game, and quits a minute after
   the last one exits.
-- Linux games see the usual `~/.config` and `~/.local/share`, kept in Skiff's
+- Linux games see the usual `~/.config` and `~/.local/share`, kept in Cubby's
   own folder, so their saves land where Steam Cloud and Ludusavi expect.
 - GameMode is asked for the game's own process through its portal.
   `gamemoderun` can't work inside the Steam runtime.
 
 ## The window
 
-Paths are in `crates/skiff/src/`.
+Paths are in `crates/cubby/src/`.
 
 | Part | Where |
 | --- | --- |
@@ -217,15 +217,15 @@ Paths are in `crates/skiff/src/`.
   alone would leave jagged edges.
 - The surface behind the sidebar and page paints no colour. Two layers at a
   rounded corner show as a light rim.
-- Restarting Skiff, after installing Gamescope or MangoHud, goes through the
+- Restarting Cubby, after installing Gamescope or MangoHud, goes through the
   Flatpak portal, since only a fresh sandbox sees them (`restart.rs`).
 
-To see Skiff's own window frame in sway, which draws its own by default, add this
-rule: `for_window [app_id="io.github.Mars7x.Skiff"] floating enable, border csd`.
+To see Cubby's own window frame in sway, which draws its own by default, add this
+rule: `for_window [app_id="io.github.Mars7x.Cubby"] floating enable, border csd`.
 
 ## The store's helper
 
-The window's side is plain Rust (`skiff-web/src/lib.rs`). The program that links
+The window's side is plain Rust (`cubby-web/src/lib.rs`). The program that links
 Chromium is built only with the `engine` feature, which the Flatpak uses. A plain
 `cargo build` leaves it out.
 
@@ -249,7 +249,7 @@ The permissions, and why each is there:
 | `--allow=multiarch` | 32-bit Windows games |
 | `--allow=per-app-dev-shm` | Shared memory between Steam, Wine and games |
 | `--allow=devel` | Wine and Steam's runtime use `ptrace` |
-| `--persist=.` | Files games write in the home folder, kept in Skiff's own |
+| `--persist=.` | Files games write in the home folder, kept in Cubby's own |
 | `--filesystem=/run/media`, `/media`, `/mnt` | Games on other drives |
 | `--filesystem=/run/udev:ro` | Noticing controllers |
 | `--filesystem=xdg-config/MangoHud:ro` | Your MangoHud settings |
@@ -266,7 +266,7 @@ The build compiles no C, with these exceptions:
 | Exception | Where |
 | --- | --- |
 | `ring`, for TLS | The service and its networking crates ([0002](decisions.md#0002-tls)) |
-| Chromium (CEF) | `skiff-web` with `engine` ([0017](decisions.md#0017-the-stores-web-view)) |
+| Chromium (CEF) | `cubby-web` with `engine` ([0017](decisions.md#0017-the-stores-web-view)) |
 | umu-launcher, in Python | Run when a game starts ([0005](decisions.md#0005-umu-launcher)) |
 | zypak, Fossilize, `vulkaninfo` | Built into the Flatpak |
 | Valve's Steam client | Downloaded and run hidden ([0023](decisions.md#0023-hidden-steam-client)) |
@@ -275,13 +275,13 @@ Before adding a dependency, look at `cargo tree -e build` for a new `cc`, `cmake
 or `bindgen`. Skaera's tree already has a `cc` that compiles nothing.
 
 Epic's and Steam's logos are their trademarks; see
-`crates/skiff/assets/icons/LICENSE`.
+`crates/cubby/assets/icons/LICENSE`.
 
 ## Known limits and workarounds
 
 Limits:
 
-- Steam Workshop items are downloaded by Skiff, and the hidden Steam client
+- Steam Workshop items are downloaded by Cubby, and the hidden Steam client
   doesn't know of them. Only a game told where they are finds them.
 - Cloud saves put in the hidden client's folder don't update its own record of
   what it synced (`remotecache.vdf`), so it may see a conflict.
@@ -294,31 +294,31 @@ you add one, mark it `Workaround:` in the code and add it here.
 
 ### Steam
 
-Paths are in `crates/skiffd/src/services/steam/` unless they start elsewhere.
+Paths are in `crates/cubbyd/src/services/steam/` unless they start elsewhere.
 
 | Workaround | Why | Goes when |
 | --- | --- | --- |
 | Signing the client out by editing its files (`client.rs`, `forget_hidden_steam_sign_in`) | It has no command for it | Valve adds one |
 | The client's state read from its registry and logs (`client.rs`, `active_user`, `latest_state`) | It can't be asked | It can be |
 | The end of its save upload read from its cloud log (`client.rs`, `exit_sync_finished`) | It doesn't say when it's done | It does |
-| Another Steam found by its port, 27036 (`client.rs`, `another_steam`) | The sandbox hides other apps | Skiff can see them |
+| Another Steam found by its port, 27036 (`client.rs`, `another_steam`) | The sandbox hides other apps | Cubby can see them |
 | Cloud saves written into the client's folder (`saves.rs`, `bring_down_other_saves`) | It fetches saves only for games it starts | It fetches them for any game |
 | Your status sent again after a game starts (`friends.rs`, `steam_keep_status`) | The client signs in as Online | It can start with a chosen status |
 | `TZ` set for the client (`client.rs`) | The Flatpak unsets it for Wine | Wine no longer needs that |
-| Palworld told Skiff's Workshop folder (`workshop.rs`, `OWN_WORKSHOP_SETTING`) | The client doesn't know Skiff's items | It does |
-| Early installs' start programs repaired (`installs.rs`, `repair_steam_launches`) | Skiffs from before 2026-12 saved some wrongly | No such install is left |
-| Anti-cheat read from the store page and Steam Deck report (`skiff-steam/src/library.rs`) | Steam's product info doesn't name it | It does |
-| Steam's store cookie made from Skiff's token (`mod.rs`) | There's no web sign-in for other clients | Valve offers one |
+| Palworld told Cubby's Workshop folder (`workshop.rs`, `OWN_WORKSHOP_SETTING`) | The client doesn't know Cubby's items | It does |
+| Early installs' start programs repaired (`installs.rs`, `repair_steam_launches`) | Cubbys from before 2026-12 saved some wrongly | No such install is left |
+| Anti-cheat read from the store page and Steam Deck report (`cubby-steam/src/library.rs`) | Steam's product info doesn't name it | It does |
+| Steam's store cookie made from Cubby's token (`mod.rs`) | There's no web sign-in for other clients | Valve offers one |
 
 ### Proton and umu
 
-Paths are in `crates/skiffd/src/` unless they start elsewhere.
+Paths are in `crates/cubbyd/src/` unless they start elsewhere.
 
 | Workaround | Why | Goes when |
 | --- | --- | --- |
 | Steam games start Proton without umu (`launch.rs`, `beside_steam`) | umu keeps a game away from Steam | umu can reach a running client |
 | umu asked daily for updates (`runners.rs`, `refresh_runners`) | Steam games don't start through it | As above |
-| Game fixes turned off for some builds (`skiff-runner/src/proton.rs`, `fixes_break_under_steam`) | Fixes made before 2026-11-20 crash beside Steam | No build in use has them |
+| Game fixes turned off for some builds (`cubby-runner/src/proton.rs`, `fixes_break_under_steam`) | Fixes made before 2026-11-20 crash beside Steam | No build in use has them |
 | umu's progress read from its output (`launch.rs`, `step_in`) | It reports none a program can read | It does |
 | Proton set up with a throwaway prefix (`runners.rs`, `run_setup`) | umu has no command that only downloads | It has one |
 | `pfx` links back to its prefix (`runners.rs`, `ready_prefix_folder`) | umu and Proton lay a prefix out differently | They agree |
@@ -332,23 +332,23 @@ Paths are in `crates/` or as given.
 
 | Workaround | Why | Goes when |
 | --- | --- | --- |
-| Which program opens a game's window is guessed from processor time (`skiffd/src/app_grid.rs`, `window_program`) | Wayland doesn't say who owns a window | It does |
-| How Proton names windows is told from its driver's text (`skiff-runner/src/proton.rs`, `names_windows_by_steam_app`) | Proton doesn't say | It does |
-| A game's processes found by their environment (`skiffd/src/runners.rs`, `launch_processes`) | Steam's runtime takes them out of Skiff's process group | Flatpak can signal them, or a launch has its own cgroup |
-| Hung Unreal games found by their log (`skiffd/src/closing.rs`) | Wine sometimes hangs at exit | It stops, or Skiff can see a game's windows |
-| Other Flatpaks listed through `flatpak-spawn --host` (`skiffd/src/flatpaks.rs`) | The sandbox hides them | A portal lists and starts apps |
-| The window restarts itself once to use less memory (`skiff/src/main.rs`, `lighter`) | Setting its environment while running needs `unsafe` | Skaera picks the GPU itself, and memory arenas can be limited safely |
-| The service's start and stop found by trying its socket (`skiff/src/client.rs`) | Nothing can be waited on | The socket can start the service |
+| Which program opens a game's window is guessed from processor time (`cubbyd/src/app_grid.rs`, `window_program`) | Wayland doesn't say who owns a window | It does |
+| How Proton names windows is told from its driver's text (`cubby-runner/src/proton.rs`, `names_windows_by_steam_app`) | Proton doesn't say | It does |
+| A game's processes found by their environment (`cubbyd/src/runners.rs`, `launch_processes`) | Steam's runtime takes them out of Cubby's process group | Flatpak can signal them, or a launch has its own cgroup |
+| Hung Unreal games found by their log (`cubbyd/src/closing.rs`) | Wine sometimes hangs at exit | It stops, or Cubby can see a game's windows |
+| Other Flatpaks listed through `flatpak-spawn --host` (`cubbyd/src/flatpaks.rs`) | The sandbox hides them | A portal lists and starts apps |
+| The window restarts itself once to use less memory (`cubby/src/main.rs`, `lighter`) | Setting its environment while running needs `unsafe` | Skaera picks the GPU itself, and memory arenas can be limited safely |
+| The service's start and stop found by trying its socket (`cubby/src/client.rs`) | Nothing can be waited on | The socket can start the service |
 
 ### The stores and the Flatpak
 
 | Workaround | Why | Goes when |
 | --- | --- | --- |
-| Skiff signs in to Epic and its chat as Epic's launcher (`skiff-epic/src/auth.rs`, `services/epic/presence.rs`) | Epic accepts no other clients | It does |
+| Cubby signs in to Epic and its chat as Epic's launcher (`cubby-epic/src/auth.rs`, `services/epic/presence.rs`) | Epic accepts no other clients | It does |
 | Epic's store told it lost focus after Install or Play (`services/epic/service.rs`, `HANDED_OFF`) | It would ask "Didn't work?" | It knows of other launchers |
-| Chromium runs on X11 (`skiff/src/web.rs`) | On Wayland it draws at the wrong scale | It keeps to the scale there |
-| Pasting into a store arrives as typing (`skiff-web`) | Chromium drawn off screen has no clipboard | It has one on Wayland |
-| Skiff's scrollbar sends wheel movements (`skiff/src/web.rs`) | Setting the scroll waits on a busy page | It doesn't |
+| Chromium runs on X11 (`cubby/src/web.rs`) | On Wayland it draws at the wrong scale | It keeps to the scale there |
+| Pasting into a store arrives as typing (`cubby-web`) | Chromium drawn off screen has no clipboard | It has one on Wayland |
+| Cubby's scrollbar sends wheel movements (`cubby/src/web.rs`) | Setting the scroll waits on a busy page | It doesn't |
 | Chromium's `chrome-sandbox` deleted (manifest) | It can't work in a Flatpak; zypak replaces it | CEF stops shipping it |
 | Chromium's library found through a path in the program (manifest) | zypak's sandboxes drop `LD_LIBRARY_PATH` | They keep it |
 | `archive.json` written by hand for CEF (manifest) | The `cef` crate checks its download by it | The crate doesn't need it |
@@ -360,12 +360,12 @@ Paths are in `crates/` or as given.
 No better way is expected for these:
 
 - The stores' headers and footers are hidden by selector (`TRIM` in
-  `skiff-web.rs`, and each service's `Shop`). A site redesign can break this
+  `cubby-web.rs`, and each service's `Shop`). A site redesign can break this
   without an error, so look at both stores now and then.
 - Epic's achievements and profiles come from its website's own service, which can
   change.
 - Steam's client version, protocol version and user agent are constants in
-  `skiff-steam`. Follow SteamKit when Valve changes them.
+  `cubby-steam`. Follow SteamKit when Valve changes them.
 - Some games are matched by title: save locations, anti-cheat lists and covers for
   your own games.
 - A Steam game's start program is guessed when Steam's product info names none
@@ -373,5 +373,5 @@ No better way is expected for these:
 - Redistributable installers' exit codes are read generously, and a failed one is
   tried at three starts at most.
 - The window and service compare versions in words (`version_refusal` in
-  `skiff-proto`). Every version must be able to read that one message, so never
+  `cubby-proto`). Every version must be able to read that one message, so never
   change its form.

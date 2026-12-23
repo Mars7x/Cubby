@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Cubby
+Comment=Install and play your Epic and Steam games
+Exec=cubby
+Icon=io.github.Mars7x.Cubby
+Terminal=false
+Categories=Game;PackageManager;
+Keywords=games;launcher;epic;steam;proton;
+StartupWMClass=io.github.Mars7x.Cubby

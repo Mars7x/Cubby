@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks that Skiff still builds with the Rust of Flathub's rust-stable SDK
+# Checks that Cubby still builds with the Rust of Flathub's rust-stable SDK
 # extension (decision 0022), which lags the toolchain rust-toolchain.toml
 # pins for everyday builds. Keep RUST in step with `rust-version` in
 # Cargo.toml and with the extension's version:

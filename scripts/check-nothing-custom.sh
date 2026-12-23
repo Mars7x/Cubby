@@ -1,5 +1,5 @@
 #!/bin/sh
-# Checks that Skiff's views compose Skaera's widgets and draw no controls of
+# Checks that Cubby's views compose Skaera's widgets and draw no controls of
 # their own (the "nothing custom" rule: docs/design.md, "Built from
 # widgets"). It fails on, in app code:
 #
@@ -13,7 +13,7 @@
 #     (`linear_gradient(`): every page, pane and dialog casts its shadows
 #     from Skaera's `ToolbarView`.
 #
-# Each is allowed only for drawing that is truly Skiff's own, marked where
+# Each is allowed only for drawing that is truly Cubby's own, marked where
 # it's drawn with a comment naming one of the kinds below:
 #
 #   // nothing-custom: <kind>, <why>
@@ -33,14 +33,14 @@
 #               conversation's own look; GTK and libadwaita have no widget
 #               for one.
 #
-# Run with the tests (`cargo test` runs it: crates/skiff/src/view/mod.rs),
+# Run with the tests (`cargo test` runs it: crates/cubby/src/view/mod.rs),
 # or alone: scripts/check-nothing-custom.sh
 set -eu
 cd "$(dirname "$0")/.."
 
 ALLOWED="qr-code game-art web-view message"
 
-find crates/skiff/src -name '*.rs' \
+find crates/cubby/src -name '*.rs' \
     ! -path '*/ui_tests.rs' ! -path '*/ui_tests/*' | sort |
     xargs awk -v allowed="$ALLOWED" '
 function marked(file, at,    i, kind, rest) {

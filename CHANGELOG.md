@@ -1,14 +1,20 @@
 # Changelog
 
-What changed in Skiff, newest first.
+What changed in Cubby, newest first.
 
 ## Unreleased
 
+### A new name
+
+- Skiff is now Cubby, with a bear for its icon.
+- `scripts/move-from-skiff.sh` brings over your games, saves and settings. You
+  sign in to Epic and Steam again once.
+
 ### ARM computers
 
-- Skiff runs on 64-bit ARM Linux, with a Flatpak of its own.
+- Cubby runs on 64-bit ARM Linux, with a Flatpak of its own.
 - Windows games run with Proton for ARM, beside Steam's own ARM client.
-- Linux games made for x86 run through FEX, Valve's translator, which Skiff
+- Linux games made for x86 run through FEX, Valve's translator, which Cubby
   installs from Steam when first needed. A game's ARM build is used if it has one.
 - Only what works on ARM is offered: no MangoHud, and no Proton made for x86.
 
@@ -24,12 +30,12 @@ What changed in Skiff, newest first.
 - Settings and the account card are dark grey rather than black, as other dialogs
   are.
 - With blur on in Settings, menus are frosted on every page.
-- About Skiff has a larger icon, and System details has Report a problem.
+- About Cubby has a larger icon, and System details has Report a problem.
 
 ### The library
 
 - Covers fill the row at every window size, with the same space between them.
-- Covers fade in as Skiff opens.
+- Covers fade in as Cubby opens.
 - The store's name has more room beside a game's title.
 
 ### Keyboard and screen readers
@@ -56,7 +62,7 @@ What changed in Skiff, newest first.
 
 ### For other apps
 
-- `skiff-steam` can search a game's Workshop, and its QR sign-in can name the app
+- `cubby-steam` can search a game's Workshop, and its QR sign-in can name the app
   asking. Other apps can use it as a git dependency.
 
 ## 0.1.0, 2026-12-14

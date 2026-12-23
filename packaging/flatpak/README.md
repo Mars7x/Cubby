@@ -1,7 +1,7 @@
-# Skiff's Flatpak
+# Cubby's Flatpak
 
-How to build Skiff's Flatpak, and what to update when something in it changes.
-Why Skiff is a Flatpak is in
+How to build Cubby's Flatpak, and what to update when something in it changes.
+Why Cubby is a Flatpak is in
 [decision 0022](../../docs/decisions.md#0022-flatpak), and each permission is
 explained in [Engineering](../../docs/engineering.md#the-flatpak).
 
@@ -28,8 +28,8 @@ To do the same by hand:
    ```sh
    flatpak run org.flatpak.Builder --user --install --force-clean \
      --state-dir=target/flatpak-state --install-deps-from=flathub \
-     target/flatpak-build packaging/flatpak/io.github.Mars7x.Skiff.yml
-   flatpak run io.github.Mars7x.Skiff
+     target/flatpak-build packaging/flatpak/io.github.Mars7x.Cubby.yml
+   flatpak run io.github.Mars7x.Cubby
    ```
 
 The build uses both folders as they are, uncommitted changes included.
@@ -38,7 +38,7 @@ The build uses both folders as they are, uncommitted changes included.
 
 | File | What it is |
 | --- | --- |
-| `io.github.Mars7x.Skiff.yml` | The manifest: runtime, permissions and everything built in |
+| `io.github.Mars7x.Cubby.yml` | The manifest: runtime, permissions and everything built in |
 | `cargo-sources.json` | Every Rust crate the build needs, so it can build offline |
 | `umu-arm-runtime-updates.patch` | Makes umu-launcher keep its ARM runtime up to date, until umu does so itself |
 

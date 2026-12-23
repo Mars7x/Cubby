@@ -1,0 +1,71 @@
+[package]
+name = "cubbyd"
+description = "Cubby's background service: the library, downloads, installs and running games"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+default = ["epic", "steam"]
+# Epic Games (decision 0018), with what only it uses: its chat. Off, Cubby
+# builds no Epic code.
+epic = [
+    "dep:cubby-epic",
+    "keyring",
+    "dep:tungstenite",
+    "dep:rustls",
+    "dep:webpki-roots",
+    "dep:quick-xml",
+    "dep:base64",
+]
+# Steam (decision 0021): Cubby's own client of Steam's servers. Off, Cubby
+# builds no Steam code.
+steam = ["dep:cubby-steam", "keyring"]
+# The system keyring, for services' sign-ins.
+keyring = ["dep:oo7", "dep:zeroize"]
+
+[dependencies]
+cubby-core.workspace = true
+cubby-proto.workspace = true
+image.workspace = true
+cubby-epic = { workspace = true, optional = true }
+cubby-steam = { workspace = true, optional = true }
+cubby-install.workspace = true
+cubby-runner.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Ludusavi's list of save locations (decision 0020): YAML, of which only the
+# library's games' entries are parsed. A maintained fork of serde_yaml.
+serde_norway = "0.9"
+# Fetching that list, as the rest of Cubby fetches (decision 0009).
+ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
+# The system keyring (Secret Service, or the portal in a sandbox), for the
+# services' sign-ins. Its async-io runtime, as the window's portal crate
+# uses, so the build's zbus keeps one runtime choice; it's driven from the
+# service's blocking threads.
+oo7 = { version = "0.7.3", default-features = false, features = ["async-std", "native_crypto"], optional = true }
+futures-lite.workspace = true
+# Desktop notifications when a download ends (`notify.rs`), through the
+# portal as the window's other portals go.
+ashpd.workspace = true
+zeroize = { version = "1", optional = true }
+# Free space on a drive before an install (statvfs), without unsafe code.
+rustix = { version = "1", default-features = false, features = ["fs", "process", "std"] }
+skaera-decode.workspace = true
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "signal", "time"] }
+# Epic's chat, for presence (decision 0016): XMPP over a WebSocket, TLS
+# through rustls with ring and the Mozilla roots as Cubby's HTTPS
+# (decision 0002); quick-xml reads its stanzas. All pure Rust.
+tungstenite = { version = "0.26", default-features = false, features = ["handshake", "__rustls-tls"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+webpki-roots = { version = "1", optional = true }
+quick-xml = { version = "0.41", optional = true }
+base64 = { version = "0.22", optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
