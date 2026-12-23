@@ -194,12 +194,7 @@ impl Skiff {
 
     /// Asks before signing out of `source`, saying all it signs out of
     /// (option CA).
-    pub(super) fn ask_to_sign_out(
-        &mut self,
-        source: Source,
-        window: &mut Window,
-        cx: &mut Context<'_, Skiff>,
-    ) {
+    pub(super) fn ask_to_sign_out(&mut self, source: Source, cx: &mut Context<'_, Skiff>) {
         let store = self.store.read(cx);
         let Some(service) = store.service(source) else {
             return;
@@ -228,17 +223,15 @@ impl Skiff {
                 choice: None,
                 second: None,
             },
-            window,
             cx,
         );
     }
 
     /// Stops signing in: the store goes on as it would have.
-    pub(super) fn cancel_sign_in(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn cancel_sign_in(&mut self, cx: &mut Context<'_, Skiff>) {
         if let Some(sign_in) = self.sign_in.take() {
             self.leave_shop_sign_in(sign_in.source, cx);
         }
-        window.focus(&self.focus);
         cx.notify();
     }
 
@@ -289,6 +282,8 @@ fn service_rows(
     let name = service.name.clone();
     // The service's own mark, in the text colour, as a row's icon.
     let mark = || icon(service.icon.clone(), 28., theme.text);
+    // Its button, whichever it is now, keeps the keyboard.
+    let button_focus = skiff.stops.get(format!("account-{key}"), cx);
     // The service's row starts with its mark.
     let with_mark = |row: ActionRow| row.prefix(mark()).build(theme).into_any_element();
 
@@ -300,10 +295,11 @@ fn service_rows(
                     .size(ButtonSize::Small)
                     .label("Sign out")
                     .build(theme)
+                    .track_focus(&button_focus)
                     .debug_selector(move || format!("sign-out-{key}"))
-                    .on_click(cx.listener(move |skiff, _, window, cx| {
-                        skiff.ask_to_sign_out(source, window, cx)
-                    })),
+                    .on_click(
+                        cx.listener(move |skiff, _, _, cx| skiff.ask_to_sign_out(source, cx)),
+                    ),
             );
         let mut rows = vec![with_mark(row)];
         rows.extend(client_row(skiff, source, theme, cx));
@@ -336,6 +332,7 @@ fn service_rows(
                     "Sign in"
                 })
                 .build(theme)
+                .track_focus(&button_focus)
                 .debug_selector(move || format!("sign-in-{key}"))
                 .on_click(cx.listener(move |skiff, _, window, cx| match way {
                     SignInWay::BrowserCode => skiff.start_sign_in(source, cx),
@@ -356,14 +353,15 @@ fn service_rows(
                 .size(ButtonSize::Small)
                 .label("Cancel")
                 .build(theme)
+                .track_focus(&button_focus)
                 .debug_selector(|| "cancel-sign-in".into())
-                .on_click(cx.listener(|skiff, _, window, cx| skiff.cancel_sign_in(window, cx))),
+                .on_click(cx.listener(|skiff, _, _, cx| skiff.cancel_sign_in(cx))),
         );
     let mut rows = vec![with_mark(waiting)];
     // Why the page's answer didn't sign in: the page stays in the store, to
     // try again.
     rows.extend(sign_in.error.clone().map(|error| {
-        div()
+        super::parts::spoken_error("sign-in-error", &error)
             .debug_selector(|| "sign-in-error".into())
             .pb(px(12.))
             .text_size(skaera::widgets::text::CAPTION.px())

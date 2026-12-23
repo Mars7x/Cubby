@@ -59,13 +59,14 @@ impl Skiff {
     /// Goes back to the first step.
     fn add_game_back(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
         self.adding = Some(AddGame::Choose);
-        self.refocus(window);
+        window.focus(&self.stops.get("add-flatpak", cx));
         cx.notify();
     }
 
     /// Lists the Flatpak games.
-    fn choose_flatpak(&mut self, cx: &mut Context<'_, Skiff>) {
+    fn choose_flatpak(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
         self.adding = Some(AddGame::Flatpaks(None));
+        window.focus(&self.stops.get("add-back", cx));
         cx.notify();
         self.refresh_flatpaks(cx);
     }
@@ -157,9 +158,9 @@ impl Skiff {
             input.select_all(cx);
             input
         });
-        let events = cx.subscribe_in(&title, window, |skiff, _, event, window, cx| match event {
-            TextInputEvent::Submitted => skiff.confirm_add_game(window, cx),
-            TextInputEvent::Cancelled => skiff.cancel_add_game(window, cx),
+        let events = cx.subscribe_in(&title, window, |skiff, _, event, _, cx| match event {
+            TextInputEvent::Submitted => skiff.confirm_add_game(cx),
+            TextInputEvent::Cancelled => skiff.cancel_add_game(cx),
             TextInputEvent::Changed => cx.notify(),
         });
         window.focus(&title.read(cx).focus_handle(cx));
@@ -188,15 +189,14 @@ impl Skiff {
         }
     }
 
-    pub(super) fn cancel_add_game(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn cancel_add_game(&mut self, cx: &mut Context<'_, Skiff>) {
         self.adding = None;
-        self.refocus(window);
         cx.notify();
     }
 
     /// Imports the program. Its page opens when the service answers; a
     /// refusal shows as a notice.
-    pub(super) fn confirm_add_game(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm_add_game(&mut self, cx: &mut Context<'_, Skiff>) {
         let Some(AddGame::Program(program)) = self.adding.take() else {
             return;
         };
@@ -223,7 +223,6 @@ impl Skiff {
             });
         })
         .detach();
-        self.refocus(window);
         cx.notify();
     }
 }
@@ -275,6 +274,7 @@ pub(super) fn guess_platform(executable: &Path) -> Platform {
 
 /// The dialog over a dimmed window, at its step.
 pub(super) fn dialog(
+    skiff: &Skiff,
     adding: &AddGame,
     phase: super::motion::Phase,
     over_art: bool,
@@ -286,7 +286,7 @@ pub(super) fn dialog(
     let palette = super::dialog_palette(theme, over_art);
     let theme = &skaera::widgets::dialog::content_palette(&palette);
     let (title, back, body): (&str, bool, AnyElement) = match adding {
-        AddGame::Choose => ("Add game", false, choose(theme, cx)),
+        AddGame::Choose => ("Add game", false, choose(skiff, theme, cx)),
         AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(list.as_deref(), theme, cx)),
         AddGame::Program(program) => ("Program", true, program_step(program, theme, cx)),
     };
@@ -295,8 +295,8 @@ pub(super) fn dialog(
         .title(title)
         .palette(&palette)
         .phase(phase)
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.cancel_add_game(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.cancel_add_game(cx));
         })
         .content_width(400.)
         .when(back, |dialog| {
@@ -304,6 +304,7 @@ pub(super) fn dialog(
                 skaera::widgets::navigation::back_button(
                     "add-back", None, "back", false, theme, cx,
                 )
+                .track_focus(&skiff.stops.get("add-back", cx))
                 .on_click(cx.listener(|skiff, _, window, cx| skiff.add_game_back(window, cx))),
             )
         });
@@ -312,8 +313,8 @@ pub(super) fn dialog(
         let add = cx.entity().downgrade();
         dialog
             .action("confirm-add", "Add", ResponseAppearance::Suggested)
-            .on_action(move |window, cx| {
-                let _ = add.update(cx, |skiff, cx| skiff.confirm_add_game(window, cx));
+            .on_action(move |_, cx| {
+                let _ = add.update(cx, |skiff, cx| skiff.confirm_add_game(cx));
             })
     } else {
         dialog.close_button(true)
@@ -322,7 +323,7 @@ pub(super) fn dialog(
 }
 
 /// Two rows to choose between: Flatpak and Program.
-fn choose(theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyElement {
+fn choose(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyElement {
     let row = |id: &'static str, glyph: &'static str, label: &'static str, line: &'static str| {
         ActionRow::new(label)
             .id(id)
@@ -337,8 +338,9 @@ fn choose(theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyElement {
                 "Flatpak",
                 "A game installed from Flathub or another remote",
             )
-            .on_click(cx.listener(|skiff, _, _, cx| skiff.choose_flatpak(cx)))
-            .build(theme),
+            .on_click(cx.listener(|skiff, _, window, cx| skiff.choose_flatpak(window, cx)))
+            .build(theme)
+            .track_focus(&skiff.stops.get("add-flatpak", cx)),
         )
         .row(
             row(
@@ -391,6 +393,7 @@ fn flatpaks(list: Option<&[Flatpak]>, theme: &Theme, cx: &mut Context<'_, Skiff>
             .chosen(flatpak.added)
             .build(theme)
             .debug_selector(move || id.clone())
+            .aria_disabled(flatpak.added)
             .when(!flatpak.added, |button| {
                 button.on_click(
                     cx.listener(move |skiff, _, _, cx| skiff.add_flatpak(app.clone(), cx)),

@@ -60,7 +60,7 @@ opens it, and Back returns to the sidebar.
 Choose a cover to open the game's page. Installed games come first; the rest
 are faded.
 
-- Search: press Ctrl+F, or start typing.
+- Search: press Ctrl+F, or start typing. Enter goes to the first game found.
 - Sort by title, recently played, most played or size on disk.
 - Favourites: press the heart on a game's page.
 
@@ -266,7 +266,8 @@ games stay.
 
 | Keys | What they do |
 | --- | --- |
-| Ctrl+F, or start typing | Search the library |
+| Ctrl+F, or start typing | Search the library. Ctrl+F again closes it |
+| Enter or Down, in the search | First game found |
 | Ctrl+, | Settings |
 | Ctrl+? | Keyboard shortcuts |
 | Ctrl+W or Ctrl+Q | Close the window |
@@ -277,9 +278,15 @@ games stay.
 | Arrow keys | Move between games, places and buttons |
 | Home or End | First or last game |
 | Page Up or Page Down | Move a screen up or down |
-| Enter | Open the game |
-| Escape | Close search, a menu or a dialog, or leave a game's page |
-| Backspace | Leave a game's page or a profile |
+| Enter | Open the game, or press the chosen button |
+| Escape | Close a menu or a dialog, leave a game or a profile, or close search: one at a time |
+| Backspace | Leave a game or a profile |
+| Ctrl+L | Go from a shop's page to the header |
+
+A game opens on Play or Install, and going back returns to its cover.
+
+On a shop's page, the website has the keyboard, with Tab and Escape. Ctrl+L
+leaves it. Back, Forward, Settings and closing the window work there as elsewhere.
 
 A mouse's back and forward buttons work too.
 

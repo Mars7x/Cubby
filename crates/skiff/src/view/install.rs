@@ -248,9 +248,8 @@ impl Skiff {
         self.installing.is_some()
     }
 
-    pub(super) fn close_install(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_install(&mut self, cx: &mut Context<'_, Skiff>) {
         self.installing = None;
-        self.refocus(window);
         cx.notify();
     }
 
@@ -314,7 +313,7 @@ impl Skiff {
 
     /// Queues the install where chosen, and closes the dialog. A refusal
     /// shows as a notice.
-    pub(super) fn confirm_install(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm_install(&mut self, cx: &mut Context<'_, Skiff>) {
         let Some(installing) = self.installing.as_ref() else {
             return;
         };
@@ -356,7 +355,7 @@ impl Skiff {
             }
         };
         self.store.update(cx, |store, cx| store.send(request, cx));
-        self.close_install(window, cx);
+        self.close_install(cx);
     }
 }
 
@@ -491,7 +490,7 @@ pub(super) fn dialog(
         }
     };
 
-    let close = cx.entity().downgrade();
+    let (close, enter) = (cx.entity().downgrade(), cx.entity().downgrade());
     // On the shared dialog's surface, centred in the window as it's laid
     // out, on whole device pixels: its title and × in its header.
     Dialog::new("install")
@@ -503,8 +502,12 @@ pub(super) fn dialog(
         .close_button(true)
         .palette(&palette)
         .phase(phase)
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.close_install(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.close_install(cx));
+        })
+        // Enter, until the keyboard is on something of its own.
+        .on_enter(move |_, cx| {
+            let _ = enter.update(cx, |skiff, cx| skiff.confirm_install(cx));
         })
         .content_width(560.)
         // In a short window the middle scrolls; the heading and Install stay.
@@ -582,7 +585,7 @@ fn ready(
         _ => unknown.to_owned(),
     };
     let figure = |label: SharedString, value: String, first: bool| {
-        div()
+        super::parts::readable(format!("figure-{label}"), format!("{label}: {value}"))
             .flex_1()
             .min_w_0()
             .px(px(16.))
@@ -714,10 +717,12 @@ fn ready(
                 .primary()
                 .icon(if moving { "folder" } else { "download" })
                 .label(label)
+                .disabled(!can)
                 .build(theme)
                 .debug_selector(|| "confirm-install".into())
-                .when(!can, |button| button.opacity(0.5))
-                .on_click(cx.listener(|skiff, _, window, cx| skiff.confirm_install(window, cx))),
+                .when(can, |button| {
+                    button.on_click(cx.listener(|skiff, _, _, cx| skiff.confirm_install(cx)))
+                }),
         );
 
     // The build's optional parts, ticked as chosen.

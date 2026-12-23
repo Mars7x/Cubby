@@ -36,6 +36,7 @@ mod library;
 mod menu;
 pub(crate) mod motion;
 mod navigation;
+mod pages;
 mod parts;
 mod password_sign_in;
 mod profile;

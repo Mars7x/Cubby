@@ -562,7 +562,9 @@ fn title_row(
             .install
             .installation()
             .is_some_and(|installation| installation.update.is_some());
-    // The page's main action, in whichever of its forms, is a capsule.
+    // The page's main action, in whichever of its forms, is a capsule. The
+    // keyboard stays on it as it changes.
+    let main = skiff.stops.get(super::pages::MAIN_ACTION, cx);
     let action = if installed && running {
         // While it runs, Play becomes Stop (option AG), in plain fill.
         let (id, store) = (game.id.clone(), skiff.store.clone());
@@ -572,6 +574,7 @@ fn title_row(
             .label("Stop")
             .build(theme)
             .debug_selector(|| "stop".into())
+            .track_focus(&main)
             .on_click(move |_, _, cx| store.update(cx, |store, cx| store.stop(id.clone(), cx)))
     } else if update_ready && !starting {
         // Queued as an update that came on its own would be; while it runs,
@@ -586,6 +589,7 @@ fn title_row(
             // Skaera: an accessible name of its own, saying which game.
             .aria_label(format!("Update {}", game.title))
             .debug_selector(|| "main-action".into())
+            .track_focus(&main)
             .on_click(move |_, _, cx| {
                 store.update(cx, |store, cx| store.update_game(id.clone(), cx))
             })
@@ -599,6 +603,7 @@ fn title_row(
             .label(label)
             .build(theme)
             .debug_selector(|| "main-action".into())
+            .track_focus(&main)
             .on_click(cx.listener(|skiff, _, _, cx| skiff.play(cx)))
     } else {
         Button::new("install")
@@ -608,6 +613,7 @@ fn title_row(
             .label("Install")
             .build(theme)
             .debug_selector(|| "main-action".into())
+            .track_focus(&main)
             .on_click(cx.listener(|skiff, _, _, cx| skiff.play(cx)))
     };
 
@@ -702,7 +708,7 @@ fn title_row(
         .gap(px(if phone { 6. } else { 8. }))
         .min_w_0()
         .child(
-            div()
+            super::parts::heading("game-title", 1, game.title.clone())
                 // Smaller on a phone, beside the smaller cover: there a
                 // short title such as "A Short Hike" keeps to one line.
                 .text_size(px(if phone { 24. } else { 40. }))
@@ -844,12 +850,16 @@ fn job_action(
     use skiff_core::{JobKind, JobState, ProgressPhase};
     let id = job.id;
     let store = skiff.store.clone();
+    let main = skiff.stops.get(super::pages::MAIN_ACTION, cx);
+    // Pause, Resume and Cancel in one place, the keyboard staying there.
+    let beside = skiff.stops.get("job-control", cx);
     let busy = |label: String| {
         Button::new("job-busy")
             .busy(true)
             .label(label)
             .build(theme)
             .debug_selector(|| "job-busy".into())
+            .track_focus(&main)
             .into_any_element()
     };
     let control = |key: &'static str, glyph: &'static str, label: &'static str| {
@@ -860,6 +870,7 @@ fn job_action(
             .label(label)
             .build(theme)
             .debug_selector(move || key.into())
+            .track_focus(&beside)
     };
     match (&job.kind, &job.state) {
         (JobKind::Uninstall { .. }, _) => (busy("Uninstalling…".into()), None),
@@ -878,7 +889,10 @@ fn job_action(
                     .icon("history")
                     .label("Queued")
                     .build(theme)
+                    // It only says so: Cancel is beside it.
+                    .aria_disabled(true)
                     .debug_selector(|| "job-queued".into())
+                    .track_focus(&main)
                     .into_any_element(),
                 Some(cancel),
             )
@@ -971,6 +985,7 @@ fn progress_pill(
         .build(theme)
         .w(px(width))
         .debug_selector(|| "job-progress".into())
+        .track_focus(&skiff.stops.get(super::pages::MAIN_ACTION, cx))
         .on_click(cx.listener(|skiff, _, _, cx| {
             skiff.choose_place(super::navigation::Place::Downloads, cx)
         }))
@@ -1056,7 +1071,16 @@ fn starting_card(
             ),
             std::cmp::Ordering::Greater => (waiting(), doing.into(), true, None),
         };
-        div()
+        // The step under way is read out as each comes.
+        let words = if index == progress.done {
+            super::parts::spoken("start-step-now", doing)
+        } else {
+            super::parts::readable(
+                format!("start-step-{index}"),
+                if index < progress.done { done } else { doing },
+            )
+        };
+        words
             .debug_selector(move || format!("start-step-{index}"))
             .flex()
             .gap(px(12.))
@@ -1155,7 +1179,7 @@ fn stats(skiff: &Skiff, game: &Game, phone: bool, theme: &Theme, cx: &skaera::Ap
         .gap_y(px(12.))
         .debug_selector(|| "stats".into())
         .children(stats.into_iter().enumerate().map(|(at, (label, value))| {
-            div()
+            super::parts::readable(format!("stat-{at}"), format!("{label}: {value}"))
                 .flex()
                 .flex_col()
                 .gap(px(2.))

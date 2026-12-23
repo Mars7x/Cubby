@@ -16,8 +16,8 @@ What changed in Skiff, newest first.
 
 - Swipe right to go back and left to go forward, with two fingers on a touchpad
   or one on a touchscreen. The page follows your fingers.
-- New icons, shared with Aera and Henday. Steam and Epic Games have their own
-  logos in the sidebar.
+- New icons, shared with Aera and Henday. In the sidebar, Steam and Epic Games
+  have their logos in outline, and their shops a bag with the logo's mark.
 - Every button with only an icon says what it does when the pointer rests on it.
 - Places in the sidebar no longer show counts. Badges for messages, downloads and
   sales stay.
@@ -30,6 +30,23 @@ What changed in Skiff, newest first.
 - Covers fill the row at every window size, with the same space between them.
 - Covers fade in as Skiff opens.
 - The store's name has more room beside a game's title.
+
+### Keyboard and screen readers
+
+- A game opens on Play or Install, and a profile on its first control. Going back
+  returns to where you were.
+- Dialogs keep the keyboard from step to step and give it back as they close.
+- Shortcuts no longer change the page behind an open dialog or menu.
+- Enter in the Install dialog no longer installs while another control is in use.
+- Escape goes back one step at a time: from a game found by searching, to the
+  results.
+- Enter or Down in the search goes to the first game found.
+- Home and End reach the first and last game.
+- A shop's page can be reached with Tab and left with Ctrl+L.
+- A profile's games open by keyboard.
+- The window that starts a game from the desktop works by keyboard.
+- Screen readers hear what a cover shows, achievements, news, messages, errors and
+  what's under way.
 
 ### Downloads
 

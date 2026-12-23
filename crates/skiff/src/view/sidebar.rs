@@ -180,22 +180,18 @@ pub(super) fn sidebar(
         });
     // Built first: the place rows below borrow `cx` for their clicks.
     let card = current_card(current, theme, cx);
-    let mut shops_by_row: std::collections::HashMap<ElementId, skiff_core::Source> =
+    let mut places_by_row: std::collections::HashMap<ElementId, Place> =
         std::collections::HashMap::new();
     // Each place by its name alone: no counts beside them.
     let mut place = |place: Place, icon_name: &'static str| {
         let chosen = skiff.place == place;
         let title = titles.get(&place).cloned().unwrap_or_default();
-        let id = ElementId::Name(title.clone());
-        if let Some(source) = place.shop() {
-            shops_by_row.insert(id.clone(), source);
-        }
-        let row = SidebarItem::new(id, title);
-        let row = match logo(place) {
-            Some(logo) => row.logo(logo),
-            None => row.icon(icon_name),
-        };
-        row.selected(chosen)
+        // By the place, not its title: two services each have a Wishlist.
+        let id = ElementId::Name(super::pages::place_row(place));
+        places_by_row.insert(id.clone(), place);
+        SidebarItem::new(id, title)
+            .icon(service_icon(place).unwrap_or(icon_name))
+            .selected(chosen)
             .on_activate(cx.listener(move |skiff, _, _, cx| skiff.choose_place(place, cx)))
     };
     // Your library, then each service's ("Libraries"), then you (friends
@@ -204,7 +200,7 @@ pub(super) fn sidebar(
     let yours = SidebarSection::new()
         .item(place(Place::All, "library"))
         .item(place(Place::Favourites, "heart"));
-    // Each service by its logo, and its shop by the logo on a bag.
+    // Each service by its logo, and its shop by a bag with its mark.
     let mut libraries = SidebarSection::titled("Libraries").items(
         services
             .iter()
@@ -268,14 +264,17 @@ pub(super) fn sidebar(
         places = places.footer(card);
     }
     let places = places.build_with(theme, |id, row| {
-        let selector = match id {
-            ElementId::Name(title) => format!("place-{title}"),
-            _ => String::new(),
+        let Some(place) = places_by_row.get(id).copied() else {
+            return row;
         };
+        let selector = format!(
+            "place-{}",
+            titles.get(&place).map_or("", SharedString::as_ref)
+        );
         // A shop's browser starts under the pointer, ready by the click.
-        let shop = shops_by_row.get(id).copied();
         row.debug_selector(move || selector)
-            .when_some(shop, |row, source| {
+            .track_focus(&skiff.stops.get(super::pages::place_row(place), cx))
+            .when_some(place.shop(), |row, source| {
                 row.on_hover(cx.listener(move |skiff, hovered: &bool, _, cx| {
                     if *hovered {
                         skiff.ready_shop(source, cx);
@@ -430,7 +429,7 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
             "menu-shortcuts",
             "Keyboard shortcuts",
             Some("ctrl-?"),
-            |skiff, window, cx| skiff.open_shortcuts(window, cx),
+            |skiff, _, cx| skiff.open_shortcuts(cx),
         ))
         .item(item(
             "menu-about",
@@ -442,9 +441,7 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
             "menu-settings",
             "Settings",
             Some("ctrl-,"),
-            |skiff, window, cx| {
-                skiff.open_settings(super::settings_page::SettingsPage::General, window, cx)
-            },
+            |skiff, _, cx| skiff.open_settings(super::settings_page::SettingsPage::General, cx),
         ));
     MenuButton::new("main-menu")
         .icon("open-menu")
@@ -461,12 +458,13 @@ fn main_menu(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyEl
         .into_any_element()
 }
 
-/// A service's logo for its library, or that logo on a bag for its shop.
-fn logo(place: Place) -> Option<&'static str> {
+/// A service's logo in outline for its library, or a bag with its mark for its
+/// shop: drawn as the icons around them are, at their size.
+fn service_icon(place: Place) -> Option<&'static str> {
     use skiff_core::Source;
     match place {
-        Place::Games(Source::Epic) => Some("epic"),
-        Place::Games(Source::Steam) => Some("steam"),
+        Place::Games(Source::Epic) => Some("epic-outline"),
+        Place::Games(Source::Steam) => Some("steam-outline"),
         Place::Shop(Source::Epic) => Some("epic-store"),
         Place::Shop(Source::Steam) => Some("steam-store"),
         _ => None,

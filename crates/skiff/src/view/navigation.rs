@@ -55,7 +55,7 @@ impl Skiff {
             // too: else Forward after this would reopen that profile.
             self.forward.clear();
             self.profile_forward.clear();
-            self.page_scroll.set_offset(skaera::Point::default());
+            self.page_scroll = skaera::ScrollHandle::new();
             // Search belongs to the place it was opened over.
             if before.place != after.place {
                 self.leave_search(cx);
@@ -203,8 +203,7 @@ impl Skiff {
     }
 
     /// What's drawn by `draw` with the page on top taken off: the one Back
-    /// goes to, for a swipe to uncover. It scrolls by itself, from the top,
-    /// as it will be once gone back to.
+    /// goes to, for a swipe to uncover, scrolled as it was left.
     pub(super) fn drawn_under<T>(&mut self, draw: impl FnOnce(&mut Skiff) -> T) -> T {
         let (profile, profile_game, game) = (
             self.profile.clone(),
@@ -214,7 +213,10 @@ impl Skiff {
         if self.profile_game.take().is_none() && self.profile.take().is_none() {
             self.game = None;
         }
+        let top = std::mem::take(&mut self.under_scroll);
+        self.under_scroll = self.scroll_under().unwrap_or_default();
         let drawn = self.scrolling_apart(draw);
+        self.under_scroll = top;
         (self.profile, self.profile_game, self.game) = (profile, profile_game, game);
         drawn
     }
@@ -313,7 +315,7 @@ impl Skiff {
         }
         self.game = game;
         self.tab = location.tab;
-        self.page_scroll.set_offset(skaera::Point::default());
+        self.page_scroll = skaera::ScrollHandle::new();
         cx.notify();
     }
 

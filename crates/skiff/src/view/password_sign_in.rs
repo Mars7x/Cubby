@@ -95,33 +95,25 @@ impl Skiff {
                         window.focus(&dialog.password.read(cx).focus_handle(cx));
                     }
                 }
-                TextInputEvent::Cancelled => skiff.close_password_sign_in(window, cx),
+                TextInputEvent::Cancelled => skiff.close_password_sign_in(cx),
                 TextInputEvent::Changed => cx.notify(),
             }),
-            cx.subscribe_in(
-                &password,
-                window,
-                |skiff, _, event, window, cx| match event {
-                    TextInputEvent::Submitted => skiff.send_password(cx),
-                    TextInputEvent::Cancelled => skiff.close_password_sign_in(window, cx),
-                    TextInputEvent::Changed => cx.notify(),
-                },
-            ),
-            cx.subscribe_in(
-                &code,
-                window,
-                |skiff, input, event, window, cx| match event {
-                    TextInputEvent::Submitted => skiff.send_sign_in_code(cx),
-                    TextInputEvent::Cancelled => skiff.close_password_sign_in(window, cx),
-                    TextInputEvent::Changed => {
-                        let typed = input.read(cx).text().trim().len();
-                        if typed == CODE_LENGTH {
-                            skiff.send_sign_in_code(cx);
-                        }
-                        cx.notify();
+            cx.subscribe_in(&password, window, |skiff, _, event, _, cx| match event {
+                TextInputEvent::Submitted => skiff.send_password(cx),
+                TextInputEvent::Cancelled => skiff.close_password_sign_in(cx),
+                TextInputEvent::Changed => cx.notify(),
+            }),
+            cx.subscribe_in(&code, window, |skiff, input, event, _, cx| match event {
+                TextInputEvent::Submitted => skiff.send_sign_in_code(cx),
+                TextInputEvent::Cancelled => skiff.close_password_sign_in(cx),
+                TextInputEvent::Changed => {
+                    let typed = input.read(cx).text().trim().len();
+                    if typed == CODE_LENGTH {
+                        skiff.send_sign_in_code(cx);
                     }
-                },
-            ),
+                    cx.notify();
+                }
+            }),
         ];
         window.focus(&name.read(cx).focus_handle(cx));
         self.password_sign_in = Some(PasswordSignIn {
@@ -275,11 +267,16 @@ impl Skiff {
             SignInStep::NeedsApproval { or_code } => {
                 dialog.step = Step::Approval { or_code: *or_code };
                 dialog.error = None;
+                if *or_code {
+                    window.focus(&self.stops.get("use-a-code", cx));
+                }
             }
             SignInStep::WrongCode => {
                 dialog.error = Some("That code is wrong, or has expired".into());
             }
             SignInStep::Failed(why) => {
+                // The password was forgotten as it was sent.
+                window.focus(&dialog.password.read(cx).focus_handle(cx));
                 dialog.step = Step::Form;
                 dialog.busy = false;
                 dialog.error = Some(why.clone().into());
@@ -288,7 +285,6 @@ impl Skiff {
             }
             SignInStep::Done => {
                 self.password_sign_in = None;
-                self.refocus(window);
             }
         }
         cx.notify();
@@ -304,18 +300,13 @@ impl Skiff {
     }
 
     /// Closes the dialog and gives up the sign-in.
-    pub(super) fn close_password_sign_in(
-        &mut self,
-        window: &mut Window,
-        cx: &mut Context<'_, Skiff>,
-    ) {
+    pub(super) fn close_password_sign_in(&mut self, cx: &mut Context<'_, Skiff>) {
         if let Some(dialog) = self.password_sign_in.take() {
             let source = dialog.source;
             self.store.update(cx, |store, cx| {
                 store.send(Request::CancelSignIn(source), cx)
             });
         }
-        self.refocus(window);
         cx.notify();
     }
 
@@ -334,6 +325,7 @@ impl Skiff {
 
 /// The dialog over a dimmed window.
 pub(super) fn dialog(
+    skiff: &Skiff,
     dialog: &PasswordSignIn,
     phase: super::motion::Phase,
     name: &str,
@@ -353,10 +345,10 @@ pub(super) fn dialog(
     let body = match &dialog.step {
         Step::Form => form(dialog, name, theme, cx),
         Step::Code { email } => code_step(dialog, email.as_deref(), name, theme, cx),
-        Step::Approval { or_code } => approval_step(*or_code, name, theme, cx),
+        Step::Approval { or_code } => approval_step(skiff, *or_code, name, theme, cx),
     };
     let error = dialog.error.clone().map(|error| {
-        div()
+        super::parts::spoken_error("password-sign-in-error", &error)
             .text_size(skaera::widgets::text::SECONDARY.px())
             .font_weight(FontWeight::NORMAL)
             .text_color(theme.error)
@@ -369,8 +361,8 @@ pub(super) fn dialog(
         .close_button(true)
         .palette(&palette)
         .phase(phase)
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.close_password_sign_in(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.close_password_sign_in(cx));
         })
         .content_width(if dialog.step == Step::Form {
             560.
@@ -518,7 +510,7 @@ fn code_step(
         )
         .when(dialog.busy, |step| {
             step.child(
-                div()
+                super::parts::spoken("sign-in-checking", "Checking…")
                     .text_size(skaera::widgets::text::SECONDARY.px())
                     .text_color(theme.muted)
                     .child("Checking…"),
@@ -528,6 +520,7 @@ fn code_step(
 }
 
 fn approval_step(
+    skiff: &Skiff,
     or_code: bool,
     name: &str,
     theme: &Theme,
@@ -553,7 +546,8 @@ fn approval_step(
                 LinkButton::new("use-a-code", "", "Enter a code instead")
                     .external(false)
                     .on_click(cx.listener(|skiff, _, window, cx| skiff.use_a_code(window, cx)))
-                    .build(theme, cx),
+                    .build(theme, cx)
+                    .track_focus(&skiff.stops.get("use-a-code", cx)),
             )
         })
         .into_any_element()

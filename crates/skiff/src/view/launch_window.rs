@@ -26,6 +26,9 @@ pub(crate) struct LaunchWindow {
     asked: bool,
     /// Why it couldn't start.
     failed: Option<String>,
+    /// The window's own keyboard focus, and the ring round what has it.
+    focus: skaera::FocusHandle,
+    ring: skaera::widgets::focus::Ring,
 }
 
 impl LaunchWindow {
@@ -42,11 +45,15 @@ impl LaunchWindow {
             cx.notify();
         })
         .detach();
+        let focus = cx.focus_handle();
+        window.focus(&focus);
         LaunchWindow {
             store,
             game,
             asked: false,
             failed: None,
+            focus,
+            ring: Default::default(),
         }
     }
 
@@ -78,6 +85,15 @@ impl LaunchWindow {
         cx.notify();
     }
 
+    /// Closes: as Cancel while it starts, as Close once it couldn't.
+    fn close(&mut self, cx: &mut Context<'_, Self>) {
+        if self.failed.is_some() {
+            cx.quit();
+        } else {
+            self.cancel(cx);
+        }
+    }
+
     /// Stops the start and closes.
     fn cancel(&mut self, cx: &mut Context<'_, Self>) {
         let game = self.game.clone();
@@ -97,7 +113,7 @@ impl LaunchWindow {
 }
 
 impl Render for LaunchWindow {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         // Frosted glass, as menus and dialogs are: the palette made for it,
         // washes of white that let the blur show through.
         let theme = cx.global::<Theme>().on_glass();
@@ -111,32 +127,50 @@ impl Render for LaunchWindow {
             .map(|starting| &starting.progress);
         // The step under way, with how far where it can tell, and the whole
         // start's share done, each step an equal part.
-        let (doing, share) = match (&self.failed, progress) {
-            (Some(why), _) => (why.clone(), None),
+        let (step, doing, share) = match (&self.failed, progress) {
+            (Some(why), _) => ("", why.clone(), None),
             (None, Some(progress)) => {
                 let steps = progress.plan.len() + 1;
-                let doing = progress
+                let step = progress
                     .plan
                     .get(progress.done)
                     .map_or("Starting the game", |step| {
                         super::game::start_step_words(*step).0
                     });
                 let doing = match progress.percent {
-                    Some(percent) => format!("{doing}, {percent}%"),
-                    None => doing.to_owned(),
+                    Some(percent) => format!("{step}, {percent}%"),
+                    None => step.to_owned(),
                 };
                 let within = f32::from(progress.percent.unwrap_or(0)) / 100.;
                 let share = (progress.done as f32 + within) / steps as f32;
-                (doing, Some((share, progress.done + 1, steps)))
+                (step, doing, Some((share, progress.done + 1, steps)))
             }
-            (None, None) => ("Getting ready".to_owned(), None),
+            (None, None) => ("Getting ready", "Getting ready".to_owned(), None),
         };
         let picture = game
             .as_ref()
             .and_then(|game| game.art.cover.clone().or_else(|| game.art.icon.clone()));
         let failed = self.failed.is_some();
+        // The step alone, not each percent, is read out; why it failed, at
+        // once.
+        let spoken = match &self.failed {
+            Some(why) => super::parts::spoken_error("launch-step", &why.clone().into()),
+            None => super::parts::spoken("launch-step", step),
+        };
+        self.ring.begin();
+        self.ring.follow_focus(true);
 
         div()
+            // Its keys: Escape, and what closes Skiff's window.
+            .key_context("Skiff")
+            .track_focus(&self.focus)
+            .on_action(cx.listener(|this, _: &super::root::CloseWindow, _, cx| this.close(cx)))
+            .on_key_down(cx.listener(|this, event: &skaera::KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" && !event.keystroke.modifiers.modified() {
+                    this.close(cx);
+                }
+            }))
+            .relative()
             .size_full()
             .p(px(18.))
             .flex()
@@ -185,7 +219,7 @@ impl Render for LaunchWindow {
                                     .child(title),
                             )
                             .child(
-                                div()
+                                spoken
                                     .debug_selector(|| "launch-step".into())
                                     .text_size(skaera::widgets::text::SECONDARY.px())
                                     .text_color(if failed { theme.error } else { theme.muted })
@@ -245,6 +279,10 @@ impl Render for LaunchWindow {
                             .on_click(cx.listener(|this, _, _, cx| this.cancel(cx)))
                             .into_any_element()
                     }),
+            )
+            .child(
+                self.ring
+                    .overlay(window.focus_visible(), skaera::widgets::motion::animate(cx)),
             )
     }
 }

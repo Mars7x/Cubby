@@ -41,13 +41,7 @@ impl SettingsPage {
 
 impl Skiff {
     /// Opens Settings at `page`.
-    pub(super) fn open_settings(
-        &mut self,
-        page: SettingsPage,
-        window: &mut Window,
-        cx: &mut Context<'_, Skiff>,
-    ) {
-        self.refocus(window);
+    pub(super) fn open_settings(&mut self, page: SettingsPage, cx: &mut Context<'_, Skiff>) {
         if self.settings != Some(page) {
             self.settings_scroll
                 .set_offset(skaera::point(skaera::px(0.), skaera::px(0.)));
@@ -56,9 +50,8 @@ impl Skiff {
         cx.notify();
     }
 
-    pub(super) fn close_settings(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_settings(&mut self, cx: &mut Context<'_, Skiff>) {
         if self.settings.take().is_some() {
-            self.refocus(window);
             cx.notify();
         }
     }
@@ -110,13 +103,13 @@ pub(super) fn dialog(
                     theme,
                 )),
         )
-        .on_page(move |index: &usize, window, cx| {
+        .on_page(move |index: &usize, _, cx| {
             if let Some(page) = SettingsPage::ALL.get(*index).copied() {
-                let _ = entity.update(cx, |skiff, cx| skiff.open_settings(page, window, cx));
+                let _ = entity.update(cx, |skiff, cx| skiff.open_settings(page, cx));
             }
         })
-        .on_close(move |window, cx| {
-            let _ = closing.update(cx, |skiff, cx| skiff.close_settings(window, cx));
+        .on_close(move |_, cx| {
+            let _ = closing.update(cx, |skiff, cx| skiff.close_settings(cx));
         })
         .into_any_element()
 }

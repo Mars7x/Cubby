@@ -8,7 +8,7 @@ use super::root::Skiff;
 use crate::theme::Theme;
 use skaera::prelude::*;
 use skaera::widgets::{AlertDialog, ResponseAppearance};
-use skaera::{AnyElement, Context, SharedString, Window};
+use skaera::{AnyElement, Context, SharedString};
 use skiff_proto::Chat;
 
 /// What confirming does.
@@ -50,35 +50,26 @@ pub(crate) struct Confirming {
 }
 
 impl Skiff {
-    pub(super) fn ask(
-        &mut self,
-        confirming: Confirming,
-        window: &mut Window,
-        cx: &mut Context<'_, Skiff>,
-    ) {
-        // Out of any field: the dialog takes the keyboard as it opens, for
-        // Enter and Escape.
-        self.refocus(window);
+    pub(super) fn ask(&mut self, confirming: Confirming, cx: &mut Context<'_, Skiff>) {
         self.confirming = Some(confirming);
         cx.notify();
     }
 
-    pub(super) fn close_confirm(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_confirm(&mut self, cx: &mut Context<'_, Skiff>) {
         self.confirming = None;
-        self.refocus(window);
         cx.notify();
     }
 
-    pub(super) fn confirm(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm(&mut self, cx: &mut Context<'_, Skiff>) {
         let Some(confirming) = self.confirming.take() else {
             return;
         };
         let ticked = confirming.choice.as_ref().is_some_and(|choice| choice.on);
-        self.carry_out(confirming.action, ticked, window, cx);
+        self.carry_out(confirming.action, ticked, cx);
     }
 
     /// The question's second button: its own action.
-    pub(super) fn confirm_second(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn confirm_second(&mut self, cx: &mut Context<'_, Skiff>) {
         let Some((_, action)) = self
             .confirming
             .take()
@@ -86,16 +77,10 @@ impl Skiff {
         else {
             return;
         };
-        self.carry_out(action, false, window, cx);
+        self.carry_out(action, false, cx);
     }
 
-    fn carry_out(
-        &mut self,
-        action: ConfirmAction,
-        ticked: bool,
-        window: &mut Window,
-        cx: &mut Context<'_, Skiff>,
-    ) {
+    fn carry_out(&mut self, action: ConfirmAction, ticked: bool, cx: &mut Context<'_, Skiff>) {
         match action {
             ConfirmAction::Launch(game) => self.launch_game(game, false, cx),
             ConfirmAction::LaunchWithoutSaves(game) => self.launch_game(game, true, cx),
@@ -130,7 +115,6 @@ impl Skiff {
                     .update(cx, |store, cx| store.leave_chat(chat, cx));
             }
         }
-        self.refocus(window);
         cx.notify();
     }
 }
@@ -196,15 +180,15 @@ pub(super) fn dialog(
     alert
         .response("confirm-action", confirming.label, action)
         .default_response("confirm-action")
-        .on_response(move |id, window, cx| {
+        .on_response(move |id, _, cx| {
             let _ = answer.update(cx, |skiff, cx| match id.as_ref() {
-                "confirm-action" => skiff.confirm(window, cx),
-                "confirm-second" => skiff.confirm_second(window, cx),
-                _ => skiff.close_confirm(window, cx),
+                "confirm-action" => skiff.confirm(cx),
+                "confirm-second" => skiff.confirm_second(cx),
+                _ => skiff.close_confirm(cx),
             });
         })
-        .on_close(move |window, cx| {
-            let _ = close.update(cx, |skiff, cx| skiff.close_confirm(window, cx));
+        .on_close(move |_, cx| {
+            let _ = close.update(cx, |skiff, cx| skiff.close_confirm(cx));
         })
         .into_any_element()
 }

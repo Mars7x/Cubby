@@ -27,17 +27,14 @@ pub(crate) struct About {
 
 impl Skiff {
     pub(super) fn open_about(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
-        // Out of any field: the dialog takes the keyboard as it opens.
-        self.refocus(window);
         self.about = Some(About {
             details: system_details(format!("Skiff {VERSION}"), window, cx),
         });
         cx.notify();
     }
 
-    pub(super) fn close_about(&mut self, window: &mut Window, cx: &mut Context<'_, Skiff>) {
+    pub(super) fn close_about(&mut self, cx: &mut Context<'_, Skiff>) {
         if self.about.take().is_some() {
-            self.refocus(window);
             cx.notify();
         }
     }
@@ -82,8 +79,8 @@ pub(super) fn dialog(
         .report_problems_at("https://github.com/Mars7x/Skiff/issues")
         .legal("Skiff is free software under the MIT or Apache 2.0 licence, at your choice.")
         .phase(phase)
-        .on_close(move |window, cx| {
-            let _ = skiff.update(cx, |skiff, cx| skiff.close_about(window, cx));
+        .on_close(move |_, cx| {
+            let _ = skiff.update(cx, |skiff, cx| skiff.close_about(cx));
         })
         .into_any_element()
 }

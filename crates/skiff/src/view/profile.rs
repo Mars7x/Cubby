@@ -4,7 +4,7 @@
 
 use super::format::day;
 use super::friends::{avatar, detail, gold, initial_circle, last_online};
-use super::parts::icon;
+use super::parts::{heading, icon, readable};
 use super::root::Skiff;
 use crate::store::{ComparedState, ProfileState};
 use crate::theme::{Theme, size};
@@ -62,7 +62,7 @@ impl Skiff {
     /// Shows a game from a profile, keeping the way forward.
     pub(super) fn show_profile_game(&mut self, game: ProfileGame, cx: &mut Context<'_, Skiff>) {
         self.compare_filter = CompareFilter::All;
-        self.page_scroll.set_offset(skaera::Point::default());
+        self.page_scroll = skaera::ScrollHandle::new();
         let (person, set) = (game.person.clone(), game.achievement_set.clone());
         self.store
             .update(cx, |store, cx| store.load_compared(person, set, cx));
@@ -73,7 +73,7 @@ impl Skiff {
     /// Back from a game to the profile it was opened from.
     pub(super) fn close_profile_game(&mut self, cx: &mut Context<'_, Skiff>) {
         self.profile_game = None;
-        self.page_scroll.set_offset(skaera::Point::default());
+        self.page_scroll = skaera::ScrollHandle::new();
         cx.notify();
     }
 }
@@ -95,13 +95,10 @@ fn bar(got: u32, total: u32, colour: Hsla, theme: &Theme) -> impl IntoElement {
         .child(ProgressBar::new(share).height(5.).fill(colour).build(theme))
 }
 
-/// The page's header: Back, the people button, Close.
-fn header(
-    skiff: &Skiff,
-    back: impl Fn(&mut Skiff, &mut Context<'_, Skiff>) + 'static,
-    theme: &Theme,
-    cx: &mut Context<'_, Skiff>,
-) -> AnyElement {
+/// The page's header: Back, the people button, Close. Back takes the
+/// keyboard as the page opens while it's the page's first (`first`): until
+/// what's under it has come.
+fn header(skiff: &Skiff, first: bool, theme: &Theme, cx: &mut Context<'_, Skiff>) -> AnyElement {
     skaera::widgets::HeaderBar::new("profile-header")
         .palette(theme)
         .lit(skiff.menu.is_some())
@@ -116,7 +113,11 @@ fn header(
                 .shortcut("alt-left")
                 .build(theme)
                 .debug_selector(|| "profile-back".into())
-                .on_click(cx.listener(move |skiff, _, _, cx| back(skiff, cx))),
+                .when(first, |back| {
+                    back.track_focus(&skiff.stops.get(super::pages::PROFILE_FIRST, cx))
+                })
+                // As the mouse's back button goes, so Forward returns.
+                .on_click(cx.listener(|skiff, _, _, cx| skiff.go_back(cx))),
         )
         .when_some(
             super::account::account_button(skiff, theme, cx),
@@ -188,7 +189,7 @@ fn page(
 }
 
 fn fact(label: &'static str, value: String, theme: &Theme) -> impl IntoElement {
-    div()
+    readable(format!("fact-{label}"), format!("{label}: {value}"))
         .flex()
         .flex_col()
         .gap(px(4.))
@@ -251,8 +252,6 @@ pub(super) fn profile_page(
     let profile = store.profile(person).cloned();
     let is_friend = store.friend(person).is_some();
     let column = skaera::widgets::preferences::column_width(page_width);
-    // Back as the mouse's back button goes, so Forward returns.
-    let header = header(skiff, |skiff, cx| skiff.go_back(cx), theme, cx);
 
     // Their picture from their profile, or from the friends list, or
     // their initials; with how they are.
@@ -318,7 +317,7 @@ pub(super) fn profile_page(
                 .items_start()
                 .gap(px(8.))
                 .child(
-                    div()
+                    heading("profile-name", 1, friend.name.clone())
                         .text_size(skaera::widgets::text::TITLE_1.px())
                         .font_weight(FontWeight::SEMIBOLD)
                         .truncate()
@@ -350,7 +349,7 @@ pub(super) fn profile_page(
                         .label("Block")
                         .build(theme)
                         .debug_selector(|| "block".into())
-                        .on_click(cx.listener(move |skiff, _, window, cx| {
+                        .on_click(cx.listener(move |skiff, _, _, cx| {
                             skiff.ask(
                                 super::confirm::Confirming {
                                     title: format!("Block {name}?").into(),
@@ -362,7 +361,6 @@ pub(super) fn profile_page(
                                     choice: None,
                                     second: None,
                                 },
-                                window,
                                 cx,
                             )
                         })),
@@ -422,6 +420,7 @@ pub(super) fn profile_page(
         }
     }
 
+    let mut games_listed = false;
     let content: AnyElement = match &profile {
         None | Some(ProfileState::Checking) => {
             detail(format!("Asking {service}…"), theme).into_any_element()
@@ -482,8 +481,20 @@ pub(super) fn profile_page(
                         .into_any_element(),
                 ]
             } else {
+                games_listed = true;
                 list.iter()
-                    .map(|game| game_row(skiff, &friend, you.as_ref(), own, game, theme, cx))
+                    .enumerate()
+                    .map(|(index, game)| {
+                        // The page's first takes the keyboard as it opens.
+                        let stop = match index {
+                            0 => super::pages::PROFILE_FIRST.into(),
+                            _ => {
+                                SharedString::from(format!("profile-game-{}", game.achievement_set))
+                            }
+                        };
+                        let stop = skiff.stops.get(stop, cx);
+                        game_row(skiff, &friend, you.as_ref(), own, game, &stop, theme, cx)
+                    })
                     .collect()
             };
             div()
@@ -500,6 +511,7 @@ pub(super) fn profile_page(
                 .into_any_element()
         }
     };
+    let header = header(skiff, !games_listed, theme, cx);
     page(
         "profile-page",
         header,
@@ -524,12 +536,14 @@ pub(super) fn profile_page(
 /// One game on a profile (BF): its cover, then each person's progress on
 /// its own line, named, theirs in gold and yours in teal; on your own
 /// profile, just yours. Opens the game's achievements compared (BG).
+#[allow(clippy::too_many_arguments)]
 fn game_row(
     skiff: &Skiff,
     friend: &Friend,
     me: Option<&skiff_proto::Account>,
     own: bool,
     game: &FriendGame,
+    stop: &skaera::FocusHandle,
     theme: &Theme,
     cx: &mut Context<'_, Skiff>,
 ) -> AnyElement {
@@ -606,6 +620,17 @@ fn game_row(
             ))
             .child(line(Some((my_id, my_name, "You")), game.yours, teal(theme)));
     }
+    // What its bars show, in words.
+    let of = |got: Option<u32>| match got {
+        Some(got) => format!("{got} of {} achievements", game.total),
+        None => "Not owned".to_owned(),
+    };
+    let described = if own {
+        of(Some(game.unlocked))
+    } else {
+        let theirs = of(Some(game.unlocked));
+        format!("{}: {theirs}. You: {}", friend.name, of(game.yours))
+    };
     let opened = ProfileGame {
         person: Person {
             source: friend.source,
@@ -623,6 +648,11 @@ fn game_row(
             let set = game.achievement_set.clone();
             move || format!("profile-game-{set}")
         })
+        .tab_index(0)
+        .track_focus(stop)
+        .role(skaera::Role::Button)
+        .aria_label(game.title.clone())
+        .aria_description(described)
         .py(px(14.))
         .flex()
         .items_center()
@@ -675,7 +705,8 @@ fn game_page(
         .unwrap_or_else(|| "Them".to_owned());
     let compared = store.compared(&game.person, &game.achievement_set).cloned();
     let column = skaera::widgets::preferences::column_width(page_width);
-    let header = header(skiff, |skiff, cx| skiff.go_back(cx), theme, cx);
+    let filtered = !own && matches!(compared, Some(ComparedState::Known(_)));
+    let header = header(skiff, !filtered, theme, cx);
     let (gold, teal) = (gold(theme), teal(theme));
 
     let title = div()
@@ -691,7 +722,7 @@ fn game_page(
             theme,
         ))
         .child(
-            div()
+            heading("profile-game-title", 1, game.title.clone())
                 .text_size(skaera::widgets::text::TITLE_1.px())
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(game.title.clone()),
@@ -781,6 +812,9 @@ fn game_page(
                 .label(label)
                 .chosen(skiff.compare_filter == which)
                 .build(theme)
+                .when(which == CompareFilter::All, |all| {
+                    all.track_focus(&skiff.stops.get(super::pages::PROFILE_FIRST, cx))
+                })
                 .debug_selector(move || format!("compare-{which:?}"))
                 .on_click(cx.listener(move |skiff, _, _, cx| {
                     skiff.compare_filter = which;
@@ -857,7 +891,16 @@ fn game_page(
         } else {
             (achievement.title.clone(), achievement.description.clone())
         };
-        div()
+        let on = |who: &str, when: Option<UnixTime>| match when {
+            Some(at) if at.0 == 0 => format!("{who}: unlocked"),
+            Some(at) => format!("{who}: {}", day(at, UnixTime::now())),
+            None => format!("{who}: not unlocked"),
+        };
+        let mut words = vec![title.clone(), description.clone()];
+        words.extend((!own).then(|| on(&them, item.theirs)));
+        words.push(on("You", item.yours));
+        readable(format!("compared-{}", achievement.id), words.join(". "))
+            .role(skaera::Role::ListItem)
             .py(px(10.))
             .flex()
             .items_center()

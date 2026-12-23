@@ -70,7 +70,7 @@ impl Skiff {
         self.adding_friend = false;
         self.profile_tab = super::profile::ProfileTab::Both;
         self.profile_game = None;
-        self.page_scroll.set_offset(skaera::Point::default());
+        self.page_scroll = skaera::ScrollHandle::new();
         self.store
             .update(cx, |store, cx| store.load_profile(person.clone(), cx));
         self.profile = Some(person);
@@ -86,7 +86,7 @@ impl Skiff {
 
     pub(super) fn close_profile(&mut self, cx: &mut Context<'_, Skiff>) {
         self.profile = None;
-        self.page_scroll.set_offset(skaera::Point::default());
+        self.page_scroll = skaera::ScrollHandle::new();
         self.sync_chat(cx);
         cx.notify();
     }
@@ -100,7 +100,7 @@ impl Skiff {
         self.friend_name
             .update(cx, |field, cx| field.set_text("", cx));
         self.adding_friend = false;
-        self.refocus(window);
+        window.focus(&self.stops.get("add-friend", cx));
         // To the service chosen (with several), else the one.
         let source = self.friend_request_source(cx);
         self.store.update(cx, |store, cx| {
@@ -355,19 +355,24 @@ fn band_order(band: &str) -> u8 {
 }
 
 fn group_heading(text: impl Into<SharedString>, theme: &Theme) -> impl IntoElement {
-    div()
+    let text = text.into();
+    super::parts::heading(format!("group-{text}"), 2, text.clone())
         .px(px(8.))
         .pt(px(12.))
         .pb(px(2.))
         .text_size(skaera::widgets::text::CAPTION.px())
         .font_weight(FontWeight::SEMIBOLD)
         .text_color(theme.muted)
-        .child(text.into())
+        .child(text)
 }
 
 /// A line in place of the list: loading, empty, or why it failed.
 pub(super) fn message(text: impl Into<SharedString>, theme: &Theme) -> impl IntoElement {
-    div().px(px(8.)).py(px(10.)).child(detail(text, theme))
+    let text = text.into();
+    super::parts::spoken("list-message", text.clone())
+        .px(px(8.))
+        .py(px(10.))
+        .child(detail(text, theme))
 }
 
 pub(super) fn detail(text: impl Into<SharedString>, theme: &Theme) -> skaera::Div {
@@ -495,6 +500,7 @@ pub(super) fn page(
         .label("Add friend")
         .chosen(skiff.adding_friend)
         .build(theme)
+        .track_focus(&skiff.stops.get("add-friend", cx))
         .debug_selector(|| "add-friend".into())
         .on_click(cx.listener(|skiff, _, window, cx| {
             skiff.adding_friend = !skiff.adding_friend;
@@ -700,6 +706,7 @@ fn friend_row(
     let unread = skiff.store.read(cx).unread(&chat);
     let chats = skiff.store.read(cx).features(friend.source).chat;
     let mark = marks.get(&friend.source).cloned();
+    let stop = super::chat::chat_key(&chat);
     ActionRow::new(friend.name.clone())
         .id(format!("friend-{}", friend.id))
         .inset(true)
@@ -716,6 +723,7 @@ fn friend_row(
             }
         }))
         .build(theme)
+        .track_focus(&skiff.stops.get(stop, cx))
         .into_any_element()
 }
 
@@ -738,7 +746,9 @@ fn request_rows(
             .since
             .map(|at| format!("Sent {}", sent_on(&day(at, UnixTime::now()))))
             .unwrap_or_default();
-        div()
+        super::parts::readable(format!("request-{}", friend.id), friend.name.clone())
+            .role(skaera::Role::ListItem)
+            .aria_description(sent.clone())
             .py(px(8.))
             .px(px(8.))
             .flex()
@@ -781,6 +791,7 @@ fn request_rows(
                 .chosen(false)
                 .build(theme)
                 .id(SharedString::from(format!("decline-{}", friend.id)))
+                .aria_label(format!("Decline {}", friend.name))
                 .on_click(cx.listener(send(Request::Unfriend(person(friend)))))
                 .into_any_element();
             let accept = Button::new("accept")
@@ -788,6 +799,7 @@ fn request_rows(
                 .label("Accept")
                 .build(theme)
                 .id(SharedString::from(format!("accept-{}", friend.id)))
+                .aria_label(format!("Accept {}", friend.name))
                 .debug_selector({
                     let id = friend.id.clone();
                     move || format!("accept-{id}")
@@ -807,6 +819,7 @@ fn request_rows(
                 .label("Cancel")
                 .build(theme)
                 .id(SharedString::from(format!("cancel-{}", friend.id)))
+                .aria_label(format!("Cancel the request to {}", friend.name))
                 .on_click(cx.listener(send(Request::Unfriend(person(friend)))))
                 .into_any_element();
             rows.push(row(friend, vec![cancel]));
@@ -820,6 +833,7 @@ fn request_rows(
                 .label("Unblock")
                 .build(theme)
                 .id(SharedString::from(format!("unblock-{}", friend.id)))
+                .aria_label(format!("Unblock {}", friend.name))
                 .debug_selector({
                     let id = friend.id.clone();
                     move || format!("unblock-{id}")

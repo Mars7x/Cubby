@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::theme::Theme;
+use crate::view::parts::readable;
 use skaera::prelude::*;
 use skaera::widgets::{ActionRow, Button, ButtonSize, PreferencesGroup};
 use skaera::{FontWeight, div, px};
@@ -132,7 +133,7 @@ pub(super) fn overview(
             };
             column.child(
                 PreferencesGroup::new().heading("About").row(
-                    div()
+                    readable("about-text", text.clone())
                         .debug_selector(|| "about".into())
                         .py(px(18.))
                         .text_color(colour)
