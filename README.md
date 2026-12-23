@@ -18,23 +18,9 @@ UI toolkit. It runs on Linux with Wayland, and comes only as a Flatpak.
 
 ## Install
 
-Download Skiff from the
-[latest release](https://github.com/Mars7x/Skiff/releases/latest) and open
-it:
-
-- `skiff-x86_64.flatpak` for most PCs (Intel and AMD);
-- `skiff-aarch64.flatpak` for 64-bit ARM computers, such as Snapdragon X
-  laptops. It's new, and comes with the first release after 0.1.0; until
-  then, [build it yourself](#build-it-yourself).
-
-Or install it from a terminal, which picks the right one:
-
-```sh
-flatpak install --user skiff-$(uname -m).flatpak
-```
-
-Its runtime comes from Flathub, which is added if you don't have it. Skiff
-itself isn't published on Flathub.
+There's no release to download at the moment, so
+[build it yourself](#build-it-yourself): one script does it all. Skiff isn't
+published on Flathub.
 
 You need a Wayland session, a Vulkan driver, and a keyring (GNOME Keyring,
 KWallet or the Secret portal) to remember your sign-ins.
