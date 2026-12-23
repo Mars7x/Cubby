@@ -10,7 +10,7 @@
 //! and back ([`encode`], [`FrameDecoder`]), but never touches a socket or an
 //! async runtime. The daemon drives it from tokio and the Skaera app from its
 //! own executor, and tests drive it from plain byte buffers.
-//! `docs/decisions/0004-daemon-and-ipc.md` explains the design.
+//! `docs/decisions.md`, 0004, explains the design.
 
 mod frame;
 mod message;
@@ -40,7 +40,7 @@ pub use socket::{socket_path, socket_path_in};
 /// `skiff-core` types they carry) changes it. Any such change bumps this
 /// number. The app and daemon ship together, so a mismatch means an old daemon
 /// is still running; the app stops it and starts the new one
-/// (`docs/decisions/0004-daemon-and-ipc.md`).
+/// (`docs/decisions.md`, 0004).
 pub const PROTOCOL_VERSION: u32 = 68;
 
 /// A service's refusal of a window speaking another protocol: the one

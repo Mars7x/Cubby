@@ -216,8 +216,6 @@ modules:
         dest: launcher
         skip:
           - target
-          - research_notes
-          - reports
           - .git
       - type: dir
         path: ../../../skaera

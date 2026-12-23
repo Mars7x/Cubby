@@ -11,9 +11,9 @@ publish.workspace = true
 skiff-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# HTTPS through rustls with ring (docs/decisions/0002-tls-rustls-ring.md),
+# HTTPS through rustls with ring (docs/decisions.md, 0002),
 # trusting Mozilla's roots; blocking, run on the service's worker threads
-# (docs/decisions/0009-http-client.md).
+# (docs/decisions.md, 0009).
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 # Manifests and chunks: zlib through miniz_oxide (Rust), SHA-1 (RustCrypto).
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }

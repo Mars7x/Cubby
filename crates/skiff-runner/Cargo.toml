@@ -11,7 +11,7 @@ publish.workspace = true
 skiff-core.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-# HTTPS as skiff-epic does (docs/decisions/0002, 0009): umu's fix database.
+# HTTPS as skiff-epic does (docs/decisions.md, 0002 and 0009): umu's fix database.
 ureq = { version = "3.5", default-features = false, features = ["rustls", "gzip"] }
 
 [dev-dependencies]

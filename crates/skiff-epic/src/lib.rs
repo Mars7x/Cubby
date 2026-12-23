@@ -2,9 +2,9 @@
 //! session's tokens fresh, the games an account owns, their artwork, and
 //! their cloud saves.
 //!
-//! Signing in happens in the user's browser (docs/decisions/0006): Epic's
+//! Signing in happens in the store's browser (docs/decisions.md, 0006): Epic's
 //! page ([`sign_in_url`]) ends on a small JSON page holding an authorisation
-//! code, which [`authorization_code`] finds in whatever the user pasted, and
+//! code, which [`authorization_code`] finds in that page's text, and
 //! [`Client::sign_in`] exchanges for a [`Session`].
 //!
 //! Skiff signs in as Epic's own launcher, with its public client identifier,

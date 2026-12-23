@@ -1,5 +1,5 @@
-//! Small pieces used throughout. Each thing has one look (`docs/design.md`,
-//! "One way to show each thing"), so views build them here, never by hand.
+//! Small pieces used throughout. Each thing has one look (Skaera's
+//! design guidelines, `docs/hig.md`), so views build them here, never by hand.
 //! Sizes follow the design mockup (direction A).
 
 use crate::theme::Theme;

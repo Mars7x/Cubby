@@ -25,7 +25,7 @@ serde_json = "1"
 tokio = { version = "1", default-features = false }
 tempfile = "3"
 # Skaera, the UI toolkit shared with Aera, beside this repository; see
-# docs/decisions/0003-shared-gpui-fork.md. Its widgets (`skaera::widgets`)
+# docs/decisions.md, 0003. Its widgets (`skaera::widgets`)
 # hold the design tokens (Skiff's `Theme`), motion, press fills, icons and
 # the typeface.
 skaera = { path = "../skaera/crates/skaera" }
