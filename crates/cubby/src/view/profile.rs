@@ -653,6 +653,11 @@ fn game_row(
         .role(skaera::Role::Button)
         .aria_label(game.title.clone())
         .aria_description(described)
+        .relative()
+        .child(skaera::widgets::preferences::row_fill(
+            format!("profile-game-{}-fill", game.achievement_set),
+            theme,
+        ))
         .py(px(14.))
         .flex()
         .items_center()
@@ -660,6 +665,7 @@ fn game_row(
         .child(picture)
         .child(
             div()
+                .relative()
                 .flex_1()
                 .min_w_0()
                 .flex()

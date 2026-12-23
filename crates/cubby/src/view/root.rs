@@ -1474,10 +1474,9 @@ impl Render for Cubby {
                 )
                 .opacity(art_shown)
             }))
-            // The sidebar full height beside the page, a hairline
-            // between them.
+            // The sidebar full height beside the page.
             .child({
-                let (sidebar_colour, divider) = sidebar::sidebar_colours(&theme, art_shown);
+                let sidebar_colour = sidebar::sidebar_colour(&theme, art_shown);
                 NavigationSplitView::new("library-split")
                     .sidebar(sidebar::sidebar(self, &sidebar_theme, collapsed, cx))
                     // Collapsed, the sidebar is a page of its own and the
@@ -1577,7 +1576,6 @@ impl Render for Cubby {
                     )
                     .sidebar_width(f32::from(crate::theme::size::SIDEBAR))
                     .sidebar_background(sidebar_colour)
-                    .divider(divider)
                     .palette(&theme)
             })
             .child(ToastOverlay::new(&self.toasts).palette(&theme))

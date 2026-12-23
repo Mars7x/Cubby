@@ -16,6 +16,7 @@ use cubby_core::{
     ByteCount, Game, InstallState, Job, JobId, JobKind, JobState, ProgressPhase, UnixTime,
 };
 use skaera::prelude::*;
+use skaera::widgets::collections::drop_glow;
 use skaera::widgets::preferences::column_width;
 use skaera::widgets::{ActionRow, StatusPage};
 use skaera::widgets::{
@@ -723,7 +724,6 @@ fn queue_row(
         index,
         title: title.clone(),
     };
-    let accent = theme.accent;
     let paused = matches!(job.state, JobState::Paused(_));
     let detail = match job.state {
         JobState::Paused(progress) if progress.total.0 > 0 => {
@@ -788,15 +788,14 @@ fn queue_row(
     )
     .build(theme, cx)
     // Dragged to reorder the queue, the row it's over takes Skaera's drop
-    // target look: an accent ring and tint.
-    .border(px(1.5))
-    .border_color(skaera::transparent_black())
-    .rounded(px(10.))
+    // target look: an accent ring and tint, fading in and out.
+    .child(drop_glow::<DraggedJob>(
+        format!("queued-{}-drop", id.0),
+        10.,
+        theme,
+    ))
     .on_drag(dragged, |dragged, _, _, cx| {
         cx.new(|_| DragPreview(dragged.title.clone()))
-    })
-    .drag_over::<DraggedJob>(move |style, _, _, _| {
-        style.border_color(accent).bg(accent.opacity(0.18))
     })
     .on_drop(move |dragged: &DraggedJob, _, cx| {
         if let Some(before) = drop_before(&order, dragged.index, index) {

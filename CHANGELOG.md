@@ -29,6 +29,11 @@ What changed in Cubby, newest first.
   sales stay.
 - Settings and the account card are dark grey rather than black, as other dialogs
   are.
+- The line beside the sidebar on a game's page is gone. A page sliding in or out has
+  it on its own edge instead, as in Jellyfiche.
+- The chosen toggle or tab slides to the next one, and every highlight fades in and
+  out.
+- Game covers press in under a click, and games on a profile light under the pointer.
 - With blur on in Settings, menus are frosted on every page.
 - The accent keeps the hue you chose on your desktop. Yellow used to come out
   green.
