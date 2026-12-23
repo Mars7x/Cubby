@@ -254,7 +254,7 @@ General:
 | Games | Where new games are installed, and the download speed limit |
 | Automatic updates | Whether each store's games update by themselves |
 | New games start with | The settings a newly added game gets |
-| Appearance | Blur, which shows a game's art behind its page and frosts menus |
+| Appearance | Blur, which shows a game's art behind its page and frosts dialogs over it |
 
 Compatibility shows whether your computer is ready for Windows games, the
 extras for playing, and which version of Proton is the default.

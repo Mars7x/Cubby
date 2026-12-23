@@ -1578,7 +1578,6 @@ impl Render for Cubby {
                     .sidebar_background(sidebar_colour)
                     .palette(&theme)
             })
-            .child(ToastOverlay::new(&self.toasts).palette(&theme))
             // Settings first, under every dialog it opens (signing in, a
             // question, Keyboard Shortcuts, About).
             .children(self.overlays.settings.shown().map(|(page, phase)| {
@@ -1625,6 +1624,8 @@ impl Render for Cubby {
                     .shown()
                     .map(|(_, phase)| super::shortcuts::dialog(phase, here, &theme, cx)),
             )
+            // Over any dialog, which may be what it's about.
+            .child(ToastOverlay::new(&self.toasts).palette(&theme))
             // Last, over everything.
             .child(self.ring.overlay(window.focus_visible(), animate));
         // Something drawn above is still moving: another frame.

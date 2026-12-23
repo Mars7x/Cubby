@@ -687,7 +687,6 @@ fn title_row(
     // service, has nothing to show, check or remove.
     let more =
         (!rows.is_empty()).then(|| {
-            // Over the art's blur, the menu is frosted (the surface rule).
             MenuButton::new("more")
                 .circular(ButtonSize::Large)
                 .icon("more")
