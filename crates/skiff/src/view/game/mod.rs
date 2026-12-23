@@ -493,7 +493,7 @@ fn header(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> impl Int
         .lit(skiff.menu.is_some())
         .start_buttons(skiff.collapsed())
         .gap(px(8.))
-        // A plain arrow, lit under the pointer, as Aera's Back and the
+        // A plain arrow, lit under the pointer, as Jellyfiche's Back and the
         // library header's buttons are; only the window buttons wear a disc.
         // Where every page's Back is (`HeaderBar::back`).
         .back(

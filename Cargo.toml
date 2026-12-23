@@ -24,7 +24,7 @@ postcard = { version = "1", default-features = false, features = ["use-std"] }
 serde_json = "1"
 tokio = { version = "1", default-features = false }
 tempfile = "3"
-# Skaera, the UI toolkit shared with Aera, beside this repository; see
+# Skaera, the UI toolkit shared with Jellyfiche, beside this repository; see
 # docs/decisions.md, 0003. Its widgets (`skaera::widgets`)
 # hold the design tokens (Skiff's `Theme`), motion, press fills, icons and
 # the typeface.

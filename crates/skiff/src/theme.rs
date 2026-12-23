@@ -1,5 +1,5 @@
 //! Colours, type and sizes. The palette is the shared widgets' [`skaera::widgets::Style`]
-//! (Aera's values, `docs/design.md`), called `Theme` here; a view takes
+//! (Jellyfiche's values, `docs/design.md`), called `Theme` here; a view takes
 //! its colours and sizes from here and never writes one of its own.
 
 use skaera::Pixels;
@@ -21,7 +21,7 @@ pub(crate) mod size {
     use super::*;
     use skaera::px;
 
-    /// Around a floating window, where its shadow fades out (as Aera).
+    /// Around a floating window, where its shadow fades out (as Jellyfiche).
     pub(crate) const RESIZE_INSET: f32 = skaera::widgets::style::size::RESIZE_INSET;
     /// The sidebar's width.
     pub(crate) const SIDEBAR: Pixels = px(248.);

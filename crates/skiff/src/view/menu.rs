@@ -1,11 +1,9 @@
 //! What Skiff's menus hold and what their rows do. The menus themselves
 //! are Skaera's ([`skaera::widgets::PopoverMenu`]), drawn inside the window
-//! rather than as native popups: solid, and frosted only over the game
-//! page's blurred art (Skaera's one surface rule, `Style::over_blur`, as
-//! its header): below their button, right
-//! edges aligned (above when there's no room below), kept inside the
-//! window. A press anywhere else, or the wheel, closes one and does nothing
-//! more; Escape closes it too; the arrows, Home, End, typing and Enter work
+//! rather than as native popups: frosted with blur on, and solid without.
+//! They open below their button, right edges aligned (above when there's no
+//! room below), kept inside the window. A press anywhere else, or the wheel,
+//! closes one and does nothing more; Escape closes it too; the arrows, Home, End, typing and Enter work
 //! the rows.
 
 use super::root::Skiff;
@@ -211,9 +209,8 @@ impl Skiff {
 }
 
 /// The menu Skiff opened from a button of its own or a settings row, drawn
-/// over everything in the window: frosted over the game page's blurred
-/// art (`over_art`), solid everywhere else. Drawn while it fades out too
-/// (`leaving`).
+/// over everything in the window: frosted with blur on, over the game page's
+/// art (`over_art`) as everywhere. Drawn while it fades out too (`leaving`).
 pub(super) fn overlay(
     menu: &OpenMenu,
     leaving: bool,

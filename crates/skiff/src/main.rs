@@ -209,7 +209,7 @@ fn main() {
                 // The desktop file's name, so the desktop shows Skiff's own
                 // name and icon for the window (decision 0022).
                 app_id: Some(skiff_core::sandbox::APP_ID.into()),
-                // Skiff draws its own header and frame, as Aera does.
+                // Skiff draws its own header and frame, as Jellyfiche does.
                 window_decorations: Some(WindowDecorations::Client),
                 window_background: WindowBackgroundAppearance::Transparent,
                 // Down to a phone's. Skaera's size includes the floating

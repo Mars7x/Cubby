@@ -283,7 +283,7 @@ pub(super) fn sidebar(
             })
     });
     // The sidebar's header: as tall as the page's, and like it a surface
-    // that moves the window, as Aera's sidebar and file view share one header
+    // that moves the window, as Jellyfiche's sidebar and file view share one header
     // bar. The title sits on its middle line.
     // It has the window buttons GNOME puts at the start; the page's header
     // has the end's. Alone, it has both.

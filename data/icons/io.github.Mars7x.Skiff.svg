@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <title>Skiff</title>
   <!-- A whale tossing up a star, a D-pad and a button with its spout. Each part
-       has a darker copy of its own colour just below it, as Aera's icon does,
+       has a darker copy of its own colour just below it, as Jellyfiche's icon does,
        for a little depth. The mouth is where the jaw meets the back. -->
   <defs>
     <linearGradient id="back" gradientUnits="userSpaceOnUse" x1="0" y1="30" x2="0" y2="100"><stop offset="0" stop-color="#46d0c1"/><stop offset="1" stop-color="#27a9a4"/></linearGradient>

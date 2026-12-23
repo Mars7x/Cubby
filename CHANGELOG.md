@@ -16,13 +16,14 @@ What changed in Skiff, newest first.
 
 - Swipe right to go back and left to go forward, with two fingers on a touchpad
   or one on a touchscreen. The page follows your fingers.
-- New icons, shared with Aera and Henday. In the sidebar, Steam and Epic Games
+- New icons, shared with Jellyfiche and Henday. In the sidebar, Steam and Epic Games
   have their logos in outline, and their shops a bag with the logo's mark.
 - Every button with only an icon says what it does when the pointer rests on it.
 - Places in the sidebar no longer show counts. Badges for messages, downloads and
   sales stay.
 - Settings and the account card are dark grey rather than black, as other dialogs
   are.
+- With blur on in Settings, menus are frosted on every page.
 - About Skiff has a larger icon, and System details has Report a problem.
 
 ### The library
