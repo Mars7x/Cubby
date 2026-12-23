@@ -932,13 +932,17 @@ pub(super) fn navigation(
     cx: &mut Context<'_, Skiff>,
 ) -> impl IntoElement {
     let page = web.map(|web| web.read(cx).page.clone()).unwrap_or_default();
-    let button = |id: &'static str, icon: &'static str, label: &'static str, can: bool| {
+    let button = |id: &'static str,
+                  icon: &'static str,
+                  label: &'static str,
+                  keys: Option<&'static str>,
+                  can: bool| {
         skaera::widgets::Button::new(id)
             .flat()
             .size(ButtonSize::Icon)
             .icon(icon)
             .label(label)
-            .tooltip(label)
+            .when_some(keys, skaera::widgets::Button::shortcut)
             .build(theme)
             .debug_selector(move || id.into())
             .when(!can, |button| button.opacity(0.4))
@@ -949,16 +953,28 @@ pub(super) fn navigation(
         .gap(px(2.))
         .when(!collapsed, |bar| {
             bar.child(
-                button("store-back", "back", "Back", page.can_back)
-                    .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Back, cx))),
+                button(
+                    "store-back",
+                    "back",
+                    "Back",
+                    Some("alt-left"),
+                    page.can_back,
+                )
+                .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Back, cx))),
             )
         })
         .child(
-            button("store-forward", "forward", "Forward", page.can_forward)
-                .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Forward, cx))),
+            button(
+                "store-forward",
+                "forward",
+                "Forward",
+                Some("alt-right"),
+                page.can_forward,
+            )
+            .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Forward, cx))),
         )
         .child(
-            button("store-reload", "refresh-cw", "Reload", true)
+            button("store-reload", "refresh-cw", "Reload", None, true)
                 .on_click(cx.listener(|skiff, _, _, cx| skiff.to_shop(ToWeb::Reload, cx))),
         )
 }

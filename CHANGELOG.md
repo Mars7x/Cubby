@@ -23,6 +23,14 @@ release has a section; work not yet released sits under "Unreleased".
   asks Steam and Epic now rather than at their hourly check, says
   "Checking…" until both have answered, and "Up to date" for a moment if
   nothing has an update.
+- **Every icon-only button says what it does** when the pointer rests on it,
+  with the keys that do the same: Sort and the menu had nothing. The words
+  are the same as in Aera and Henday ("Menu", "Search", "Back").
+- **Pages sliding** with a swipe have a soft shadow at their edge, as in Aera
+  and Henday.
+- **About Skiff** has a larger icon, and its pages slide in whole and follow
+  a swipe back. System details has Report a problem beside Copy. It's second
+  last in the menu, with Settings under it.
 - **New icons**, all of one weight and sharp on any screen, shared with
   Aera and Henday. Steam and Epic Games have their own logos in the
   sidebar, and their stores the logo on a shopping bag.
@@ -339,7 +347,7 @@ The first release, as a Flatpak for x86_64.
   through its portal for the game's own process once it runs, which is the
   first time it has worked: `gamemoderun` never reached it from inside the
   Steam runtime's container. MangoHud can start hidden, as it does by
-  default: right Shift+F12 shows it.
+  default: right Shift+Backspace shows it.
   Started from there, a small frosted window shows the game getting
   ready, with the step it's on and how far, and closes once it runs. It's
   glass like Skiff's menus, the desktop blurred behind it on GNOME 51 or

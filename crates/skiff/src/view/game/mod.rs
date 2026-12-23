@@ -32,7 +32,7 @@ use skaera::widgets::preferences::{column, column_width};
 use skaera::widgets::{
     Button, ButtonSize, MenuButton, ToolbarView, ViewSwitcher, ViewSwitcherBar, ViewSwitcherItem,
 };
-use skaera::widgets::{LinkButton, PreferencesGroup, Tooltip};
+use skaera::widgets::{LinkButton, PreferencesGroup};
 use skaera::{
     AnyElement, Context, Div, FontWeight, ImageSource, ObjectFit, SharedString, div, img, px,
 };
@@ -501,8 +501,8 @@ fn header(skiff: &Skiff, theme: &Theme, cx: &mut Context<'_, Skiff>) -> impl Int
                 .flat()
                 .size(ButtonSize::Icon)
                 .icon("back")
-                .label("Back to the library")
-                .tooltip(Tooltip::new("Back to the library").shortcut("alt-left"))
+                .label("Back")
+                .shortcut("alt-left")
                 .build(theme)
                 .debug_selector(|| "back".into())
                 .on_click(cx.listener(|skiff, _, _, cx| skiff.close_game(cx))),

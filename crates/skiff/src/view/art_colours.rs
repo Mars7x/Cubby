@@ -207,6 +207,7 @@ pub(crate) fn palette(theme: &crate::theme::Theme, colours: &GameColours) -> cra
     page.knob_on = colour(over(colours.accent, 0.14, [1.; 3]));
     page.on_accent = colour(colours.on_accent);
     page.text_selection = page.selection_of(page.accent);
+    page.selected_text = page.selected_text_of(page.accent);
     page
 }
 

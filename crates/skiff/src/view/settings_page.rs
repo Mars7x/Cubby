@@ -216,7 +216,7 @@ pub(super) fn body(
             group.row(toggle(
                 "default-mangohud-hidden".into(),
                 "Start the overlay hidden".into(),
-                "Right Shift+F12 shows it".into(),
+                "Right Shift+Backspace shows it".into(),
                 defaults.mangohud_hidden,
                 &|p| p.new_games.mangohud_hidden = !p.new_games.mangohud_hidden,
             ))

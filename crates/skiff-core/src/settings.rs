@@ -18,7 +18,7 @@ pub struct GameSettings {
     pub gamescope: Option<Gamescope>,
     /// Show MangoHud's overlay.
     pub mangohud: bool,
-    /// MangoHud's overlay starts hidden, until its key (right Shift+F12)
+    /// MangoHud's overlay starts hidden, until its key (right Shift+Backspace)
     /// shows it.
     #[serde(default = "starts_hidden")]
     pub mangohud_hidden: bool,
