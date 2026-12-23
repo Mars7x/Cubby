@@ -331,15 +331,12 @@ pub(super) fn sidebar(
         )
 }
 
-/// The sidebar's colour and its edge beside the page, as a game page's art
-/// comes in (`art`, 0 to 1): the art's colour runs under the sidebar too,
-/// and the sidebar is a darker see-through panel over it (docs/design.md),
-/// drawn behind it from the art (`game::sidebar_panel`).
-pub(super) fn sidebar_colours(theme: &Theme, art: f32) -> (skaera::Hsla, skaera::Hsla) {
-    (
-        theme.sidebar.opacity(1. - art),
-        theme.text.opacity(0.06 * art),
-    )
+/// The sidebar's colour as a game page's art comes in (`art`, 0 to 1): the
+/// art's colour runs under the sidebar too, and the sidebar is a darker
+/// see-through panel over it (docs/design.md), drawn behind it from the art
+/// (`game::sidebar_panel`). That sets it apart, with no line between.
+pub(super) fn sidebar_colour(theme: &Theme, art: f32) -> skaera::Hsla {
+    theme.sidebar.opacity(1. - art)
 }
 
 /// The job running now, above Settings: its title and percentage, a bar,
