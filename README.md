@@ -24,9 +24,6 @@ toolkit, and runs on Linux with Wayland.
 - The Epic Games and Steam stores inside Skiff, already signed in
 - Cover art for your own games
 - Gamescope, MangoHud and GameMode for those who want them
-- 64-bit ARM computers, as well as ordinary PCs
-- Swiping back and forward, on a touchpad or a touchscreen
-- Light and dark styles that follow your desktop
 
 ## Install
 
