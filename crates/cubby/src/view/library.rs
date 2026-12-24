@@ -6,7 +6,7 @@ use crate::store::Status;
 use crate::theme::{Theme, size};
 use cubby_core::{Game, InstallState, Job, JobState, Platform, Source};
 use skaera::prelude::*;
-use skaera::widgets::collections::lift;
+use skaera::widgets::collections::press_in;
 use skaera::widgets::navigation::breakpoints::{self, Layout};
 use skaera::widgets::preferences::page_padding;
 use skaera::widgets::{
@@ -485,7 +485,7 @@ fn grid(
     // Skaera's grid in the page, which scrolls as a whole: only the rows
     // near the screen are built, so a large library costs no more per
     // frame than a small one, and covers off screen aren't decoded. The
-    // covers keep their own look (they lift under the pointer, with no
+    // covers keep their own look (they sink in under a press, with no
     // fill or marks), their own Tab stops and clicks.
     let count = games.len();
     reveal(cubby, &games, &layout);
@@ -780,10 +780,8 @@ fn tile(
     div()
         .id(skaera::ElementId::Name(selector.clone().into()))
         .debug_selector(move || selector)
-        // Under the pointer, or the keyboard's focus, the card lifts a
-        // little.
-        .child(lift(
-            skaera::ElementId::Name(format!("lift-{}", game.id).into()),
+        .child(press_in(
+            skaera::ElementId::Name(format!("press-{}", game.id).into()),
             // nothing-custom: game-art, the cover on a card of its game's
             // own colour (option G; docs/design.md, the library).
             div()

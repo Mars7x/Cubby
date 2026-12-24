@@ -87,7 +87,7 @@ full width.
   They grow or shrink to fill the row at any window width.
 - Each cover sits on a card of its game's own colour, the one its page opens
   in. A game that isn't installed is faded, on a grey card.
-- A cover lifts 3 points under the pointer or with keyboard focus. Nothing
+- A cover stays still under the pointer, and sinks in under a press. Nothing
   appears over it. It opens the game's page, which is where you act.
 - Under the cover is the title, on up to two lines. A second line shows only
   when something is under way or waiting, such as "Update ready" or a download
@@ -275,8 +275,8 @@ Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
 
 ## Accessibility
 
-- The focused cover lifts and gets an accent outline that follows its card. It
-  shows only while you use the keyboard.
+- The focused cover gets an accent outline that follows its card. It shows only
+  while you use the keyboard.
 - With the desktop's animations off, everything happens at once.
 - Status is said in words as well as colour, such as the Online tag.
 - Buttons with only an icon have a name for screen readers and a tooltip.
