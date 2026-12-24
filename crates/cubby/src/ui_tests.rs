@@ -1306,21 +1306,16 @@ fn local_shows_only_once_there_are_local_games(cx: &mut TestAppContext) {
     assert!(window.debug_bounds("place-Local").is_some());
 }
 
-/// A cover lifts a little under the pointer, nothing over it, and a click
-/// opens its page.
+/// A cover stays still under the pointer, and a click opens its page.
 #[skaera::test]
-fn a_cover_lifts_under_the_pointer(cx: &mut TestAppContext) {
+fn a_cover_stays_still_under_the_pointer(cx: &mut TestAppContext) {
     let (cubby, window) = open(cx, library());
-    let rest = window.debug_bounds("cover-epic:alpha").unwrap().origin.y;
+    let rest = window.debug_bounds("cover-epic:alpha").unwrap();
     let over = window.debug_bounds(tile("alpha")).unwrap().center();
     window.simulate_mouse_move(over, None, Modifiers::default());
     window.run_until_parked();
     frames(&cubby, window, 32);
-    let lifted = window.debug_bounds("cover-epic:alpha").unwrap().origin.y;
-    assert!(
-        (f32::from(rest - lifted) - 3.).abs() < 0.01,
-        "{rest:?} {lifted:?}"
-    );
+    assert_eq!(window.debug_bounds("cover-epic:alpha").unwrap(), rest);
     click(window, tile("alpha"));
     assert!(window.debug_bounds("game-page").is_some());
 }
