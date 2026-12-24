@@ -189,8 +189,6 @@ modules:
 
   - name: cubby
     buildsystem: simple
-    # Skaera sits beside the launcher, where Cargo.toml's skaera path
-    # dependency (../skaera/crates/skaera) expects it.
     subdir: launcher
     build-options:
       append-path: /usr/lib/sdk/rust-stable/bin
@@ -213,20 +211,15 @@ modules:
       - install -Dm644 -t /app/share/icons/hicolor/24x24/apps data/icons/hicolor/24x24/apps/io.github.Mars7x.Cubby.svg
       - install -Dm644 -t /app/share/icons/hicolor/16x16/apps data/icons/hicolor/16x16/apps/io.github.Mars7x.Cubby.svg
     sources:
-      # The working trees: Cubby isn't published on Flathub, so it's always
-      # built from them.
+      # The working tree: Cubby isn't published on Flathub, so it's always
+      # built from it.
       - type: dir
         path: ../..
         dest: launcher
         skip:
           - target
           - .git
-      - type: dir
-        path: ../../../skaera
-        dest: skaera
-        skip:
-          - target
-          - .git
+      # Skaera and every crate, at what Cargo.lock says.
       - cargo-sources.json
 
   # Valve's Steam launcher (decision 0023), as com.valvesoftware.Steam builds

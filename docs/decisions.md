@@ -57,8 +57,8 @@ advisories.
 
 ## 0003: Skaera
 
-Cubby's interface is built on Skaera, the toolkit it shares with Jellyfiche, taken as
-a path dependency from `../skaera`. It began as a fork of Zed's GPUI and no
+Cubby's interface is built on Skaera, the toolkit it shares with Jellyfiche, at a
+release `Cargo.toml` names. It began as a fork of Zed's GPUI and no
 longer follows it. It runs on Linux with Wayland only.
 
 - Something several apps need goes into Skaera, not into Cubby. The text field,

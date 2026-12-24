@@ -31,8 +31,6 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
-      # Skaera, the UI toolkit, is a path dependency beside the repository.
-      - run: git clone --depth 1 https://github.com/Mars7x/skaera ../skaera
       # The runner's preinstalled SDKs make room for Flatpak's.
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
