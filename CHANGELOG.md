@@ -22,8 +22,21 @@ What changed in Cubby, newest first.
 
 - Swipe right to go back and left to go forward, with two fingers on a touchpad
   or one on a touchscreen. The page follows your fingers.
+- Highlights under the pointer are equally clear everywhere, quicker, and always
+  rounded. What's chosen lights too.
+- Dragging any button in the header moves the window, the menu's and Close too. Menus
+  open as you let go.
+- Everything that scrolls bounces at its ends, on a touchpad or a touchscreen.
 - New icons, shared with Jellyfiche and Henday. In the sidebar, Steam and Epic Games
   have their logos in outline, and their shops a bag with the logo's mark.
+- The arrow keys go to what's nearest: up from your profile to Back, along the header
+  from end to end, and straight back to what you left. They move along tabs without
+  opening them, and Enter opens one.
+- The focus ring goes round a whole row on a card.
+- The download at the foot of the sidebar keeps its size as it runs, and lights with
+  round corners.
+- Search has no × in it. Escape empties it, and closing it no longer lights what's
+  behind.
 - Every button with only an icon says what it does when the pointer rests on it.
 - Places in the sidebar no longer show counts. Badges for messages, downloads and
   sales stay.
@@ -31,7 +44,9 @@ What changed in Cubby, newest first.
   are.
 - The line beside the sidebar on a game's page is gone. A page sliding in or out has
   it on its own edge instead, as in Jellyfiche.
-- The search bar settles in without shaking the page.
+- The search bar drops into place without a bounce, and without shaking the page.
+- Menus, dialogs, sheets and highlights move smoothly every time, even just after a
+  pause.
 - Menus and cards grow out of the pointer or the button that opens them.
 - A choice between a few, such as your status, has its background in dialogs too.
 - The chosen toggle or tab slides to the next one, and every highlight fades in and
@@ -40,7 +55,6 @@ What changed in Cubby, newest first.
 - Menus, dialogs, messages and the window that starts a game are solid. The Blur
   setting is gone, and a game's page always takes its flat colour from the art.
 - A message at the window's foot shows over an open dialog, not behind it.
-- Menus and sheets move more smoothly.
 - Tooltips show for the pointer, not as you move with the keyboard.
 - The accent keeps the hue you chose on your desktop. Yellow used to come out
   green.
@@ -54,7 +68,8 @@ What changed in Cubby, newest first.
 
 ### Keyboard and screen readers
 
-- The focus ring stands clear of its item, and slides from one to the next.
+- The focus ring stands clear of its item, and is on the next one at once. A key with
+  nowhere to go gives it a small nudge.
 - A game opens on Play or Install, and a profile on its first control. Going back
   returns to where you were.
 - Dialogs keep the keyboard from step to step and give it back as they close.

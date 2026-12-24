@@ -341,6 +341,27 @@ fn sample_jobs() -> Vec<Job> {
     ]
 }
 
+/// The sidebar's card stays as tall whatever its download says.
+#[skaera::test]
+fn the_current_downloads_card_keeps_its_height(cx: &mut TestAppContext) {
+    let height = |cx: &mut TestAppContext, total: u64, speed: u64| {
+        let mut jobs = sample_jobs();
+        jobs[0].state = JobState::Running(Progress {
+            phase: ProgressPhase::Downloading,
+            done: ByteCount(total / 4 * 3),
+            total: ByteCount(total),
+            network_per_second: ByteCount(speed),
+        });
+        let (_, window) = open_with_jobs(cx, library(), jobs);
+        window.debug_bounds("current-download").unwrap().size.height
+    };
+    let minutes = height(cx, 40_000_000_000, 54_800_000);
+    let seconds = height(cx, 4_000_000_000, 54_800_000);
+    let hours = height(cx, 990_000_000_000, 12_345_678);
+    assert_eq!(minutes, seconds);
+    assert_eq!(minutes, hours);
+}
+
 #[skaera::test]
 fn downloads_show_now_the_queue_and_what_finished(cx: &mut TestAppContext) {
     let (_, window) = open_with_jobs(cx, library(), sample_jobs());
@@ -973,6 +994,26 @@ fn escape_closes_search_from_anywhere(cx: &mut TestAppContext) {
     assert_eq!(shown(window), ["alpha", "bravo", "charlie"]);
 }
 
+/// Closed, the search lights nothing that wasn't lit as it opened.
+#[skaera::test]
+fn closing_search_lights_only_what_was_lit(cx: &mut TestAppContext) {
+    let (_, window) = open(cx, library());
+    let lit = |window: &mut VisualTestContext| {
+        window.run_until_parked();
+        window.update(|window, _| window.focus_visible())
+    };
+    window.simulate_keystrokes("ctrl-f escape");
+    assert!(!lit(window), "the first game isn't lit");
+    window.simulate_keystrokes("ctrl-f");
+    window.simulate_input("alp");
+    window.simulate_keystrokes("ctrl-f");
+    assert!(!lit(window), "nor after typing");
+    window.simulate_keystrokes("right");
+    assert!(lit(window), "an arrow lights it");
+    window.simulate_keystrokes("ctrl-f escape");
+    assert!(lit(window), "back to what was lit");
+}
+
 #[skaera::test]
 fn ctrl_f_closes_search_when_it_is_open(cx: &mut TestAppContext) {
     let (cubby, window) = open(cx, library());
@@ -1184,17 +1225,9 @@ fn sort_orders_the_grid(cx: &mut TestAppContext) {
 
 #[skaera::test]
 fn the_sort_button_opens_a_menu_and_a_press_elsewhere_closes_it(cx: &mut TestAppContext) {
-    use skaera::{MouseButton, MouseDownEvent};
     let (cubby, window) = open(cx, library());
     let at = window.debug_bounds("sort").unwrap().center();
-    window.simulate_mouse_move(at, None, Modifiers::default());
-    window.simulate_event(MouseDownEvent {
-        button: MouseButton::Left,
-        position: at,
-        modifiers: Modifiers::default(),
-        click_count: 1,
-        first_mouse: false,
-    });
+    window.simulate_click(at, Modifiers::default());
     window.run_until_parked();
     window.update(|_, cx| assert!(cubby.read(cx).menu_open(), "the menu opened"));
     // A press on a cover only closes the menu; the cover doesn't open.
@@ -1205,7 +1238,7 @@ fn the_sort_button_opens_a_menu_and_a_press_elsewhere_closes_it(cx: &mut TestApp
 
 #[skaera::test]
 fn the_wheel_under_an_open_menu_closes_it_and_scrolls_nothing(cx: &mut TestAppContext) {
-    use skaera::{MouseButton, MouseDownEvent, ScrollDelta, ScrollWheelEvent, TouchPhase};
+    use skaera::{ScrollDelta, ScrollWheelEvent, TouchPhase};
     let games = (0..80)
         .map(|n| game(Source::Epic, &format!("game{n:03}"), true))
         .collect();
@@ -1213,14 +1246,7 @@ fn the_wheel_under_an_open_menu_closes_it_and_scrolls_nothing(cx: &mut TestAppCo
     let first = tile("game000");
     let before = window.debug_bounds(first).unwrap();
     let at = window.debug_bounds("sort").unwrap().center();
-    window.simulate_mouse_move(at, None, Modifiers::default());
-    window.simulate_event(MouseDownEvent {
-        button: MouseButton::Left,
-        position: at,
-        modifiers: Modifiers::default(),
-        click_count: 1,
-        first_mouse: false,
-    });
+    window.simulate_click(at, Modifiers::default());
     window.run_until_parked();
     window.update(|_, cx| assert!(cubby.read(cx).menu_open(), "the menu opened"));
     let over = before.center();
@@ -4607,10 +4633,15 @@ fn up_keeps_to_the_page_and_never_reaches_the_sidebar(cx: &mut TestAppContext) {
     click(window, "tab-Overview");
     window.simulate_keystrokes("up");
     let play = window.debug_bounds("main-action").unwrap();
-    assert_eq!(
+    let (at, round) = (
         ringed(window),
-        play.dilate(skaera::px(3.)),
-        "Play is above Overview"
+        play.dilate(skaera::px(skaera::widgets::focus::REACH)),
+    );
+    assert!(
+        round.dilate(skaera::px(0.01)).contains(&at.origin)
+            && round.dilate(skaera::px(0.01)).contains(&at.bottom_right())
+            && (at.size.width - round.size.width).abs() < skaera::px(0.01),
+        "Play is above Overview: {at:?} for {round:?}"
     );
     click(window, "tab-Settings");
     let tab = window.debug_bounds("tab-Settings").unwrap();

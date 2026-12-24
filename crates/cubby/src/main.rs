@@ -180,9 +180,6 @@ fn main() {
     // Read before the first frame, so the window never repaints in a new
     // colour, or starts moving, as it appears.
     let desktop = skaera::widgets::Desktop::read();
-    // A slow frame (a page being built as it opens) holds motion back
-    // rather than skipping it on.
-    skaera::widgets::motion::hold_slow_frames(true);
     Application::new()
         .with_assets(assets::Assets)
         .run(move |cx: &mut App| {

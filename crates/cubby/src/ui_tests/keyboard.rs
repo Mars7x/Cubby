@@ -542,6 +542,29 @@ fn a_profiles_games_open_by_keyboard(cx: &mut TestAppContext) {
     assert!(window.debug_bounds("friends-page").is_some());
 }
 
+/// Up from a profile goes to what's nearest in the header, the arrows go
+/// along it from end to end, and Down comes back to the page.
+#[skaera::test]
+fn a_profiles_header_is_up_from_it_and_back(cx: &mut TestAppContext) {
+    let (cubby, window) = open(cx, library());
+    with_friends(&cubby, window);
+    click(window, "place-Friends");
+    tab_to(window, "Wren");
+    press(window, "enter");
+    tab_to(window, "Profile");
+    press(window, "enter");
+    press(window, "up up");
+    assert_eq!(focused(window), "Remove friend");
+    press(window, "up");
+    assert_eq!(focused(window), "Your profile", "over the page's end");
+    press(window, "left");
+    assert_eq!(focused(window), "Back");
+    press(window, "right");
+    assert_eq!(focused(window), "Your profile");
+    press(window, "left down");
+    assert_eq!(focused(window), "Remove friend");
+}
+
 #[skaera::test]
 fn escape_empties_a_message_then_leaves_the_chat(cx: &mut TestAppContext) {
     let (cubby, window) = open(cx, library());
