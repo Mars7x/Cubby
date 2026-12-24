@@ -1045,14 +1045,14 @@ fn done(kind: &JobKind) -> &'static str {
 }
 
 /// How long `remaining` takes at `per_second`: "6 min", "1 h 20 min",
-/// "Under a minute", or "—" when nothing is moving.
+/// "< 1 min", as short as the rest, or "—" when nothing is moving.
 pub(super) fn time_left(remaining: ByteCount, per_second: ByteCount) -> String {
     if per_second.0 == 0 {
         return "—".to_owned();
     }
     let minutes = remaining.0 / per_second.0 / 60;
     match (minutes / 60, minutes % 60) {
-        (0, 0) => "Under a minute".to_owned(),
+        (0, 0) => "< 1 min".to_owned(),
         (0, m) => format!("{m} min"),
         (h, 0) => format!("{h} h"),
         (h, m) => format!("{h} h {m} min"),
@@ -1080,10 +1080,7 @@ mod tests {
     fn time_left_reads_naturally() {
         let mb = 1_000_000;
         assert_eq!(time_left(ByteCount(0), ByteCount(0)), "—");
-        assert_eq!(
-            time_left(ByteCount(30 * mb), ByteCount(mb)),
-            "Under a minute"
-        );
+        assert_eq!(time_left(ByteCount(30 * mb), ByteCount(mb)), "< 1 min");
         assert_eq!(time_left(ByteCount(360 * mb), ByteCount(mb)), "6 min");
         assert_eq!(time_left(ByteCount(3600 * mb), ByteCount(mb)), "1 h");
         assert_eq!(time_left(ByteCount(4800 * mb), ByteCount(mb)), "1 h 20 min");

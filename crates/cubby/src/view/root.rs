@@ -246,6 +246,8 @@ pub(crate) struct Cubby {
     pub(super) reveal: std::cell::RefCell<Option<SharedString>>,
     /// What had the keyboard as the search opened, to go back to.
     search_from: Option<skaera::FocusHandle>,
+    /// Whether that showed the focus ring.
+    search_from_lit: bool,
     _subscriptions: [Subscription; 11],
 }
 
@@ -522,6 +524,7 @@ impl Cubby {
                 landing: false,
                 reveal: Default::default(),
                 search_from: None,
+                search_from_lit: false,
                 under_bar: Default::default(),
                 lazy: Default::default(),
                 overlays: Overlays::new(),
@@ -1221,6 +1224,9 @@ impl Cubby {
             Some(stop) => self.focus_and_reveal(&stop, window),
             None => self.focus_page(window, cx),
         }
+        if in_field {
+            window.set_focus_visible(self.search_from_lit);
+        }
     }
 
     /// Empties and closes the search, as on going to another place.
@@ -1250,6 +1256,7 @@ impl Cubby {
         }
         if !search.is_focused(window) {
             self.search_from = window.focused(cx).filter(|focus| *focus != self.focus);
+            self.search_from_lit = window.focus_was_visible();
         }
         self.search_open = true;
         window.focus(&search);
@@ -1745,21 +1752,20 @@ impl Cubby {
     fn sync_overlays(&mut self, window: &Window, cx: &skaera::App) {
         let animate = super::motion::animate(cx);
         let overlays = &mut self.overlays;
-        let moving = [
-            overlays.adding.sync(self.adding.as_ref(), animate),
-            overlays.installing.sync(self.installing.as_ref(), animate),
-            overlays.beta_code.sync(self.beta_code.as_ref(), animate),
-            overlays.confirming.sync(self.confirming.as_ref(), animate),
-            overlays.restoring.sync(self.restoring.as_ref(), animate),
-            overlays
-                .password_sign_in
-                .sync(self.password_sign_in.as_ref(), animate),
-            overlays.menu.sync(self.menu.as_ref(), animate),
-            overlays.about.sync(self.about.as_ref(), animate),
-            overlays.shortcuts.sync(self.shortcuts.as_ref(), animate),
-            overlays.settings.sync(self.settings.as_ref(), animate),
-        ];
-        if moving.contains(&true) {
+        overlays.adding.sync(self.adding.as_ref(), animate);
+        overlays.installing.sync(self.installing.as_ref(), animate);
+        overlays.beta_code.sync(self.beta_code.as_ref(), animate);
+        overlays.confirming.sync(self.confirming.as_ref(), animate);
+        overlays.restoring.sync(self.restoring.as_ref(), animate);
+        overlays
+            .password_sign_in
+            .sync(self.password_sign_in.as_ref(), animate);
+        overlays.menu.sync(self.menu.as_ref(), animate);
+        overlays.about.sync(self.about.as_ref(), animate);
+        overlays.shortcuts.sync(self.shortcuts.as_ref(), animate);
+        overlays.settings.sync(self.settings.as_ref(), animate);
+        // The menu is drawn by its phase alone.
+        if overlays.menu.moving() {
             super::motion::next_frame(window);
         }
     }

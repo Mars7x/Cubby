@@ -524,6 +524,7 @@ pub(super) fn dialog(
                         .flex_shrink()
                         .min_h_0()
                         .overflow_y_scroll()
+                        .still_when_whole()
                         .track_scroll(&cubby.install_scroll)
                         .px(px(28.))
                         .py(px(4.))

@@ -244,7 +244,7 @@ Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
 
 - Pages, tabs, profiles and conversations fade in and rise a little. The page
   you leave goes at once, so nothing waits for it.
-- Choices fill in place. No highlight slides between them, only the focus ring.
+- Choices fill in place. No highlight slides between them.
 - Covers fade in as they load, each row from right to left.
 - A row joining a list opens its gap, then fades in. Leaving is the reverse.
 - The window's colours blend when it moves into a shop or a game's page.
