@@ -507,6 +507,13 @@ fn pictures_mut(cx: &mut App) -> &mut Shrunk {
 /// How long after one card of a row the next comes in, at the soonest.
 const NEXT_CARD: std::time::Duration = std::time::Duration::from_millis(30);
 
+/// The last row asked for, until it has been read and its cards are coming in
+/// (Skaera global): what the next row waits for.
+#[derive(Default)]
+struct LastRow(Option<skaera::Task<()>>);
+
+impl skaera::Global for LastRow {}
+
 /// One card to read for a row: the cover, and the art its colour is from.
 pub(crate) struct CardArt {
     pub(crate) cover: Option<PathBuf>,
@@ -515,7 +522,8 @@ pub(crate) struct CardArt {
 
 /// Reads what isn't yet of a row's `cards`, their covers `points` across.
 /// They're read at once but shown one after another in the order given, each
-/// cover with its card's colour, however long each took.
+/// cover with its card's colour, however long each took. A row waits for those
+/// asked for before it, so the page fills from the top.
 pub(crate) fn read_row(
     cards: impl IntoIterator<Item = CardArt>,
     points: f32,
@@ -563,24 +571,42 @@ pub(crate) fn read_row(
         return;
     }
     let animate = super::motion::animate(cx);
-    cx.spawn(async move |cx| {
-        for (at, read) in reading.into_iter().enumerate() {
-            if at > 0 && animate {
-                cx.background_executor().timer(NEXT_CARD).await;
-            }
-            let (cover, colour) = read.await;
-            let _ = cx.update(|cx| {
-                if let Some((path, picture)) = cover {
-                    pictures_mut(cx).insert(path, width, picture);
-                }
-                if let Some((key, read)) = colour {
-                    colours_mut(cx).0.insert(key, read);
-                }
-                cx.refresh_windows();
-            });
+    if !cx.has_global::<LastRow>() {
+        cx.set_global(LastRow::default());
+    }
+    let above = cx.global_mut::<LastRow>().0.take();
+    let row = cx.spawn(async move |cx| {
+        if let Some(above) = above {
+            above.await;
         }
-    })
-    .detach();
+        let mut cards = Vec::with_capacity(reading.len());
+        for read in reading {
+            cards.push(read.await);
+        }
+        // They come in on their own, so the next row starts just after this
+        // one does: a long scroll never waits for every card above.
+        cx.spawn(async move |cx| {
+            for (at, (cover, colour)) in cards.into_iter().enumerate() {
+                if at > 0 && animate {
+                    cx.background_executor().timer(NEXT_CARD).await;
+                }
+                let _ = cx.update(|cx| {
+                    if let Some((path, picture)) = cover {
+                        pictures_mut(cx).insert(path, width, picture);
+                    }
+                    if let Some((key, read)) = colour {
+                        colours_mut(cx).0.insert(key, read);
+                    }
+                    cx.refresh_windows();
+                });
+            }
+        })
+        .detach();
+        if animate {
+            cx.background_executor().timer(NEXT_CARD).await;
+        }
+    });
+    cx.global_mut::<LastRow>().0 = Some(row);
 }
 
 /// A scale in hundredths, for comparing.
@@ -621,6 +647,65 @@ mod tests {
         let small = shrunk(&path, 4000).unwrap();
         assert_eq!(small.size(0).width.0, 1200);
         std::fs::remove_dir_all(&folder).unwrap();
+    }
+
+    /// The rows' pictures are read in any order (the test executor's own), yet
+    /// a row shows nothing until all of the one above has been read.
+    #[cfg(feature = "ui-tests")]
+    #[skaera::test(iterations = 20)]
+    fn rows_come_in_from_the_top(cx: &mut skaera::TestAppContext) {
+        let folder = tempfile::tempdir().unwrap();
+        let rows: Vec<Vec<PathBuf>> = (0..3)
+            .map(|row| {
+                (0..3)
+                    .map(|card| {
+                        let path = folder.path().join(format!("{row}-{card}.png"));
+                        RgbaImage::from_pixel(8, 8, image::Rgba([200, 80, 40, 255]))
+                            .save(&path)
+                            .unwrap();
+                        path
+                    })
+                    .collect()
+            })
+            .collect();
+        let window = cx.add_empty_window();
+        window.update(|window, cx| {
+            for row in &rows {
+                let cards = row.iter().map(|path| CardArt {
+                    cover: Some(path.clone()),
+                    colour: None,
+                });
+                read_row(cards, 8., false, window, cx);
+            }
+        });
+        let mut came: Vec<PathBuf> = Vec::new();
+        for _ in 0..200 {
+            loop {
+                let ran = window.executor().tick();
+                window.update(|window, cx| {
+                    let width = pixels(8., window);
+                    for path in rows.iter().flatten() {
+                        let shown = matches!(pictures_mut(cx).get(path, width), Some(Some(_)));
+                        if shown && !came.contains(path) {
+                            came.push(path.clone());
+                        }
+                    }
+                });
+                if !ran {
+                    break;
+                }
+            }
+            window.executor().advance_clock(NEXT_CARD / 3);
+        }
+        assert_eq!(came.len(), 9, "all of them came");
+        for (row, above) in rows.iter().skip(1).zip(&rows) {
+            let at = |path: &PathBuf| came.iter().position(|shown| shown == path);
+            assert!(at(&row[0]) > at(&above[0]), "from the top: {came:?}");
+            assert!(
+                at(&row[0]) < at(&row[1]) && at(&row[1]) < at(&row[2]),
+                "in order: {came:?}"
+            );
+        }
     }
 
     #[test]
