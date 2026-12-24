@@ -24,14 +24,14 @@ postcard = { version = "1", default-features = false, features = ["use-std"] }
 serde_json = "1"
 tokio = { version = "1", default-features = false }
 tempfile = "3"
-# Skaera, the UI toolkit shared with Jellyfiche, beside this repository; see
+# Skaera, the UI toolkit shared with Jellyfiche, at a release of its own; see
 # docs/decisions.md, 0003. Its widgets (`skaera::widgets`)
 # hold the design tokens (Cubby's `Theme`), motion, press fills, icons and
 # the typeface.
-skaera = { path = "../skaera/crates/skaera" }
+skaera = { git = "https://github.com/Mars7x/Skaera", tag = "v2026.12.24" }
 # Skaera's picture decoders and their sandboxed workers, with no UI: the
 # daemon decodes the icons and covers it puts in the app grid through them.
-skaera-decode = { path = "../skaera/crates/skaera-decode" }
+skaera-decode = { git = "https://github.com/Mars7x/Skaera", tag = "v2026.12.24" }
 async-channel = "2"
 # The portal crate Skaera itself uses, for the window's portals (background,
 # app grid, documents, restarting the Flatpak).

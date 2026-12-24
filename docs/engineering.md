@@ -31,7 +31,16 @@ To run the tests outside the Flatpak you need:
   version.
 - A C compiler and linker, called as `cc`: `gcc` on Fedora, `build-essential` on
   Debian, `base-devel` on Arch.
-- Skaera beside this repository, at `../skaera`.
+
+To try a change to Skaera here before it's released, add this to the end of
+`Cargo.toml`, with Skaera checked out beside this repository. Don't commit it, or the
+`Cargo.lock` it changes:
+
+```toml
+[patch."https://github.com/Mars7x/Skaera"]
+skaera = { path = "../skaera/crates/skaera" }
+skaera-decode = { path = "../skaera/crates/skaera-decode" }
+```
 
 ### Checks
 

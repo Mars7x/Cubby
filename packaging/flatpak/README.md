@@ -15,16 +15,12 @@ scripts/install-flatpak.sh
 
 To do the same by hand:
 
-1. Put Skaera beside this repository:
-   ```sh
-   git clone https://github.com/Mars7x/Skaera ../skaera
-   ```
-2. Install Flathub's builder:
+1. Install Flathub's builder:
    ```sh
    flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
    flatpak install --user flathub org.flatpak.Builder
    ```
-3. Build, install and run:
+2. Build, install and run:
    ```sh
    flatpak run org.flatpak.Builder --user --install --force-clean \
      --state-dir=target/flatpak-state --install-deps-from=flathub \
@@ -32,14 +28,15 @@ To do the same by hand:
    flatpak run io.github.Mars7x.Cubby
    ```
 
-The build uses both folders as they are, uncommitted changes included.
+The build uses this folder as it is, uncommitted changes included, and Skaera at
+the release `Cargo.toml` names.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `io.github.Mars7x.Cubby.yml` | The manifest: runtime, permissions and everything built in |
-| `cargo-sources.json` | Every Rust crate the build needs, so it can build offline |
+| `cargo-sources.json` | Skaera and every Rust crate the build needs, so it can build offline |
 | `umu-arm-runtime-updates.patch` | Makes umu-launcher keep its ARM runtime up to date, until umu does so itself |
 
 ## On GitHub
@@ -53,6 +50,7 @@ both files as a release.
 | When this changes | Do this |
 | --- | --- |
 | `Cargo.lock` | Run `python3 scripts/sync-cargo-sources.py` |
+| Skaera has a new release | Change its tag, twice, in `Cargo.toml`, run `cargo check`, then the line above |
 | The SDK's Rust | Set `rust-version` in `Cargo.toml` and `RUST` in `scripts/check-flatpak-rust.sh`, then run that script |
 | The `cef` crate, or a Chrome security release | Update the archive, checksum and `archive.json` in the `cef` module, for both processors. They must match the build the crate names |
 | umu-launcher | Update its release and checksum, and check that the patch still applies |
