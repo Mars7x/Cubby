@@ -407,7 +407,6 @@ fn flatpaks(list: Option<&[Flatpak]>, theme: &Theme, cx: &mut Context<'_, Cubby>
         .id("flatpak-list")
         .max_h(px(360.))
         .overflow_y_scroll()
-        .still_when_whole()
         .child(PreferencesGroup::new().rows(rows).build(theme))
         .into_any_element()
 }
