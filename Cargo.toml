@@ -39,7 +39,7 @@ ashpd = { version = "0.11", default-features = false, features = ["async-std"] }
 futures-lite = "2"
 # Local times ("Today at 14:05") in the system's time zone, read from
 # /etc/localtime and the zoneinfo database; pure Rust.
-jiff = { version = "0.2", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
+jiff = { version = "1", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
