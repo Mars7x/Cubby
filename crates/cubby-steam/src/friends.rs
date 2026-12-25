@@ -436,6 +436,10 @@ pub fn rich_presence_words(
     Ok(words)
 }
 
+/// How many `%key%` parts are filled in one text. A friend picks the values, so
+/// they can be made to name each other without end.
+const MOST_FILLED: usize = 64;
+
 /// What a player is doing, in words: their game's `steam_display` token in
 /// its words, its `%key%` parts filled from their other keys (themselves
 /// tokens, or not), else their `status`. `None` when they say nothing.
@@ -443,41 +447,63 @@ pub fn rich_presence_text(
     rich: &[(String, String)],
     words: &std::collections::HashMap<String, String>,
 ) -> Option<String> {
-    let get = |key: &str| {
-        rich.iter()
-            .find(|(name, _)| name.eq_ignore_ascii_case(key))
-            .map(|(_, value)| value.as_str())
-    };
-    let word = |value: &str| -> String {
-        if value.starts_with('#') {
-            words
-                .get(&value.to_lowercase())
-                .cloned()
-                .unwrap_or_default()
-        } else {
-            value.to_owned()
+    let said = |text: String| Some(text.trim().to_owned()).filter(|text| !text.is_empty());
+    let mut left = MOST_FILLED;
+    let display = rich_value(rich, "steam_display").and_then(|display| {
+        let template = match display.starts_with('#') {
+            true => words.get(&display.to_lowercase())?.as_str(),
+            false => display,
+        };
+        said(fill(template, rich, words, &mut left))
+    });
+    display.or_else(|| {
+        let status = rich_value(rich, "status")?;
+        said(match status.starts_with('#') {
+            true => words.get(&status.to_lowercase())?.clone(),
+            false => status.to_owned(),
+        })
+    })
+}
+
+fn rich_value<'a>(rich: &'a [(String, String)], key: &str) -> Option<&'a str> {
+    rich.iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(key))
+        .map(|(_, value)| value.as_str())
+}
+
+/// `template` with its `%key%` parts filled. A token's words can have parts of
+/// their own, but a plain value is only text: its `%` is a percent sign. Once
+/// `left` runs out, the parts still to fill are left out.
+fn fill(
+    template: &str,
+    rich: &[(String, String)],
+    words: &std::collections::HashMap<String, String>,
+    left: &mut usize,
+) -> String {
+    let mut text = String::new();
+    let mut rest = template;
+    while let Some((before, after)) = rest.split_once('%') {
+        let Some((key, after)) = after.split_once('%') else {
+            break;
+        };
+        text.push_str(before);
+        rest = after;
+        if *left == 0 {
+            continue;
         }
-    };
-    if let Some(display) = get("steam_display") {
-        let mut text = word(display);
-        // `%key%` parts, each from the key named, a token or plain text.
-        while let Some(start) = text.find('%') {
-            let Some(length) = text[start + 1..].find('%') else {
-                break;
-            };
-            let key = text[start + 1..start + 1 + length].to_owned();
-            let value = get(&key).map(word).unwrap_or_default();
-            text.replace_range(start..start + length + 2, &value);
-        }
-        let text = text.trim().to_owned();
-        if !text.is_empty() {
-            return Some(text);
+        *left -= 1;
+        match rich_value(rich, key) {
+            Some(value) if value.starts_with('#') => {
+                if let Some(template) = words.get(&value.to_lowercase()) {
+                    text.push_str(&fill(template, rich, words, left));
+                }
+            }
+            Some(value) => text.push_str(value),
+            None => {}
         }
     }
-    get("status")
-        .map(word)
-        .map(|text| text.trim().to_owned())
-        .filter(|text| !text.is_empty())
+    text.push_str(rest);
+    text
 }
 
 #[cfg(test)]
@@ -513,5 +539,34 @@ mod rich_tests {
             Some("Exploring")
         );
         assert_eq!(rich_presence_text(&[], &words), None);
+    }
+
+    /// What's shown for these keys, in a game with these words.
+    fn shown(rich: &[(&str, &str)], words: &[(&str, &str)]) -> Option<String> {
+        let own = |(key, value): &(&str, &str)| (key.to_string(), value.to_string());
+        let rich: Vec<_> = rich.iter().map(own).collect();
+        rich_presence_text(&rich, &words.iter().map(own).collect())
+    }
+
+    #[test]
+    fn a_value_that_names_its_own_key_comes_to_an_end() {
+        let plain = [("steam_display", "%a%"), ("a", "%a%x")];
+        assert_eq!(shown(&plain, &[]).as_deref(), Some("%a%x"));
+
+        // The same through a game's words, which do have parts to fill.
+        let rich = [("steam_display", "#Status"), ("map", "#Map")];
+        let words = [("#status", "On %map%"), ("#map", "x%map%%map%")];
+        let text = shown(&rich, &words).unwrap();
+        assert!(text.starts_with("On x"));
+        assert!(text.len() < 200, "{} bytes", text.len());
+    }
+
+    #[test]
+    fn a_percent_sign_in_a_value_is_kept() {
+        let rich = [("steam_display", "#Hp"), ("hp", "50%"), ("mp", "30%")];
+        let words = [("#hp", "HP %hp% MP %mp%")];
+        assert_eq!(shown(&rich, &words).as_deref(), Some("HP 50% MP 30%"));
+        let rich = [("steam_display", "Loaded 80%")];
+        assert_eq!(shown(&rich, &[]).as_deref(), Some("Loaded 80%"));
     }
 }
