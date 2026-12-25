@@ -73,6 +73,12 @@ What changed in Cubby, newest first.
 - Covers fade in as Cubby opens, the top row first and each row from right to left.
 - The store's name has more room beside a game's title.
 
+### Steam friends
+
+- A friend's status can no longer hang the friends list by naming itself. Found and
+  reported by Bartosz Joachimiak (chimerascope).
+- A percent sign in what a friend is doing is shown as it is.
+
 ### Keyboard and screen readers
 
 - An arrow at the end of the sidebar no longer scrolls the page beside it.
