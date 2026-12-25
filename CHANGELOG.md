@@ -78,6 +78,7 @@ What changed in Cubby, newest first.
 - A friend's status can no longer hang the friends list by naming itself. Found and
   reported by Bartosz Joachimiak (chimerascope).
 - A percent sign in what a friend is doing is shown as it is.
+- What a friend is doing is cut off after 512 characters.
 
 ### Keyboard and screen readers
 
