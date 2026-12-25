@@ -440,6 +440,10 @@ pub fn rich_presence_words(
 /// they can be made to name each other without end.
 const MOST_FILLED: usize = 64;
 
+/// How many characters of what a friend is doing are kept. What's past them is
+/// cut off: filled parts can add up to far more than anyone would read.
+const MOST_SAID: usize = 512;
+
 /// What a player is doing, in words: their game's `steam_display` token in
 /// its words, its `%key%` parts filled from their other keys (themselves
 /// tokens, or not), else their `status`. `None` when they say nothing.
@@ -447,7 +451,10 @@ pub fn rich_presence_text(
     rich: &[(String, String)],
     words: &std::collections::HashMap<String, String>,
 ) -> Option<String> {
-    let said = |text: String| Some(text.trim().to_owned()).filter(|text| !text.is_empty());
+    let said = |text: String| {
+        let text: String = text.trim().chars().take(MOST_SAID).collect();
+        Some(text).filter(|text| !text.is_empty())
+    };
     let mut left = MOST_FILLED;
     let display = rich_value(rich, "steam_display").and_then(|display| {
         let template = match display.starts_with('#') {
@@ -559,6 +566,16 @@ mod rich_tests {
         let text = shown(&rich, &words).unwrap();
         assert!(text.starts_with("On x"));
         assert!(text.len() < 200, "{} bytes", text.len());
+    }
+
+    #[test]
+    fn what_a_friend_is_doing_is_cut_off_when_its_too_long() {
+        let (parts, long) = ("%a%".repeat(60), "\u{e9}".repeat(250));
+        let filled = shown(&[("steam_display", &parts), ("a", &long)], &[]).unwrap();
+        assert_eq!(filled.chars().count(), MOST_SAID);
+        let status = shown(&[("status", &long.repeat(3))], &[]).unwrap();
+        assert_eq!(status.chars().count(), MOST_SAID);
+        assert_eq!(shown(&[("status", &long)], &[]), Some(long));
     }
 
     #[test]
