@@ -74,10 +74,10 @@ pub(crate) fn clock(then: UnixTime, now: UnixTime) -> String {
 }
 
 /// A time on the clock in `zone`.
-fn zoned(time: UnixTime, zone: &jiff::tz::TimeZone) -> jiff::Zoned {
+fn zoned(time: UnixTime, zone: &jiff::tz::TimeZone) -> jiff::ZonedDateTime {
     jiff::Timestamp::from_second(i64::try_from(time.0).unwrap_or(i64::MAX))
         .unwrap_or(jiff::Timestamp::UNIX_EPOCH)
-        .to_zoned(zone.clone())
+        .to_zoned_datetime(zone.clone())
 }
 
 /// How many midnights in `zone` lie between `then` and `now`: 0 the same
