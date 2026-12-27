@@ -860,7 +860,7 @@ pub(super) fn gold(theme: &Theme) -> Hsla {
 }
 
 /// A day as it reads after "Sent": "today" and "yesterday" are lowercase;
-/// weekdays and months keep their capitals ("Sent 26 June 2023").
+/// weekdays and months keep their capitals ("Sent June 26, 2023").
 fn sent_on(day: &str) -> String {
     match day {
         "Today" | "Yesterday" => day.to_lowercase(),
@@ -873,7 +873,7 @@ mod sent_tests {
     #[test]
     fn months_and_weekdays_keep_their_capitals() {
         assert_eq!(super::sent_on("Today"), "today");
-        assert_eq!(super::sent_on("26 June 2023"), "26 June 2023");
+        assert_eq!(super::sent_on("June 26, 2023"), "June 26, 2023");
         assert_eq!(super::sent_on("Tuesday"), "Tuesday");
     }
 }

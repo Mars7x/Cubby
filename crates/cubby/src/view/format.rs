@@ -68,7 +68,7 @@ pub(crate) fn since(then: UnixTime, now: UnixTime) -> String {
 
 /// When, on the clock, in the system's time zone: "Today at 14:05",
 /// "Yesterday at 22:30", "Tuesday at 21:40" within the week,
-/// "12 March at 9:05" this year, "12 March 2025" before.
+/// "March 12 at 9:05" this year, "March 12, 2025" before.
 pub(crate) fn clock(then: UnixTime, now: UnixTime) -> String {
     clock_in(then, now, &jiff::tz::TimeZone::system())
 }
@@ -94,13 +94,13 @@ fn clock_in(then: UnixTime, now: UnixTime, zone: &jiff::tz::TimeZone) -> String 
         0 => format!("Today at {time}"),
         1 => format!("Yesterday at {time}"),
         2..=6 => format!("{} at {time}", then.strftime("%A")),
-        _ if then.year() == now.year() => format!("{} at {time}", then.strftime("%-d %B")),
-        _ => then.strftime("%-d %B %Y").to_string(),
+        _ if then.year() == now.year() => format!("{} at {time}", then.strftime("%B %-d")),
+        _ => then.strftime("%B %-d, %Y").to_string(),
     }
 }
 
 /// When, briefly, for a list of chats: "14:05" today, "Yesterday", the
-/// weekday within the week, "12 Nov" this year, "12 Nov 2025" before.
+/// weekday within the week, "Nov 12" this year, "Nov 12, 2025" before.
 pub(crate) fn short_time(then: UnixTime, now: UnixTime) -> String {
     short_time_in(then, now, &jiff::tz::TimeZone::system())
 }
@@ -112,13 +112,13 @@ fn short_time_in(then: UnixTime, now: UnixTime, zone: &jiff::tz::TimeZone) -> St
         0 => then.strftime("%-H:%M").to_string(),
         1 => "Yesterday".to_owned(),
         2..=6 => then.strftime("%A").to_string(),
-        _ if then.year() == now.year() => then.strftime("%-d %b").to_string(),
-        _ => then.strftime("%-d %b %Y").to_string(),
+        _ if then.year() == now.year() => then.strftime("%b %-d").to_string(),
+        _ => then.strftime("%b %-d, %Y").to_string(),
     }
 }
 
 /// The day, as [`clock`] says it without the time: "Today", "Tuesday",
-/// "12 March", "12 March 2025".
+/// "March 12", "March 12, 2025".
 pub(crate) fn day(then: UnixTime, now: UnixTime) -> String {
     let text = clock(then, now);
     match text.split_once(" at ") {
@@ -269,8 +269,8 @@ mod tests {
         assert_eq!(short(60), "14:04");
         assert_eq!(short(86_400), "Yesterday");
         assert_eq!(short(3 * 86_400), "Friday");
-        assert_eq!(short(30 * 86_400), "31 Oct");
-        assert_eq!(short(400 * 86_400), "26 Oct 2025");
+        assert_eq!(short(30 * 86_400), "Oct 31");
+        assert_eq!(short(400 * 86_400), "Oct 26, 2025");
     }
 
     #[test]
@@ -292,11 +292,11 @@ mod tests {
         );
         assert_eq!(
             clock_in(UnixTime(1_796_047_500 - 30 * 86_400), now, &utc),
-            "31 October at 14:05"
+            "October 31 at 14:05"
         );
         assert_eq!(
             clock_in(UnixTime(1_796_047_500 - 400 * 86_400), now, &utc),
-            "26 October 2025"
+            "October 26, 2025"
         );
     }
 }

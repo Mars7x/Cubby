@@ -100,11 +100,11 @@ pub(crate) struct Cubby {
     pub(super) backdrop: Backdrop,
     /// The bar for a service that signed out unasked, as drawn.
     pub(super) signed_out_reveal:
-        std::cell::RefCell<super::motion::Reveal<(cubby_core::Source, String)>>,
+        std::cell::RefCell<super::motion::Joined<(cubby_core::Source, String)>>,
     /// Whether Downloads shows its Up next and Finished sections, as drawn:
     /// a section opens and closes as a whole (Clear empties Finished at once).
-    pub(super) queue_section: std::cell::RefCell<super::motion::Reveal<()>>,
-    pub(super) finished_section: std::cell::RefCell<super::motion::Reveal<()>>,
+    pub(super) queue_section: std::cell::RefCell<super::motion::Joined<()>>,
+    pub(super) finished_section: std::cell::RefCell<super::motion::Joined<()>>,
     /// The downloads finished, as drawn, as `queue_rows`.
     pub(super) finished_rows:
         std::cell::RefCell<super::motion::Joins<cubby_core::JobId, cubby_core::Job>>,

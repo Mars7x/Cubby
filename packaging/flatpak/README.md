@@ -42,7 +42,7 @@ the release `Cargo.toml` names.
 ## On GitHub
 
 `.github/workflows/flatpak.yml` builds for x86_64 and ARM (aarch64) on each push
-to `main` and each pull request. Pushing a tag such as `v0.1.0` also publishes
+to `main` and each pull request. Pushing a tag such as `v2026.12.26` also publishes
 both files as a release.
 
 ## What to update when

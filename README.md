@@ -31,10 +31,20 @@ You need:
 
 - a Wayland desktop
 - a graphics card with a Vulkan driver
-- `git` and `flatpak`
+- `flatpak`
 - a keyring, such as GNOME Keyring or KWallet, to remember your sign-ins
 
-Then run:
+Then download the file for your computer from the
+[latest release](https://github.com/Mars7x/Cubby/releases/latest) and open it:
+
+- `cubby-x86_64.flatpak` for most PCs (Intel and AMD)
+- `cubby-aarch64.flatpak` for 64-bit ARM computers
+
+To update, do the same with the new release.
+
+### Build it yourself
+
+You also need `git`. Run:
 
 ```sh
 git clone https://github.com/Mars7x/Cubby
@@ -77,7 +87,7 @@ Nothing is downloaded again. You sign in to Epic and Steam again once.
 - Games and settings are kept in `~/.var/app/io.github.Mars7x.Cubby/`, unless
   you choose another folder for games.
 - Games with anti-cheat haven't been tested on ARM computers.
-- Cubby isn't on Flathub, and there's no ready-made download yet.
+- Cubby isn't on Flathub yet.
 
 ## Documentation
 

@@ -2,7 +2,7 @@
 
 What changed in Cubby, newest first.
 
-## Unreleased
+## 2026.12.26
 
 ### A new name
 
@@ -66,6 +66,9 @@ What changed in Cubby, newest first.
 - The accent keeps the hue you chose on your desktop. Yellow used to come out
   green.
 - About Cubby has a larger icon, and System details has Report a problem.
+- Dates put the month first: December 12.
+- The sidebar grows, shrinks and slides as the window changes size, and covers move to
+  their new places.
 
 ### The library
 

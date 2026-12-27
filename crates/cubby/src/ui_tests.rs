@@ -1453,11 +1453,11 @@ fn about_opens_from_settings_and_its_pages_come_back(cx: &mut TestAppContext) {
         )
     );
     click(window, "about-new");
-    assert!(window.debug_bounds("about-page-What's new").is_some());
+    assert!(window.debug_bounds("about-page-What’s new").is_some());
     assert!(window.debug_bounds("about-main").is_none());
     click(window, "about-back");
     assert!(window.debug_bounds("about-main").is_some());
-    assert!(window.debug_bounds("about-page-What's new").is_none());
+    assert!(window.debug_bounds("about-page-What’s new").is_none());
     window.simulate_keystrokes("escape");
     window.run_until_parked();
     assert!(window.debug_bounds("about").is_none());
@@ -1514,14 +1514,7 @@ fn a_game_chooses_how_it_updates(cx: &mut TestAppContext) {
         .debug_bounds("game-updates")
         .expect("the Updates menu")
         .center();
-    window.simulate_mouse_move(at, None, Modifiers::default());
-    window.simulate_event(skaera::MouseDownEvent {
-        button: skaera::MouseButton::Left,
-        position: at,
-        modifiers: Modifiers::default(),
-        click_count: 1,
-        first_mouse: false,
-    });
+    window.simulate_click(at, Modifiers::default());
     window.run_until_parked();
     assert!(cubby.update(window, |cubby, _| cubby.menu_open()));
     assert!(window.debug_bounds("menu-row-2").is_some());
@@ -2922,7 +2915,6 @@ fn a_games_saves_on_this_computer_show_with_their_folder(cx: &mut TestAppContext
 /// behind one.
 #[skaera::test]
 fn the_version_menu_chooses_a_branch_or_asks_for_a_code(cx: &mut TestAppContext) {
-    use skaera::{MouseButton, MouseDownEvent};
     let (cubby, window) = open(cx, library());
     let alpha = GameId::new(Source::Epic, "alpha").unwrap();
     cubby.update(window, |cubby, cx| {
@@ -2958,14 +2950,7 @@ fn the_version_menu_chooses_a_branch_or_asks_for_a_code(cx: &mut TestAppContext)
             .debug_bounds("branch")
             .expect("the Version menu")
             .center();
-        window.simulate_mouse_move(at, None, Modifiers::default());
-        window.simulate_event(MouseDownEvent {
-            button: MouseButton::Left,
-            position: at,
-            modifiers: Modifiers::default(),
-            click_count: 1,
-            first_mouse: false,
-        });
+        window.simulate_click(at, Modifiers::default());
         window.run_until_parked();
     };
     press(window);

@@ -237,7 +237,7 @@ impl Service {
     }
 
     /// Why `game` can't start yet, if it isn't out: a pre-load, its files
-    /// here before release ("It's out on 12 March 2027").
+    /// here before release ("It's out on March 12, 2027").
     pub(crate) fn steam_not_out_yet(&self, game: &GameId) -> Option<String> {
         let (_, info) = self.steam_info(game).ok()?;
         let common = info.info.block("common")?;
@@ -304,7 +304,7 @@ impl Service {
     }
 }
 
-/// A day as words ("12 March 2027"), from Unix seconds, in UTC.
+/// A day as words ("March 12, 2027"), from Unix seconds, in UTC.
 fn day_of(at: i64) -> String {
     // Days to a civil date (Howard Hinnant's algorithm).
     let days = at.div_euclid(86_400) + 719_468;
@@ -334,7 +334,7 @@ fn day_of(at: i64) -> String {
         "November",
         "December",
     ];
-    format!("{day} {} {year}", MONTHS[(month - 1) as usize])
+    format!("{} {day}, {year}", MONTHS[(month - 1) as usize])
 }
 
 #[cfg(test)]
@@ -342,8 +342,8 @@ mod tests {
     #[test]
     fn a_release_day_reads_as_words() {
         // 12 March 2027, 00:00 UTC.
-        assert_eq!(super::day_of(1_804_809_600), "12 March 2027");
-        assert_eq!(super::day_of(0), "1 January 1970");
+        assert_eq!(super::day_of(1_804_809_600), "March 12, 2027");
+        assert_eq!(super::day_of(0), "January 1, 1970");
     }
 
     use super::*;
