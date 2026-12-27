@@ -248,13 +248,13 @@ fn encrypt_password(password: &str, modulus: &str, exponent: &str) -> Result<Str
     use base64::Engine;
     let number = |hex: &str| {
         let bytes = decode_hex(hex).ok_or_else(|| Error::Protocol("odd RSA key".into()))?;
-        Ok::<_, Error>(rsa::BigUint::from_bytes_be(&bytes))
+        Ok::<_, Error>(rsa::BoxedUint::from_be_slice_vartime(&bytes))
     };
-    let key = rsa::RsaPublicKey::new(number(modulus)?, number(exponent)?)
+    let key = rsa::PublicKey::new(number(modulus)?, number(exponent)?)
         .map_err(|err| Error::Protocol(err.to_string()))?;
     let encrypted = key
         .encrypt(
-            &mut rand_core::OsRng,
+            &mut rsa::rand_core::UnwrapErr(getrandom::SysRng),
             rsa::Pkcs1v15Encrypt,
             password.as_bytes(),
         )
@@ -328,15 +328,22 @@ mod tests {
     }
 
     #[test]
-    fn a_password_is_encrypted_to_the_keys_size() {
-        // A 512-bit test key: the result is one block, base64.
-        let modulus = "c4c3ab4bf7c1b9f0a1ecf5b9bdbc5dc6e8b5f8b0b8b3a2a1c5d3e9f1a7b5c3d1\
-                       e5f7a9b1c3d5e7f9a1b3c5d7e9f1a3b5c7d9e1f3a5b7c9d1e3f5a7b9c1d3e5f7";
-        let encrypted = encrypt_password("hunter2", modulus, "010001").unwrap();
+    fn a_password_can_be_read_with_the_key_alone() {
+        use rsa::traits::PublicKeyParts;
+        // As large as Steam's.
+        let mut rng = rsa::rand_core::UnwrapErr(getrandom::SysRng);
+        let key = rsa::PrivateKey::new(&mut rng, 2048).unwrap();
+        let hex = |number: &rsa::BoxedUint| -> String {
+            let bytes = number.to_be_bytes();
+            bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+        };
+        let encrypted = encrypt_password("hunter2", &hex(key.n()), "010001").unwrap();
         let bytes = base64::engine::general_purpose::STANDARD
             .decode(encrypted)
             .unwrap();
-        assert_eq!(bytes.len(), 64);
+        assert_eq!(bytes.len(), 256);
+        let password = key.decrypt(rsa::Pkcs1v15Encrypt, &bytes).unwrap();
+        assert_eq!(password, b"hunter2");
     }
 
     #[test]
