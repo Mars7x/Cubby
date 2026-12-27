@@ -499,7 +499,7 @@ fn grid(
         // the same art once it's in view.
         let colour_art = |game: &Game| game.art.hero.clone().or_else(|| game.art.cover.clone());
         let light = theme_for_items.light;
-        // A row's cards come in from the right.
+        // A row's cards come in from the left.
         if index.is_multiple_of(across) {
             let cards = read_order(index, across, count).map(|at| super::key_art::CardArt {
                 cover: games[at].art.cover.clone(),
@@ -616,9 +616,9 @@ fn cover_size(room: f32) -> (f32, f32) {
 }
 
 /// The order the covers of the row starting at `first` are read in, `across`
-/// to a row and `count` in all: from the right.
+/// to a row and `count` in all: from the left.
 fn read_order(first: usize, across: usize, count: usize) -> impl Iterator<Item = usize> {
-    (first..(first + across).min(count)).rev()
+    first..(first + across).min(count)
 }
 
 /// The width a cover `width` points across is read at: the next step of 16
@@ -893,9 +893,9 @@ mod tests {
     use super::{CARD_PAD, cover_size, matches_query, read_order, read_width};
 
     #[test]
-    fn a_rows_covers_are_read_from_the_right() {
-        assert!(read_order(0, 4, 10).eq([3, 2, 1, 0]));
-        assert!(read_order(8, 4, 10).eq([9, 8]), "a row not full");
+    fn a_rows_covers_are_read_from_the_left() {
+        assert!(read_order(0, 4, 10).eq([0, 1, 2, 3]));
+        assert!(read_order(8, 4, 10).eq([8, 9]), "a row not full");
     }
 
     #[test]

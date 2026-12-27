@@ -2,6 +2,10 @@
 
 What changed in Cubby, newest first.
 
+## Unreleased
+
+- Each row of covers fades in from left to right.
+
 ## 2026.12.26
 
 ### A new name

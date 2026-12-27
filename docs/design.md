@@ -245,7 +245,7 @@ Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
 - Pages, tabs, profiles and conversations fade in and rise a little. The page
   you leave goes at once, so nothing waits for it.
 - In tabs and toggle groups the chosen fill slides to the next one.
-- Covers fade in as they load, the top row first and each row from right to left.
+- Covers fade in as they load, the top row first and each row from left to right.
 - A row joining a list opens its gap, then fades in. Leaving is the reverse.
 - The window's colours blend when it moves into a shop or a game's page.
 - A slow frame holds motion back rather than skipping ahead.
