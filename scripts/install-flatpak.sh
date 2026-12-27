@@ -20,7 +20,9 @@ if ! host flatpak info org.flatpak.Builder >/dev/null 2>&1; then
 fi
 
 # Absolute paths: run on the host, the builder doesn't start in this folder.
-host flatpak run org.flatpak.Builder --user --install --force-clean \
+# Workaround: without rofiles-fuse, whose fusermount fails inside the builder on
+# Ubuntu. It only guards the builder's cache.
+host flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
     --state-dir="$root/target/flatpak-state" --install-deps-from=flathub \
     "$root/target/flatpak-build" "$root/packaging/flatpak/io.github.Mars7x.Cubby.yml"
 echo "Installed Cubby. Open it from the app grid, or: flatpak run io.github.Mars7x.Cubby"
