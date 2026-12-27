@@ -2,9 +2,10 @@
 
 What changed in Cubby, newest first.
 
-## Unreleased
+## 2026.12.27
 
 - Each row of covers fades in from left to right.
+- `scripts/install-flatpak.sh` works on Ubuntu.
 
 ## 2026.12.26
 

@@ -1111,7 +1111,7 @@ dependencies = [
 
 [[package]]
 name = "cubby"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "ashpd 0.11.1",
  "async-channel",
@@ -1127,14 +1127,14 @@ dependencies = [
 
 [[package]]
 name = "cubby-core"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "cubby-epic"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "cubby-core",
  "flate2",
@@ -1146,7 +1146,7 @@ dependencies = [
 
 [[package]]
 name = "cubby-install"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "rustix",
  "sha1 0.11.0",
@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "cubby-proto"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "cubby-core",
  "postcard",
@@ -1164,7 +1164,7 @@ dependencies = [
 
 [[package]]
 name = "cubby-runner"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "cubby-core",
  "serde",
@@ -1175,7 +1175,7 @@ dependencies = [
 
 [[package]]
 name = "cubby-steam"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "aes 0.8.4",
  "base64 0.22.1",
@@ -1200,7 +1200,7 @@ dependencies = [
 
 [[package]]
 name = "cubby-web"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "cef",
  "cubby-proto",
@@ -1210,7 +1210,7 @@ dependencies = [
 
 [[package]]
 name = "cubbyd"
-version = "2026.12.26"
+version = "2026.12.27"
 dependencies = [
  "ashpd 0.11.1",
  "base64 0.22.1",
