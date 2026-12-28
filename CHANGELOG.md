@@ -2,6 +2,12 @@
 
 What changed in Cubby, newest first.
 
+## Unreleased
+
+### Changed
+
+- The app icon has raised buttons and softer light.
+
 ## 2026.12.27
 
 The first release: your Epic Games, Steam and own games in one library, on a desktop, a
