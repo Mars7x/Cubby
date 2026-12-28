@@ -2,6 +2,10 @@
 
 What changed in Cubby, newest first.
 
+## Unreleased
+
+- A tab's icon rocks only as the highlight runs into it, and as hard as that was going.
+
 ## 2026.12.27
 
 - Each row of covers fades in from left to right.
