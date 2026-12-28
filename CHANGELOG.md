@@ -2,15 +2,12 @@
 
 What changed in Cubby, newest first.
 
-## Unreleased
-
-- A tab's icon rocks only as the highlight runs into it, and as hard as that was going.
-
 ## 2026.12.27
 
 - Each row of covers fades in from left to right.
 - Dialogs, menus and switches settle with hardly any bounce. So does the highlight that
-  slides between tabs, and the icons it passes rock less.
+  slides between tabs.
+- A tab's icon rocks only as the highlight runs into it, and as hard as that was going.
 - `scripts/install-flatpak.sh` works on Ubuntu.
 
 ## 2026.12.26
