@@ -268,6 +268,15 @@ The permissions, and why each is there:
 Adding one needs a strong reason ([0022](decisions.md#0022-flatpak)). Try a
 portal first.
 
+### Releasing
+
+A pushed tag such as `v2026.12.27` builds both downloads on GitHub and publishes them.
+Skaera's `scripts/release-notes.py` writes the page, from the release's entry in
+`CHANGELOG.md`: a first paragraph that sums it up, then `### Added`, `### Changed`,
+`### Removed` and `### Fixed`, `### Moving to this release` and `### Known problems`.
+Anything under another heading stays in the changelog. There's no release if the entry has
+nothing new.
+
 ## Dependencies
 
 The build compiles no C, with these exceptions:

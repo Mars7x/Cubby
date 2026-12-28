@@ -4,11 +4,23 @@ What changed in Cubby, newest first.
 
 ## 2026.12.27
 
+Dialogs, menus, switches and tabs move more calmly, and covers fade in from left to right.
+
+### Changed
+
 - Each row of covers fades in from left to right.
 - Dialogs, menus and switches settle with hardly any bounce. So does the highlight that
   slides between tabs.
 - A tab's icon rocks only as the highlight runs into it, and as hard as that was going.
+
+### Fixed
+
 - `scripts/install-flatpak.sh` works on Ubuntu.
+
+### Known problems
+
+- Another program on your computer could cut Cubby off from the desktop with a malformed
+  message ([RUSTSEC-2026-0724](https://rustsec.org/advisories/RUSTSEC-2026-0724)).
 
 ## 2026.12.26
 
