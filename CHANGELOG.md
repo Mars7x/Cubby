@@ -5,6 +5,8 @@ What changed in Cubby, newest first.
 ## 2026.12.27
 
 - Each row of covers fades in from left to right.
+- Dialogs, menus and switches settle with hardly any bounce. So does the highlight that
+  slides between tabs, and the icons it passes rock less.
 - `scripts/install-flatpak.sh` works on Ubuntu.
 
 ## 2026.12.26
