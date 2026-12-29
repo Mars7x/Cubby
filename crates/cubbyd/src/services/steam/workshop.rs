@@ -451,6 +451,29 @@ pub(crate) fn visible(info: &cubby_steam::pics::AppInfo) -> bool {
         == Some("1")
 }
 
+/// Workaround: games that scan the Workshop path can use Cubby's downloads
+/// directly. Never replace Steam's own files or edit its subscription records.
+fn link_workshop(root: &Path, app: u32, items: &Path) -> std::io::Result<()> {
+    let content = root.join("steamapps/workshop/content");
+    let link = content.join(app.to_string());
+    if !items.is_dir() || fs::read_link(&link).is_ok_and(|target| target == items) {
+        return Ok(());
+    }
+    fs::create_dir_all(content)?;
+    std::os::unix::fs::symlink(items, link)
+}
+
+impl Service {
+    pub(super) fn show_workshop_folder(&self, game: &GameId, root: &Path) {
+        if let Ok(app) = appid(game)
+            && let Ok(items) = self.workshop_folder(app)
+            && let Err(err) = link_workshop(root, app, &items)
+        {
+            eprintln!("cubbyd: couldn’t show the Workshop folder of {app}: {err}");
+        }
+    }
+}
+
 /// Games that read where their Workshop items are from a setting of their
 /// own: the settings file (from the game's folder), its section and its
 /// key. Workaround: a game beside the hidden Steam client asks the client
@@ -534,6 +557,22 @@ fn with_setting(text: &str, section: &str, key: &str, value: &str) -> Option<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn workshop_files_appear_in_the_standard_path_without_replacing_steams() {
+        let temp = tempfile::tempdir().unwrap();
+        let items = temp.path().join("items");
+        fs::create_dir_all(items.join("42")).unwrap();
+        fs::write(items.join("42/mod"), b"mod").unwrap();
+        let root = temp.path().join("Steam");
+        let content = root.join("steamapps/workshop/content");
+        link_workshop(&root, 1, &items).unwrap();
+        link_workshop(&root, 1, &items).unwrap();
+        assert_eq!(fs::read(content.join("1/42/mod")).unwrap(), b"mod");
+        fs::create_dir(content.join("2")).unwrap();
+        assert!(link_workshop(&root, 2, &items).is_err());
+        assert!(!content.join("2").is_symlink());
+    }
 
     #[test]
     fn a_game_s_own_setting_names_cubby_s_workshop() {

@@ -65,7 +65,7 @@ impl Service {
             .map_err(|err| err.to_string())?
             .first()
             .map(|info| SavePlaces {
-                locations: cloud::locations(info, linux),
+                locations: local_rules(cloud::locations(info, linux)),
                 folder: info
                     .info
                     .block("config")
@@ -107,9 +107,8 @@ impl Service {
     /// itself and sends them up as the game exits (decision 0023):
     /// - those of its other save rules, into their folders, as Steam
     ///   places them (`prefix`: its Wine prefix);
-    /// - those it keeps through Steam's API, into the client's own folder
-    ///   for them (`root/userdata/ACCOUNT/APPID/remote`), where the game
-    ///   reads them through the client.
+    /// - those it keeps through Steam’s API or in a root only the client
+    ///   knows, through Steam’s own sync so it records the result.
     ///
     /// Each one missing there, or older than the cloud's.
     fn bring_down_other_saves(
@@ -168,25 +167,25 @@ impl Service {
                 ))
             })
             .collect();
-        let api = root
-            .join("userdata")
-            .join((session.steamid & 0xffff_ffff).to_string())
-            .join(appid.to_string())
-            .join("remote");
         let files = cloud::files(&session, appid).map_err(|err| steam_error(err).to_string())?;
-        // Those kept through Steam's API the client brings down itself when
-        // asked, so it knows them: put there by Cubby alone, it takes them
-        // for a conflict once the game writes to them. What it doesn't
-        // bring, Cubby does below. Not if it can't see the saves in the
-        // game's folder: it would take them for deleted.
-        let through_api = files.iter().any(|file| {
+        // Steam owns both its API files and the record of their last sync.
+        // A manual fallback copy after a conflict or timeout would leave the
+        // record stale. Offer the usual "play without saves" choice instead.
+        let needs_client = files.iter().any(|file| {
             let lower = file.name.to_lowercase();
-            !lower.starts_with('%')
-                && !engines.as_deref().is_some_and(|at| lower.starts_with(at))
+            !engines.as_deref().is_some_and(|at| lower.starts_with(at))
                 && !others.iter().any(|(at, _)| lower.starts_with(at))
         });
-        if through_api && linked && !super::client::sync_down(root, appid) {
-            eprintln!("cubbyd: Steam’s client didn’t bring down the saves of {appid}");
+        if needs_client {
+            // A missing install link would look like a deletion to Steam.
+            if !linked {
+                return Err("Steam couldn’t find the game folder to sync its saves".into());
+            }
+            if !super::client::sync_down(root, appid) {
+                return Err(
+                    "Steam couldn’t confirm the cloud sync. Check Steam for a save conflict".into(),
+                );
+            }
         }
         let mut brought = 0;
         for file in files {
@@ -202,9 +201,8 @@ impl Service {
                     .name
                     .get(prefix.len()..)
                     .and_then(|rest| inside(here, rest)),
-                // A root Cubby doesn't place (macOS's, Steam's documents).
-                None if file.name.starts_with('%') => None,
-                None => inside(&api, &file.name),
+                // The client handles its own files and unrecognised roots.
+                None => None,
             };
             let Some(path) = path else {
                 continue;
@@ -218,6 +216,7 @@ impl Service {
             }
             let data = cloud::download(&session, appid, &file.name)
                 .map_err(|err| steam_error(err).to_string())?;
+            check_download(&file, &data)?;
             if let Some(parent) = path.parent() {
                 std::fs::create_dir_all(parent).map_err(|err| err.to_string())?;
             }
@@ -235,6 +234,24 @@ impl Service {
             n => format!("saves: brought {n} more files down"),
         })
     }
+}
+
+/// Rules the save engine can place. The client handles all unmatched
+/// cloud files, even when none of the rules has a local mapping.
+fn local_rules(mut rules: Vec<Location>) -> Vec<Location> {
+    rules.retain(|rule| folder(rule, 0).is_some());
+    rules
+}
+
+/// Do not replace a local save with a partial or changed download.
+fn check_download(file: &cloud::CloudFile, data: &[u8]) -> Result<(), String> {
+    if file.sha1.as_deref().is_some_and(|sum| !sum.is_empty()) && !file.holds(data) {
+        return Err(format!(
+            "Steam’s copy of {} changed while downloading. Try again",
+            file.name
+        ));
+    }
+    Ok(())
 }
 
 /// `name`, a cloud file's path, under `folder`: `None` if it would land
@@ -367,6 +384,7 @@ impl CloudSaves for Steam {
             .map(|file| {
                 let data = cloud::download(&session, appid, &file.name)
                     .map_err(|err| steam_error(err).to_string())?;
+                check_download(file, &data)?;
                 Ok(SaveFile {
                     name: file.name.get(cut..).unwrap_or(&file.name).to_owned(),
                     data,
@@ -415,6 +433,33 @@ impl CloudSaves for Steam {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unknown_root_does_not_hide_supported_rules() {
+        let at = |root: &str| Location {
+            root: root.into(),
+            path: "saves".into(),
+            pattern: "*".into(),
+            cloud_prefix: format!("%{root}%saves/"),
+        };
+        let rules = local_rules(vec![at("Unknown"), at("WinMyDocuments"), at("GameInstall")]);
+        assert_eq!(rules[0].root, "WinMyDocuments");
+        assert_eq!(rules[1].root, "GameInstall");
+        assert!(local_rules(vec![at("Unknown")]).is_empty());
+        assert!(local_rules(Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn a_changed_download_does_not_replace_a_save() {
+        let file = cloud::CloudFile {
+            name: "save.dat".into(),
+            written: 1,
+            size: 3,
+            sha1: Some("A9993E364706816ABA3E25717850C26C9CD0D89D".into()),
+        };
+        assert!(check_download(&file, b"abc").is_ok());
+        assert!(check_download(&file, b"abd").is_err());
+    }
 
     #[test]
     fn cloud_prefix_matches_the_signed_in_accounts_slots() {

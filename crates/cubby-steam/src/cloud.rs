@@ -359,7 +359,7 @@ pub fn locations(info: &crate::pics::AppInfo, linux: bool) -> Vec<Location> {
         } else {
             format!("%{root}%{path}/")
         };
-        if let Some(over) = linux.then(|| moved(&root)).flatten() {
+        if let Some(over) = moved(&root) {
             let mut local = path.clone();
             if let Some(transforms) = over.block("pathtransforms") {
                 for (_, transform) in transforms.entries() {
@@ -436,6 +436,20 @@ mod tests {
         // The cloud names them as on every system.
         assert_eq!(linux.cloud_prefix, windows.cloud_prefix);
         assert_eq!(linux.pattern, "*.dat");
+    }
+
+    #[test]
+    fn windows_overrides_also_map_foreign_save_locations() {
+        let app = info(
+            r#""appinfo" { "ufs" {
+            "savefiles" { "0" { "root" "MacHome" "path" "Game" "platforms" { "1" "macos" } } }
+            "rootoverrides" { "0" { "root" "MacHome" "os" "Windows" "useinstead" "WinMyDocuments" } }
+        } }"#,
+        );
+        let rule = location(&app, false).unwrap();
+        assert_eq!(rule.root, "WinMyDocuments");
+        assert_eq!(rule.cloud_prefix, "%MacHome%Game/");
+        assert!(location(&app, true).is_none());
     }
 
     #[test]

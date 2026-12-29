@@ -154,6 +154,46 @@ fn failed(message: impl Into<String>) -> Error {
     Error::new(ErrorKind::Store, message)
 }
 
+/// Interrupted moves live in their own folder, never in the final path.
+/// Only reuse or discard a folder marked for this job and this source.
+struct MoveStage {
+    root: PathBuf,
+    source: PathBuf,
+}
+
+impl MoveStage {
+    fn new(to: &Path, id: JobId, from: &Path) -> Self {
+        Self {
+            root: to.join(format!(".cubby-move-{}", id.0)),
+            source: from.to_owned(),
+        }
+    }
+
+    fn ours(&self) -> bool {
+        std::fs::symlink_metadata(&self.root).is_ok_and(|meta| meta.is_dir())
+            && std::fs::read(self.root.join("source"))
+                .is_ok_and(|bytes| bytes == self.source.as_os_str().as_encoded_bytes())
+    }
+
+    fn prepare(&self) -> std::io::Result<PathBuf> {
+        match std::fs::create_dir(&self.root) {
+            Ok(()) => std::fs::write(
+                self.root.join("source"),
+                self.source.as_os_str().as_encoded_bytes(),
+            )?,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && self.ours() => {}
+            Err(e) => return Err(e),
+        }
+        Ok(self.root.join("files"))
+    }
+
+    fn discard(&self) {
+        if self.ours() {
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+}
+
 impl Service {
     pub(crate) fn runner(&self) -> MutexGuard<'_, Runner> {
         crate::util::lock(&self.runner)
@@ -538,6 +578,11 @@ impl Service {
         };
         match &job.kind {
             JobKind::Install { game, path, .. } => self.discard_install(game, path),
+            JobKind::Move { game, to } => {
+                if let Some(from) = self.installed_path(game) {
+                    MoveStage::new(to, id, &from).discard();
+                }
+            }
             // An update, repair or change of add-ons given up: what it
             // staged goes, and the game stays the build it was.
             JobKind::Update { game }
@@ -670,7 +715,13 @@ impl Service {
         let now = self.jobs().get(job.id).cloned();
         match (result, now) {
             // Cancelled while it ran: it's gone from the list already.
-            (_, None) => {}
+            (_, None) => {
+                if let JobKind::Move { game, to } = &job.kind
+                    && let Some(from) = self.installed_path(game)
+                {
+                    MoveStage::new(to, job.id, &from).discard();
+                }
+            }
             (Ok(Ended::Finished), Some(_)) => {
                 self.programs_runnable(&job.kind);
                 self.set_job(job.id, JobState::Finished);
@@ -850,8 +901,7 @@ impl Service {
     /// Moves an installed game into `to`: renamed where `to` is on the same
     /// drive, at once; else copied (with progress), the library pointed at
     /// the copy, and only then the original removed, so the game is never
-    /// lost track of. Stopped part-way, the part copied goes, and the game
-    /// stays where it was.
+    /// lost track of. Stopped part-way, the staged copy stays for a retry.
     fn move_game(
         &self,
         id: JobId,
@@ -888,7 +938,12 @@ impl Service {
         match std::fs::rename(&from, &target) {
             Ok(()) => {}
             Err(err) if err.raw_os_error() == Some(CROSS_DEVICE) => {
+                let stage = MoveStage::new(to, id, &from);
+                let partial = stage
+                    .prepare()
+                    .map_err(|err| Error::new(ErrorKind::Io, err.to_string()))?;
                 let total = cubby_install::tree_size(&from);
+                let needed = total.saturating_sub(cubby_install::tree_size(&partial));
                 let room = to
                     .ancestors()
                     .find(|path| path.exists())
@@ -896,29 +951,30 @@ impl Service {
                     .map_or(u64::MAX, |stats| {
                         stats.f_bavail.saturating_mul(stats.f_frsize)
                     });
-                if room < total.saturating_add(HEADROOM) {
+                if room < needed.saturating_add(HEADROOM) {
                     return Err(Error::new(
                         ErrorKind::Io,
                         format!(
                             "{} needs {}, and that drive has {} free",
                             game,
-                            cubby_core::ByteCount(total),
+                            cubby_core::ByteCount(needed),
                             cubby_core::ByteCount(room)
                         ),
                     ));
                 }
                 let ended = self
                     .watch(id, ProgressPhase::Moving, total, control, || {
-                        cubby_install::copy_tree(&from, &target, control)
+                        cubby_install::resume_tree(&from, &partial, control)
                     })
-                    .map_err(|err| failed(err.0));
-                match ended {
-                    Ok(Ended::Finished) => {}
-                    other => {
-                        let _ = std::fs::remove_dir_all(&target);
-                        return other;
-                    }
+                    .map_err(|err| failed(err.0))?;
+                if ended == Ended::Stopped || self.jobs().get(id).is_none() {
+                    return Ok(Ended::Stopped);
                 }
+                use rustix::fs::{CWD, RenameFlags, renameat_with};
+                renameat_with(CWD, &partial, CWD, &target, RenameFlags::NOREPLACE).map_err(
+                    |err| Error::new(ErrorKind::Io, format!("couldn’t finish moving: {err}")),
+                )?;
+                stage.discard();
                 // The copy is whole: the library follows it first, so a
                 // failure removing the original can't lose the game.
                 self.moved(game, &from, &target)?;
@@ -1217,6 +1273,20 @@ pub(crate) mod tests {
     use super::*;
     use cubby_core::Source;
     use cubby_install::{Part, PlanChunk, PlanFile};
+
+    #[test]
+    fn only_the_same_move_can_resume_or_discard_its_copy() {
+        let dir = tempfile::tempdir().unwrap();
+        let stage = MoveStage::new(dir.path(), JobId(1), Path::new("game"));
+        let other = MoveStage::new(dir.path(), JobId(1), Path::new("other"));
+        let partial = stage.prepare().unwrap();
+        std::fs::create_dir(&partial).unwrap();
+        assert!(other.prepare().is_err());
+        other.discard();
+        assert!(stage.prepare().unwrap().exists());
+        stage.discard();
+        assert!(!partial.exists());
+    }
 
     /// What changes a game's files waits while it's played or started, and
     /// it can't be started while they're being changed; an install of

@@ -98,7 +98,9 @@ The More menu on a game's page also has:
 
 - Check and repair files: finds damaged or missing files and downloads them
   again.
-- Move…: moves the game to another drive or folder.
+- Move…: moves the game to another drive or folder. If a move between drives
+  stops, resume it to check and reuse the files copied so far. Cancel to
+  remove the unfinished copy.
 - Uninstall: removes the game. You can also remove its Windows files and
   shader cache (graphics prepared for your computer). Saves kept only in the
   Windows files are lost if you do.
@@ -327,9 +329,9 @@ other apps to use its network, so you use Steam in Cubby at your own risk.
 
 - Steam's overlay (Shift+Tab in a game) doesn't show.
 - Windows games that can't run on Wayland don't work.
-- Steam Workshop items download, but games that ask Steam for them don't find
-  them. Palworld is the exception.
+- Cubby links its downloads into Steam's Workshop folder if the game has no
+  folder there yet. Games that ask Steam for a list of installed items can
+  still miss them. Palworld has its own folder setting.
 - Epic Games chat has no history.
-- Moving a game to another drive starts again if it is interrupted.
-- If Steam is open elsewhere with Remote Play turned off, Cubby can't tell, and
-  a game may fail to start.
+- Cubby warns you if Steam reports a sign-in elsewhere. It can still miss
+  another Steam app with Remote Play turned off, and a game may fail to start.

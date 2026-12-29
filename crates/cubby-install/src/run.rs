@@ -815,43 +815,96 @@ pub fn remove_gone(old: &Plan, new: &Plan, folder: &Path) -> Result<(), InstallE
     make_links_and_folders(new, folder)
 }
 
-/// Copies the folder `from` (files, folders, links) to `to`, which mustn't
-/// exist yet, counting the bytes copied in `control`'s done. Stopped, the
-/// part copied stays; copying again starts over.
+/// Copies a fresh tree. Use [`resume_tree`] only for a private, unfinished move.
 pub fn copy_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, InstallError> {
-    fn walk(from: &Path, to: &Path, control: &Control) -> Result<Ended, InstallError> {
-        fs::create_dir_all(to).map_err(|err| io_error("create", to, err))?;
-        let entries = fs::read_dir(from).map_err(|err| io_error("read", from, err))?;
-        for entry in entries {
-            if control.stopping() {
-                return Ok(Ended::Stopped);
-            }
-            let entry = entry.map_err(|err| io_error("read", from, err))?;
-            let source = entry.path();
-            let target = to.join(entry.file_name());
-            let kind = entry
-                .file_type()
-                .map_err(|err| io_error("read", &source, err))?;
-            if kind.is_symlink() {
-                let link = fs::read_link(&source).map_err(|err| io_error("read", &source, err))?;
-                std::os::unix::fs::symlink(&link, &target)
-                    .map_err(|err| io_error("link", &target, err))?;
-            } else if kind.is_dir() {
-                if walk(&source, &target, control)? == Ended::Stopped {
-                    return Ok(Ended::Stopped);
+    fs::create_dir(to).map_err(|err| io_error("create", to, err))?;
+    resume_tree(from, to, control)
+}
+
+/// Copies into a move's own staging folder, reusing only byte-identical files.
+/// An interrupted copy or a file changed between attempts must be recopied.
+pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, InstallError> {
+    match fs::create_dir(to) {
+        Ok(()) => {}
+        Err(err)
+            if err.kind() == io::ErrorKind::AlreadyExists
+                && fs::symlink_metadata(to).is_ok_and(|m| m.is_dir()) =>
+        {
+            // Do not publish leftovers if the source changed while paused.
+            for entry in fs::read_dir(to).map_err(|e| io_error("read", to, e))? {
+                let entry = entry.map_err(|e| io_error("read", to, e))?;
+                let path = from.join(entry.file_name());
+                if fs::symlink_metadata(&path).is_err() {
+                    return Err(InstallError(format!(
+                        "{} changed. Cancel the move and try again",
+                        path.display()
+                    )));
                 }
-            } else {
-                let copied =
-                    fs::copy(&source, &target).map_err(|err| io_error("copy", &source, err))?;
-                control.done.fetch_add(copied, Ordering::Relaxed);
             }
         }
-        Ok(Ended::Finished)
+        Err(err) => return Err(io_error("create", to, err)),
     }
-    if to.exists() {
-        return Err(InstallError(format!("{} is there already", to.display())));
+    for entry in fs::read_dir(from).map_err(|e| io_error("read", from, e))? {
+        if control.stopping() {
+            return Ok(Ended::Stopped);
+        }
+        let entry = entry.map_err(|e| io_error("read", from, e))?;
+        let source = entry.path();
+        let target = to.join(entry.file_name());
+        let kind = entry
+            .file_type()
+            .map_err(|e| io_error("read", &source, e))?;
+        if kind.is_symlink() {
+            let link = fs::read_link(&source).map_err(|e| io_error("read", &source, e))?;
+            if !fs::read_link(&target).is_ok_and(|p| p == link) {
+                std::os::unix::fs::symlink(link, &target)
+                    .map_err(|e| io_error("link", &target, e))?;
+            }
+        } else if kind.is_dir() {
+            if resume_tree(&source, &target, control)? == Ended::Stopped {
+                return Ok(Ended::Stopped);
+            }
+        } else if kind.is_file() {
+            let copied = resume_file(&source, &target).map_err(|e| io_error("copy", &source, e))?;
+            control.done.fetch_add(copied, Ordering::Relaxed);
+        } else {
+            return Err(InstallError(format!("Can’t move {}", source.display())));
+        }
     }
-    walk(from, to, control)
+    Ok(Ended::Finished)
+}
+
+fn resume_file(source: &Path, target: &Path) -> io::Result<u64> {
+    let mut input = fs::File::open(source)?;
+    let meta = input.metadata()?;
+    if let Ok(old) = fs::symlink_metadata(target) {
+        if !old.is_file() {
+            return Err(io::Error::other("the unfinished copy isn’t a regular file"));
+        }
+        if old.len() == meta.len() && old.permissions() == meta.permissions() {
+            let mut previous = fs::File::open(target)?;
+            let mut a = vec![0; 128 * 1024];
+            let mut b = vec![0; a.len()];
+            loop {
+                let n = input.read(&mut a)?;
+                if n == 0 {
+                    return Ok(meta.len());
+                }
+                previous.read_exact(&mut b[..n])?;
+                if a[..n] != b[..n] {
+                    break;
+                }
+            }
+            io::Seek::rewind(&mut input)?;
+        }
+        // Recreate instead of truncating a possibly hard-linked copy.
+        fs::remove_file(target)?;
+    }
+    let mut output = fs::File::create_new(target)?;
+    let copied = io::copy(&mut input, &mut output)?;
+    output.set_permissions(meta.permissions())?;
+    output.sync_all()?;
+    Ok(copied)
 }
 
 /// How many bytes the files under `folder` hold.
@@ -874,6 +927,47 @@ mod tests {
     use super::*;
     use crate::{Part, PlanChunk, PlanFile};
     use std::sync::atomic::AtomicUsize;
+
+    #[test]
+    fn moves_reuse_complete_files_and_repair_partial_or_changed_ones() {
+        let temp = tempfile::tempdir().unwrap();
+        let source = temp.path().join("game");
+        let dest = temp.path().join("partial");
+        fs::create_dir_all(source.join("bin")).unwrap();
+        fs::write(source.join("bin/game"), b"abcd").unwrap();
+        fs::write(source.join("save"), b"new").unwrap();
+        fs::write(source.join("asset"), b"asset").unwrap();
+        std::os::unix::fs::symlink("bin/game", source.join("link")).unwrap();
+        let stopped = Control::new();
+        stopped.stop();
+        assert_eq!(copy_tree(&source, &dest, &stopped).unwrap(), Ended::Stopped);
+        fs::create_dir(dest.join("bin")).unwrap();
+        fs::write(dest.join("bin/game"), b"ab").unwrap();
+        fs::write(dest.join("save"), b"old").unwrap();
+        fs::write(dest.join("asset"), b"asset").unwrap();
+        let epoch = std::time::UNIX_EPOCH;
+        fs::File::open(dest.join("asset"))
+            .unwrap()
+            .set_modified(epoch)
+            .unwrap();
+        let control = Control::new();
+        assert_eq!(
+            resume_tree(&source, &dest, &control).unwrap(),
+            Ended::Finished
+        );
+        assert_eq!(control.done(), 12);
+        assert_eq!(fs::read(dest.join("link")).unwrap(), b"abcd");
+        assert_eq!(fs::read(dest.join("save")).unwrap(), b"new");
+        assert_eq!(
+            fs::metadata(dest.join("asset"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            epoch
+        );
+        fs::remove_file(source.join("save")).unwrap();
+        assert!(resume_tree(&source, &dest, &Control::new()).is_err());
+    }
 
     /// A build of three files over four chunks of 16 bytes, one shared.
     fn build() -> (Plan, Vec<Vec<u8>>) {
@@ -1226,7 +1320,9 @@ mod tests {
             folders: folders.iter().map(|&path| path.to_owned()).collect(),
             ..Plan::default()
         };
-        assert!(make_links_and_folders(&through(&[("out/link", "x")], &[]), folder.path()).is_err());
+        assert!(
+            make_links_and_folders(&through(&[("out/link", "x")], &[]), folder.path()).is_err()
+        );
         assert!(make_links_and_folders(&through(&[], &["out/sub"]), folder.path()).is_err());
         assert!(make_links_and_folders(&through(&[], &["out"]), folder.path()).is_err());
         assert_eq!(fs::read_dir(elsewhere.path()).unwrap().count(), 1);
@@ -1239,7 +1335,10 @@ mod tests {
             parts: Vec::new(),
         });
         remove(&plan, folder.path()).unwrap();
-        assert_eq!(fs::read(elsewhere.path().join("mine.txt")).unwrap(), b"kept");
+        assert_eq!(
+            fs::read(elsewhere.path().join("mine.txt")).unwrap(),
+            b"kept"
+        );
     }
 
     #[test]

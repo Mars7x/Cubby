@@ -115,6 +115,7 @@ impl Service {
                 ),
             ));
         }
+        self.show_workshop_folder(game, &root);
         let cloud_from = log_length(&root.join(CLOUD_LOG));
         {
             // Counted from now, so a failed start releases it (the game's
@@ -129,7 +130,7 @@ impl Service {
         }
         self.note_cloud_change_number(game);
         // What the log says from now on, before Steam starts writing it.
-        let mut from = log_length(&log);
+        let from = log_length(&log);
         if !running() {
             report(StartStep::Steam);
             start(&self.steam_client_log()?)?;
@@ -137,16 +138,18 @@ impl Service {
             self.check_hidden_steam_account()?;
             return Ok(root);
         } else if replaced(&read_from(&log, 0)) {
-            // Another Steam (Flathub's, say) signed in to the account, and
-            // Steam ended this one's session: one client per account. It
-            // doesn't sign in again by itself, so it's started afresh, which
-            // takes the session back for the game.
-            report(StartStep::Steam);
-            self.hidden_steam().shutting_down = true;
+            // Remote Play may be off, leaving its port free. Do not
+            // interrupt another game to restart a displaced client.
+            {
+                let mut state = self.hidden_steam();
+                if state.games.len() > 1 || state.shutting_down {
+                    return Err(other_client());
+                }
+                state.shutting_down = true;
+            }
             quit();
             self.hidden_steam().shutting_down = false;
-            from = log_length(&log);
-            start(&self.steam_client_log()?)?;
+            return Err(other_client());
         } else {
             report(StartStep::Steam);
         }
@@ -765,7 +768,10 @@ fn wait_signed_in(
             ));
         }
         let text = read_from(log, from);
-        if active_user().is_some() || signed_in(&text) {
+        if replaced(&text) {
+            return Err(other_client());
+        }
+        if client_signed_in(&text) {
             return Ok(());
         }
         if !talked && latest_state(&text).is_some() {
@@ -879,6 +885,13 @@ fn another_steam(root: &Path) -> bool {
 fn kept_port(log: &str) -> bool {
     let run = log.rfind("Client version:").map_or(log, |at| &log[at..]);
     !run.contains(&format!("Could not bind socket to 0.0.0.0:{STEAM_PORT}"))
+}
+
+fn other_client() -> Error {
+    Error::new(
+        ErrorKind::WrongState,
+        "Steam reported a sign-in elsewhere. Close the other Steam app and try again.",
+    )
 }
 
 /// Whether the latest the client's connection log says is that another
@@ -1022,6 +1035,7 @@ mod tests {
         );
         assert!(!replaced(on));
         assert!(replaced(&off));
+        assert!(!client_signed_in(&off));
         assert!(!signed_in(&off));
         let back = format!(
             "{off}[2026-12-01 16:50:00] [Logged On, 4, 7] [U:1:1] RecvMsgClientLogOnResponse() : 'OK'\n"

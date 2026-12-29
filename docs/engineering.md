@@ -300,13 +300,14 @@ Epic's and Steam's logos are their trademarks; see
 
 Limits:
 
-- Steam Workshop items are downloaded by Cubby, and the hidden Steam client
-  doesn't know of them. Only a game told where they are finds them.
-- Cloud saves put in the hidden client's folder don't update its own record of
-  what it synced (`remotecache.vdf`), so it may see a conflict.
-- Steam's documents folder and macOS-only save locations aren't synced.
+- Cubby links Workshop items into the hidden client's
+  `steamapps/workshop/content/APPID` when that path is free. A game that asks
+  the client for installed items can still miss them. Cubby leaves Steam's
+  subscription records alone.
+- Steam's client handles API saves and roots Cubby can't place. If Steam can't
+  confirm the sync, the player can retry or play without it. A save location
+  exclusive to another operating system needs a mapping to be usable here.
 - Steam's shared installers download as a game starts, not in the download queue.
-- A move between drives that is interrupted starts over.
 
 The tables below list each workaround, why it's there and when it can go. When
 you add one, mark it `Workaround:` in the code and add it here.
@@ -320,10 +321,11 @@ Paths are in `crates/cubbyd/src/services/steam/` unless they start elsewhere.
 | Signing the client out by editing its files (`client.rs`, `forget_hidden_steam_sign_in`) | It has no command for it | Valve adds one |
 | The client's state read from its registry and logs (`client.rs`, `active_user`, `latest_state`) | It can't be asked | It can be |
 | The end of its save upload read from its cloud log (`client.rs`, `exit_sync_finished`) | It doesn't say when it's done | It does |
-| Another Steam found by its port, 27036 (`client.rs`, `another_steam`) | The sandbox hides other apps | Cubby can see them |
-| Cloud saves written into the client's folder (`saves.rs`, `bring_down_other_saves`) | It fetches saves only for games it starts | It fetches them for any game |
+| Another Steam found by port 27036 or a reported sign-in elsewhere (`client.rs`, `another_steam`, `replaced`) | The sandbox hides other apps | Cubby can see them |
+| Asking Steam to sync its own saves (`saves.rs`, `bring_down_other_saves`) | It fetches saves only for games it starts | It fetches them for any game |
 | Your status sent again after a game starts (`friends.rs`, `steam_keep_status`) | The client signs in as Online | It can start with a chosen status |
 | `TZ` set for the client (`client.rs`) | The Flatpak unsets it for Wine | Wine no longer needs that |
+| Linking downloads into the Workshop folder (`workshop.rs`, `link_workshop`) | Games look there for installed items | Steam finds Cubby's items itself |
 | Palworld told Cubby's Workshop folder (`workshop.rs`, `OWN_WORKSHOP_SETTING`) | The client doesn't know Cubby's items | It does |
 | Early installs' start programs repaired (`installs.rs`, `repair_steam_launches`) | Cubbys from before 2026-12 saved some wrongly | No such install is left |
 | Anti-cheat read from the store page and Steam Deck report (`cubby-steam/src/library.rs`) | Steam's product info doesn't name it | It does |
