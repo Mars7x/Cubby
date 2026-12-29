@@ -189,7 +189,7 @@ fn io_error(what: &str, path: &Path, err: io::Error) -> InstallError {
             path.display()
         ));
     }
-    InstallError(format!("couldn't {what} {}: {err}", path.display()))
+    InstallError(format!("couldn’t {what} {}: {err}", path.display()))
 }
 
 /// Chunks fetched and waiting for the writer, shared with the fetchers.
@@ -419,7 +419,7 @@ pub fn install(
                         }
                         Err(_) if had => {}
                         Err(err) => {
-                            held.failed = Some(format!("couldn't download the game: {err}"));
+                            held.failed = Some(format!("couldn’t download the game: {err}"));
                         }
                     }
                     changed.notify_all();
@@ -526,7 +526,7 @@ fn commit(folder: &Path) -> Result<(), InstallError> {
             // carry the file somewhere else: refused.
             if let Some(link) = link_on_the_way(folder, relative) {
                 return Err(InstallError(format!(
-                    "{} is a link, so {} would land outside the game's folder",
+                    "{} is a link, so {} would land outside the game’s folder",
                     link.display(),
                     relative.display()
                 )));
@@ -654,7 +654,7 @@ fn write_files(
         }
         if <[u8; 20]>::from(hasher.finalize()) != file.sha1 {
             return Err(InstallError(format!(
-                "{} came out different from the build's",
+                "{} came out different from the build’s",
                 file.path
             )));
         }

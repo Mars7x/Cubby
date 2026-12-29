@@ -87,7 +87,7 @@ impl Connection {
                         Connection::hello(socket)?.map_err(|err| err.message)
                     }
                     Some((theirs, _)) if theirs > PROTOCOL_VERSION => Err(format!(
-                        "Cubby's service is newer than this window (protocol {theirs}, \
+                        "Cubby’s service is newer than this window (protocol {theirs}, \
                          not {PROTOCOL_VERSION}); open the Cubby that came with it"
                     )),
                     _ => Err(refused.message),
@@ -109,7 +109,7 @@ impl Connection {
                     client: format!("cubby {}", env!("CARGO_PKG_VERSION")),
                 },
             }))
-            .map_err(|err| format!("couldn't talk to cubbyd: {err}"))?;
+            .map_err(|err| format!("couldn’t talk to cubbyd: {err}"))?;
 
         let mut decoder = FrameDecoder::new();
         let daemon = match read_message(&mut stream, &mut decoder)? {
@@ -125,14 +125,14 @@ impl Connection {
 
         let reader = stream
             .try_clone()
-            .map_err(|err| format!("couldn't share the socket: {err}"))?;
+            .map_err(|err| format!("couldn’t share the socket: {err}"))?;
         let pending = Pending::default();
         let (events_in, events) = async_channel::unbounded();
         let thread_pending = pending.clone();
         std::thread::Builder::new()
             .name("cubbyd-reader".into())
             .spawn(move || read_until_closed(reader, decoder, &thread_pending, &events_in))
-            .map_err(|err| format!("couldn't start the reader thread: {err}"))?;
+            .map_err(|err| format!("couldn’t start the reader thread: {err}"))?;
 
         Ok(Ok(Opened {
             connection: Arc::new(Connection {
@@ -191,7 +191,7 @@ fn connect_or_start(socket: &Path) -> Result<UnixStream, String> {
         }
     }
     Err(format!(
-        "cubbyd didn't start listening on {}",
+        "cubbyd didn’t start listening on {}",
         socket.display()
     ))
 }
@@ -201,7 +201,7 @@ fn connect_or_start(socket: &Path) -> Result<UnixStream, String> {
 /// closes (decision 0022).
 fn start_service() -> Result<(), String> {
     let beside = std::env::current_exe()
-        .map_err(|err| format!("couldn't find cubbyd: {err}"))?
+        .map_err(|err| format!("couldn’t find cubbyd: {err}"))?
         .with_file_name("cubbyd");
     let mut daemon = std::process::Command::new(&beside);
     // What the window set for itself (`main.rs`) is its own: the daemon,
@@ -219,7 +219,7 @@ fn start_service() -> Result<(), String> {
         // stop downloads too.
         .process_group(0)
         .spawn()
-        .map_err(|err| format!("couldn't start {}: {err}", beside.display()))?;
+        .map_err(|err| format!("couldn’t start {}: {err}", beside.display()))?;
     // Collected when it exits, so a service that stepped aside (or
     // stopped) doesn't linger as a zombie of the window's while it's open.
     let _ = std::thread::Builder::new()
@@ -237,7 +237,7 @@ pub(crate) fn wait_for_service_to_go(socket: &Path) -> Result<(), String> {
         }
         std::thread::sleep(Duration::from_millis(50));
     }
-    Err("the older cubbyd said it would stop, but it's still running".into())
+    Err("the older cubbyd said it would stop, but it’s still running".into())
 }
 
 fn read_message(
@@ -253,7 +253,7 @@ fn read_message(
             Ok(0) => return Err("cubbyd closed the connection".into()),
             Ok(read) => decoder.push(&buffer[..read]),
             Err(err) if err.kind() == io::ErrorKind::Interrupted => {}
-            Err(err) => return Err(format!("couldn't read from cubbyd: {err}")),
+            Err(err) => return Err(format!("couldn’t read from cubbyd: {err}")),
         }
     }
 }

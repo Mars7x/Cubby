@@ -748,7 +748,7 @@ fn ready(
     let add_ons = (!parts.is_empty() && !moving).then(|| {
         PreferencesGroup::new()
             .heading("Add-ons")
-            .description("Add or remove them later from the game's page")
+            .description("Add or remove them later from the game’s page")
             .inset(true)
             .rows(parts)
             .build(theme)

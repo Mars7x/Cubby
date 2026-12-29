@@ -51,7 +51,7 @@ fn credits() -> Vec<CreditGroup> {
         CreditGroup::new("Shader caches", ["Fossilize"]),
         CreditGroup::new(
             "Interface and graphics",
-            ["Skaera, started from Zed's GPUI"],
+            ["Skaera, started from Zed’s GPUI"],
         ),
     ]
 }

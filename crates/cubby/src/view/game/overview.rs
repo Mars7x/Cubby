@@ -127,7 +127,7 @@ pub(super) fn overview(
             let (text, colour) = match &game.description {
                 Some(description) => (description.clone(), theme.text),
                 None => (
-                    format!("The store's description shows here once Cubby has fetched it from {name}."),
+                    format!("The store’s description shows here once Cubby has fetched it from {name}."),
                     theme.muted,
                 ),
             };

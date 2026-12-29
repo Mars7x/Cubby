@@ -77,14 +77,14 @@ mod tests {
                 let name = path.file_stem().unwrap().to_str().unwrap();
                 assert!(
                     Assets.load(name).unwrap().is_some(),
-                    "{name}.svg isn't served"
+                    "{name}.svg isn’t served"
                 );
                 checked += 1;
             }
         }
         assert!(checked > 0);
         for name in ["back", "gamepad", "people", "runners", "library", "store"] {
-            assert!(Assets.load(name).unwrap().is_some(), "{name} isn't served");
+            assert!(Assets.load(name).unwrap().is_some(), "{name} isn’t served");
         }
     }
 }

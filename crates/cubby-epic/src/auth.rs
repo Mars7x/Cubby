@@ -119,7 +119,7 @@ struct TokenReply {
 /// The session in a token reply received at `now`.
 pub(crate) fn session_from(reply: &str, now: u64) -> Result<Session, Error> {
     let reply: TokenReply = serde_json::from_str(reply)
-        .map_err(|err| Error::Unexpected(format!("Epic's sign-in reply: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s sign-in reply: {err}")))?;
     Ok(Session {
         display_name: reply
             .display_name

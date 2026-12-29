@@ -132,7 +132,7 @@ impl Service {
             .and_then(|installs| installs.known_sizes(self, game, platform));
         let home = std::env::var_os("HOME")
             .map(PathBuf::from)
-            .ok_or_else(|| Error::new(ErrorKind::Internal, "HOME isn't set"))?;
+            .ok_or_else(|| Error::new(ErrorKind::Internal, "HOME isn’t set"))?;
         // Games go in Cubby's own data folder unless the user chose
         // elsewhere (decision 0024): in the Flatpak, that's the app's own.
         let own = self

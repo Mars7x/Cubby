@@ -231,7 +231,7 @@ fn upload_file(
     } else {
         Err(Error::Refused {
             result: 2,
-            message: format!("Steam didn't keep {name}"),
+            message: format!("Steam didn’t keep {name}"),
         })
     }
 }

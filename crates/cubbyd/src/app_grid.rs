@@ -36,7 +36,7 @@ impl Service {
         if entry.flatpak.is_some() {
             return Err(Error::new(
                 ErrorKind::Unsupported,
-                "it's a Flatpak, which has its own place in the app grid",
+                "it’s a Flatpak, which has its own place in the app grid",
             ));
         }
         let class = window_class(&entry).ok_or_else(|| {
@@ -46,7 +46,7 @@ impl Service {
             )
         })?;
         let icon = icon(&entry)
-            .ok_or_else(|| Error::new(ErrorKind::Io, "couldn't make an icon for it"))?;
+            .ok_or_else(|| Error::new(ErrorKind::Io, "couldn’t make an icon for it"))?;
         Ok(Response::AppGridLauncher(AppGridLauncher {
             desktop_id: desktop_id(game),
             name: entry.game.title.clone(),
@@ -164,11 +164,11 @@ impl Service {
                     proxy.uninstall(&id).await
                 });
                 if let Err(err) = removed {
-                    eprintln!("cubbyd: couldn't remove {id} from the app grid: {err}");
+                    eprintln!("cubbyd: couldn’t remove {id} from the app grid: {err}");
                 }
             });
         if let Err(err) = removed {
-            eprintln!("cubbyd: couldn't remove a launcher: {err}");
+            eprintln!("cubbyd: couldn’t remove a launcher: {err}");
         }
     }
 }

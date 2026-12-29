@@ -621,6 +621,7 @@ fn owned_bar(
     // surface: the site under it isn't blurred.
     let banner = Banner::new("store-owned", format!("{} is in your library", game.title))
         .icon("check")
+        .narrow(cubby.phone())
         .palette(theme)
         .focus_ring(&cubby.ring)
         .primary_button(
@@ -658,7 +659,7 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
     let Some(web) = cubby.web.clone() else {
         if crate::web::chromium().is_none() {
             return message(
-                "The shop can't open: Chromium is missing from Cubby's Flatpak. Reinstall Cubby.",
+                "The shop can’t open: Chromium is missing from Cubby’s Flatpak. Reinstall Cubby.",
                 theme,
             );
         }
@@ -669,7 +670,7 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
         (view.state.clone(), view.cursor)
     };
     if let WebState::Failed(why) = state {
-        return message(&format!("The shop can't open: {why}."), theme);
+        return message(&format!("The shop can’t open: {why}."), theme);
     }
     // The page a sign-in ends on is raw text for Cubby to read: never shown.
     let answer = cubby

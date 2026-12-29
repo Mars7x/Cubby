@@ -424,7 +424,7 @@ impl Service {
             session.sign_off();
         }
         self.steam().set_secret(None, None).map_err(|err| {
-            Error::new(ErrorKind::Io, format!("couldn't forget the sign-in: {err}"))
+            Error::new(ErrorKind::Io, format!("couldn’t forget the sign-in: {err}"))
         })?;
         let removed = self.edit_library(|entries| {
             let gone: Vec<GameId> = entries
@@ -637,11 +637,11 @@ impl Service {
                     let _ = steam.save();
                 }
             }
-            Err(err) => eprintln!("cubbyd: couldn't read the account's Steam licenses: {err}"),
+            Err(err) => eprintln!("cubbyd: couldn’t read the account’s Steam licenses: {err}"),
         }
         let shared = owned.iter().filter(|game| game.family_shared).count();
         if shared > 0 {
-            eprintln!("cubbyd: {shared} Steam games shared by the account's family");
+            eprintln!("cubbyd: {shared} Steam games shared by the account’s family");
         }
         let not_games = self.steam().saved.not_games.clone();
         let owned: Vec<cubby_steam::OwnedGame> = owned
@@ -699,7 +699,7 @@ impl Service {
             self.publish(Event::GameRemoved(id));
         }
         if let Err(err) = self.check_steam_updates(&session) {
-            eprintln!("cubbyd: couldn't check Steam games for updates: {err}");
+            eprintln!("cubbyd: couldn’t check Steam games for updates: {err}");
         }
         self.warm_steam_sizes();
 
@@ -797,7 +797,7 @@ pub(crate) fn start_sync(service: Arc<Service>) {
                 };
                 if synced.is_none_or(|at| at.elapsed() >= SYNC_EVERY) {
                     if let Err(err) = service.sync_steam() {
-                        eprintln!("cubbyd: couldn't sync the Steam library: {err}");
+                        eprintln!("cubbyd: couldn’t sync the Steam library: {err}");
                     }
                     synced = Some(Instant::now());
                 } else {
@@ -808,7 +808,7 @@ pub(crate) fn start_sync(service: Arc<Service>) {
                         && service.preferences().get().parts(Source::Steam).friends
                         && let Err(err) = service.steam_session()
                     {
-                        eprintln!("cubbyd: couldn't sign on to Steam: {err}");
+                        eprintln!("cubbyd: couldn’t sign on to Steam: {err}");
                     }
                 }
                 drop(service);
@@ -823,7 +823,7 @@ pub(crate) fn start_sync(service: Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start keeping Steam games in step: {err}");
+        eprintln!("cubbyd: couldn’t start keeping Steam games in step: {err}");
     }
 }
 
@@ -1015,7 +1015,7 @@ fn fetch_art(
 pub(crate) fn appid(game: &GameId) -> Result<u32, Error> {
     game.key()
         .parse()
-        .map_err(|_| Error::new(ErrorKind::Invalid, format!("{game} isn't a Steam app")))
+        .map_err(|_| Error::new(ErrorKind::Invalid, format!("{game} isn’t a Steam app")))
 }
 
 /// A Steam game's identifier: `steam:APPID`.

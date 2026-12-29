@@ -1947,7 +1947,7 @@ impl Store {
         cx.notify();
         let Some(socket) = cubby_proto::socket_path() else {
             self.fail(
-                "XDG_RUNTIME_DIR isn't set, so Cubby can't find its service",
+                "XDG_RUNTIME_DIR isn’t set, so Cubby can’t find its service",
                 cx,
             );
             return;
@@ -2396,7 +2396,7 @@ impl Store {
                     }
                     self.refresh_runners(cx);
                     cx.emit(StoreEvent::Refused(
-                        format!("Couldn't set up Proton: {problem}").into(),
+                        format!("Couldn’t set up Proton: {problem}").into(),
                     ));
                 }
             },
@@ -2474,7 +2474,7 @@ impl Store {
                 Err(err) => {
                     let _ = this.update(cx, |_, cx| {
                         cx.emit(StoreEvent::Refused(
-                            format!("Couldn't add {title} to the app grid: {err}").into(),
+                            format!("Couldn’t add {title} to the app grid: {err}").into(),
                         ));
                     });
                     return;
@@ -2493,7 +2493,7 @@ impl Store {
                 // The user said no.
                 Ok(false) => {}
                 Err(err) => cx.emit(StoreEvent::Refused(
-                    format!("Couldn't add {title} to the app grid: {err}").into(),
+                    format!("Couldn’t add {title} to the app grid: {err}").into(),
                 )),
             });
         })
@@ -2517,7 +2517,7 @@ impl Store {
                 let _ = this.update(cx, |store, cx| {
                     store.restarting = false;
                     cx.emit(StoreEvent::Refused(
-                        format!("Cubby couldn't restart: {err}").into(),
+                        format!("Cubby couldn’t restart: {err}").into(),
                     ));
                     store.connect(cx);
                 });

@@ -44,7 +44,7 @@ pub struct Session {
 /// this computer's own, kept between runs.
 pub fn sign_on(refresh_token: &str, account_name: &str, logon_id: u32) -> Result<Session> {
     let steamid = crate::auth::steamid_of(refresh_token)
-        .ok_or_else(|| Error::SignedOut("the saved sign-in can't be read".into()))?;
+        .ok_or_else(|| Error::SignedOut("the saved sign-in can’t be read".into()))?;
     if crate::auth::expires(refresh_token).is_some_and(|exp| exp <= unix_now()) {
         return Err(Error::SignedOut("the saved sign-in has expired".into()));
     }

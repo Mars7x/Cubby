@@ -108,7 +108,7 @@ fn open_settings(window: &mut VisualTestContext) {
 fn click(window: &mut VisualTestContext, selector: &'static str) {
     let at = window
         .debug_bounds(selector)
-        .unwrap_or_else(|| panic!("{selector} isn't on screen"))
+        .unwrap_or_else(|| panic!("{selector} isn’t on screen"))
         .center();
     window.simulate_click(at, Modifiers::default());
     window.run_until_parked();
@@ -142,7 +142,7 @@ fn an_empty_place_has_no_scrollbar(cx: &mut TestAppContext) {
     click(window, "place-Favourites");
     assert!(
         window.debug_bounds("page-scrollbar").is_none(),
-        "the grid's last place still measured its scrolling"
+        "the grid’s last place still measured its scrolling"
     );
 }
 
@@ -1003,7 +1003,7 @@ fn closing_search_lights_only_what_was_lit(cx: &mut TestAppContext) {
         window.update(|window, _| window.focus_visible())
     };
     window.simulate_keystrokes("ctrl-f escape");
-    assert!(!lit(window), "the first game isn't lit");
+    assert!(!lit(window), "the first game isn’t lit");
     window.simulate_keystrokes("ctrl-f");
     window.simulate_input("alp");
     window.simulate_keystrokes("ctrl-f");
@@ -3137,7 +3137,7 @@ fn a_group_chat_shows_who_said_what(cx: &mut TestAppContext) {
                 vec![
                     said(Some("Fen"), "who has the key?"),
                     said(Some("Wren"), "me, on at 8"),
-                    said(None, "I'll bring potions"),
+                    said(None, "I’ll bring potions"),
                 ],
             );
             cx.notify();
@@ -4041,7 +4041,7 @@ fn with_animations_off_nothing_keeps_drawing(cx: &mut TestAppContext) {
     };
     assert_eq!(settled(&cubby, window), 0, "the library");
     click(window, tile("alpha"));
-    assert_eq!(settled(&cubby, window), 0, "a game's page");
+    assert_eq!(settled(&cubby, window), 0, "a game’s page");
     click(window, "back");
     window.simulate_keystrokes("ctrl-f");
     assert_eq!(settled(&cubby, window), 0, "search opening");
@@ -4098,7 +4098,7 @@ fn a_games_cover_sits_beside_its_title_and_play(cx: &mut TestAppContext) {
     let at = |window: &mut VisualTestContext, selector: &'static str| {
         window
             .debug_bounds(selector)
-            .unwrap_or_else(|| panic!("{selector} isn't on screen"))
+            .unwrap_or_else(|| panic!("{selector} isn’t on screen"))
     };
     let cover = at(window, "cover");
     let (title, play, stats) = (
@@ -4113,7 +4113,7 @@ fn a_games_cover_sits_beside_its_title_and_play(cx: &mut TestAppContext) {
         );
         assert!(
             beside.bottom() <= cover.bottom(),
-            "{name} within the cover's height"
+            "{name} within the cover’s height"
         );
     }
     assert!(title.bottom() <= play.top() && play.bottom() <= stats.top());
@@ -4186,7 +4186,7 @@ fn content_fades_in_once_it_arrives(cx: &mut TestAppContext) {
         cx.notify();
     });
     assert!(frames_while(&view, window, 300) > 0, "it fades in");
-    assert_eq!(frames_while(&view, window, 300), 0, "then it's still");
+    assert_eq!(frames_while(&view, window, 300), 0, "then it’s still");
 }
 
 /// A bar joining the page opens its place, the covers under it gliding
@@ -4240,7 +4240,7 @@ fn motion_settles(cx: &mut TestAppContext) {
     };
     // A place's fill fades in as it's chosen.
     click(window, "place-Local");
-    assert!(asked(&cubby, window) > 0, "the place's fill fades in");
+    assert!(asked(&cubby, window) > 0, "the place’s fill fades in");
     settled(&cubby, window, "the place");
     // A game's page, and a tab.
     click(window, "place-Epic Games");
@@ -4494,7 +4494,7 @@ fn the_sidebars_rows_span_it_from_frame_to_frame(cx: &mut TestAppContext) {
     };
     check(window, "the first frame");
     click(window, tile("alpha"));
-    check(window, "a game's page");
+    check(window, "a game’s page");
     click(window, "back");
     check(window, "back");
     click(window, "search");
@@ -4520,7 +4520,7 @@ fn the_sidebar_and_the_page_have_one_kind_of_title_centred(cx: &mut TestAppConte
         headings
             .iter()
             .any(|node| node.role() == skaera::Role::Heading && node.label() == Some("Cubby")),
-        "the sidebar is titled with the app's name"
+        "the sidebar is titled with the app’s name"
     );
     let pairs = [
         ("sidebar-title", "sidebar-header"),
@@ -4562,7 +4562,7 @@ fn the_arrows_walk_the_sidebar_and_the_covers(cx: &mut TestAppContext) {
     );
     window.simulate_keystrokes("escape");
     window.run_until_parked();
-    assert!(game(window).is_none(), "Escape left the game's page");
+    assert!(game(window).is_none(), "Escape left the game’s page");
 
     // Along the covers: alpha, charlie, bravo in order.
     click(window, "place-All games");

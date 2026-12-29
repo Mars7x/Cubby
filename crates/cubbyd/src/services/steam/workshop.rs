@@ -486,14 +486,14 @@ impl Service {
             && let Err(err) = fs::create_dir_all(folder)
         {
             return Some(format!(
-                "workshop: couldn't make {}: {err}",
+                "workshop: couldn’t make {}: {err}",
                 folder.display()
             ));
         }
         Some(
             match crate::disk::write_atomically(&path, changed.as_bytes()) {
-                Ok(()) => format!("workshop: {file} points the game at Cubby's items"),
-                Err(err) => format!("workshop: couldn't write {file}: {err}"),
+                Ok(()) => format!("workshop: {file} points the game at Cubby’s items"),
+                Err(err) => format!("workshop: couldn’t write {file}: {err}"),
             },
         )
     }

@@ -276,7 +276,7 @@ pub fn set_nickname(session: &Session, steamid: u64, nickname: &str) -> Result<(
         1 => Ok(()),
         result => Err(Error::Refused {
             result: result as i32,
-            message: "Steam didn't take the nickname".into(),
+            message: "Steam didn’t take the nickname".into(),
         }),
     }
 }
@@ -345,7 +345,7 @@ pub fn account_from(text: &str) -> Result<u64> {
         .trim();
     let unknown = || {
         Error::Protocol(
-            "that isn't a friend code: it's the number under Add a Friend in Steam".into(),
+            "that isn’t a friend code: it’s the number under Add a Friend in Steam".into(),
         )
     };
     let value: u64 = number.parse().map_err(|_| unknown())?;

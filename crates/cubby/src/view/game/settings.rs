@@ -253,7 +253,7 @@ pub(super) fn launch_options(
             .update(cx, |input, cx| input.set_text(text, cx));
     }
     EntryRow::new("arguments", cubby.arguments.clone())
-        .subtitle("Added to the game's command line when it starts.")
+        .subtitle("Added to the game’s command line when it starts.")
         .build(theme, cx)
         .into_any_element()
 }
@@ -305,7 +305,7 @@ fn version_row(
     Some(chooser(
         "branch",
         "Version",
-        "Which of the game's branches to install",
+        "Which of the game’s branches to install",
         branch_label(&branches.chosen),
         rows,
         theme,

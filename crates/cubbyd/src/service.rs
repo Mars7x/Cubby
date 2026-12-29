@@ -375,7 +375,7 @@ impl Service {
             Request::Preferences => Ok(Response::Preferences(self.preferences().get().clone())),
             Request::SetPreferences(preferences) => {
                 self.preferences().set(preferences.clone()).map_err(|err| {
-                    Error::new(ErrorKind::Io, format!("couldn't save preferences: {err}"))
+                    Error::new(ErrorKind::Io, format!("couldn’t save preferences: {err}"))
                 })?;
                 crate::installs::set_speed_limit(preferences.speed_limit);
                 self.publish(Event::PreferencesChanged(preferences));
@@ -603,7 +603,7 @@ impl Service {
 
     fn add_flatpak(&self, app: &str) -> Result<Response, Error> {
         let found = crate::flatpaks::find(&crate::flatpaks::installations(), app)
-            .ok_or_else(|| Error::new(ErrorKind::Invalid, "that Flatpak isn't installed"))?;
+            .ok_or_else(|| Error::new(ErrorKind::Invalid, "that Flatpak isn’t installed"))?;
         if let Some(entry) = self
             .library()
             .entries()
@@ -811,7 +811,7 @@ pub(crate) fn unknown(game: &GameId) -> Error {
 }
 
 fn io_error(err: std::io::Error) -> Error {
-    Error::new(ErrorKind::Io, format!("couldn't save the library: {err}"))
+    Error::new(ErrorKind::Io, format!("couldn’t save the library: {err}"))
 }
 
 #[cfg(test)]

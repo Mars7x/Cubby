@@ -89,7 +89,7 @@ full width.
   in. A game that isn't installed is faded, on a grey card.
 - A cover stays still under the pointer, and sinks in under a press. Nothing
   appears over it. It opens the game's page, which is where you act.
-- Under the cover is the title, on up to two lines. A second line shows only
+- Under the cover is the title, on one line. A second line shows only
   when something is under way or waiting, such as "Update ready" or a download
   bar. It never shows size or play time.
 - The store's name shows as a small tag only where stores mix.

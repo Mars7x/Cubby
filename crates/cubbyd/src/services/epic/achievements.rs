@@ -35,7 +35,7 @@ impl Service {
             .ok_or_else(|| {
                 Error::new(
                     ErrorKind::Store,
-                    "Cubby hasn't found this game in Epic's catalogue yet",
+                    "Cubby hasn’t found this game in Epic’s catalogue yet",
                 )
             })?;
         let client = self.epic_client();

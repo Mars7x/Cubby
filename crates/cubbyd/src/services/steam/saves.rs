@@ -127,7 +127,7 @@ impl Service {
             .library()
             .get(game)
             .and_then(|entry| entry.game.install.installation().map(|i| i.path.clone()))
-            .ok_or("it isn't installed")?;
+            .ok_or("it isn’t installed")?;
         // Each save rule's folder here, by what starts its files' names in
         // the cloud; the first's is the save engine's.
         let places = self.steam_save_places(game)?;
@@ -140,13 +140,13 @@ impl Service {
             || match places
                 .folder
                 .as_deref()
-                .ok_or_else(|| "Steam doesn't name its folder".to_owned())
+                .ok_or_else(|| "Steam doesn’t name its folder".to_owned())
                 .and_then(|name| {
                     super::client::link_install(root, name, &install).map_err(|e| e.to_string())
                 }) {
                 Ok(()) => true,
                 Err(err) => {
-                    eprintln!("cubbyd: Steam's client can't be shown the folder of {appid}: {err}");
+                    eprintln!("cubbyd: Steam’s client can’t be shown the folder of {appid}: {err}");
                     false
                 }
             };
@@ -186,7 +186,7 @@ impl Service {
                 && !others.iter().any(|(at, _)| lower.starts_with(at))
         });
         if through_api && linked && !super::client::sync_down(root, appid) {
-            eprintln!("cubbyd: Steam's client didn't bring down the saves of {appid}");
+            eprintln!("cubbyd: Steam’s client didn’t bring down the saves of {appid}");
         }
         let mut brought = 0;
         for file in files {

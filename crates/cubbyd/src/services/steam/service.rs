@@ -321,7 +321,7 @@ impl Service {
             .get(game)
             .and_then(|entry| entry.game.install.installation().cloned())
             .map(|install| (install.path, install.platform))
-            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn't installed"))?;
+            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn’t installed"))?;
         let (session, info) = self.steam_info(game)?;
         let content = self.steam_content(&session, &info)?;
         let system = if platform == cubby_core::Platform::Windows {
@@ -360,7 +360,7 @@ impl Service {
         if prefix.is_some() && proton.is_none() {
             return Err(Error::new(
                 ErrorKind::Store,
-                "Steam's selected Proton build isn't installed; refusing to alter its existing prefix",
+                "Steam’s selected Proton build isn’t installed; refusing to alter its existing prefix",
             ));
         }
         crate::util::lock(&self.services.steam.external_launches).insert(

@@ -161,7 +161,7 @@ pub(super) fn body(
             toggle(
                 format!("auto-update-{}", source.key()).into(),
                 name.into(),
-                "Installs each game's updates as soon as they're out".into(),
+                "Installs each game’s updates as soon as they’re out".into(),
                 preferences.updates_automatically(source),
                 &move |p: &mut Preferences| {
                     let on = p.updates_automatically(source);
@@ -374,7 +374,7 @@ impl Cubby {
             if !path.join("steamapps/libraryfolders.vdf").is_file() {
                 let _ = this.update(cx, |cubby, cx| {
                     cubby.show_notice(
-                        "That isn't Steam's folder: choose the one with steamapps in it".into(),
+                        "That isn’t Steam’s folder: choose the one with steamapps in it".into(),
                         cx,
                     );
                 });

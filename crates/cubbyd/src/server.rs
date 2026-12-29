@@ -27,11 +27,11 @@ pub fn bind(socket: &Path) -> io::Result<UnixListener> {
             .recursive(true)
             .mode(0o700)
             .create(folder)
-            .map_err(|err| context("couldn't create the folder for", err))?;
+            .map_err(|err| context("couldn’t create the folder for", err))?;
         // Tighten a folder that already existed. This fails if another user
         // owns it, which is what we want.
         std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o700))
-            .map_err(|err| context("couldn't restrict the folder for", err))?;
+            .map_err(|err| context("couldn’t restrict the folder for", err))?;
     }
     match std::os::unix::net::UnixStream::connect(socket) {
         Ok(_) => {
@@ -46,12 +46,12 @@ pub fn bind(socket: &Path) -> io::Result<UnixListener> {
         Err(err) if err.kind() == io::ErrorKind::NotFound => {}
         // A socket file nobody is listening on: left by a crashed service.
         Err(err) if err.kind() == io::ErrorKind::ConnectionRefused => std::fs::remove_file(socket)
-            .map_err(|err| context("couldn't remove the stale socket", err))?,
+            .map_err(|err| context("couldn’t remove the stale socket", err))?,
         // Anything else (a path too long for a socket, no permission) would
         // fail the same way on bind; report it as it is.
-        Err(err) => return Err(context("couldn't use", err)),
+        Err(err) => return Err(context("couldn’t use", err)),
     }
-    UnixListener::bind(socket).map_err(|err| context("couldn't listen on", err))
+    UnixListener::bind(socket).map_err(|err| context("couldn’t listen on", err))
 }
 
 /// Serves clients on `listener` until `shutdown` completes.

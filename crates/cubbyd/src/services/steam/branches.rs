@@ -187,7 +187,7 @@ impl Service {
         if !list.iter().any(|offered| offered.name == branch) {
             return Err(Error::new(
                 ErrorKind::Store,
-                format!("{branch} isn't one of its branches"),
+                format!("{branch} isn’t one of its branches"),
             ));
         }
         let was = choice.chosen.clone().unwrap_or_else(|| PUBLIC.to_owned());
@@ -220,7 +220,7 @@ impl Service {
         if unlocked.is_empty() {
             return Err(Error::new(
                 ErrorKind::Store,
-                "That code doesn't open any of its branches",
+                "That code doesn’t open any of its branches",
             ));
         }
         {
@@ -251,8 +251,8 @@ impl Service {
             .filter(|at| *at > 0)
             .map(day_of);
         Some(match day {
-            Some(day) => format!("It's out on {day}: it can be played from then"),
-            None => "It isn't out yet: it can be played once it is".to_owned(),
+            Some(day) => format!("It’s out on {day}: it can be played from then"),
+            None => "It isn’t out yet: it can be played once it is".to_owned(),
         })
     }
 

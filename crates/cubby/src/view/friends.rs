@@ -431,7 +431,7 @@ pub(super) fn page(
             vec![message("Asking for your friends…", theme).into_any_element()]
         }
         Some(FriendsState::Failed(why)) => {
-            vec![message(format!("Couldn't load your friends: {why}"), theme).into_any_element()]
+            vec![message(format!("Couldn’t load your friends: {why}"), theme).into_any_element()]
         }
         Some(FriendsState::Known(None)) => {
             vec![message("Sign in in Settings to see your friends.", theme).into_any_element()]

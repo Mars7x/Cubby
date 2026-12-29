@@ -43,7 +43,7 @@ impl CloudSaves for Epic {
             .saves()
             .into_iter()
             .find(|listed| listed.name == save.name)
-            .ok_or_else(|| format!("{} is no longer in Epic's cloud", save.name))?;
+            .ok_or_else(|| format!("{} is no longer in Epic’s cloud", save.name))?;
         service
             .epic_client()
             .download_save(&files, &found)
@@ -97,7 +97,7 @@ impl Service {
             .library()
             .get(game)
             .and_then(|entry| entry.services.epic.clone())
-            .ok_or("Cubby hasn't found this game in Epic's catalogue yet")?;
+            .ok_or("Cubby hasn’t found this game in Epic’s catalogue yet")?;
         let Some(session) = self.fresh_session().map_err(|err| err.message)? else {
             return Err("sign in to Epic to sync saves".into());
         };

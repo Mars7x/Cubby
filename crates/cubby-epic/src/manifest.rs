@@ -132,7 +132,7 @@ impl Manifest {
         if header.u32()? != MANIFEST_MAGIC {
             if bytes.first() == Some(&b'{') {
                 return Err(bad(
-                    "this build has an old JSON manifest, which Cubby can't read yet",
+                    "this build has an old JSON manifest, which Cubby can’t read yet",
                 ));
             }
             return Err(bad("not an Epic manifest"));
@@ -150,20 +150,20 @@ impl Manifest {
             inflate(
                 stored
                     .get(..size_compressed)
-                    .ok_or_else(|| bad("the manifest's body is cut short"))?,
+                    .ok_or_else(|| bad("the manifest’s body is cut short"))?,
                 size_uncompressed,
             )?
         } else {
             stored
                 .get(..size_uncompressed)
-                .ok_or_else(|| bad("the manifest's body is cut short"))?
+                .ok_or_else(|| bad("the manifest’s body is cut short"))?
                 .to_vec()
         };
         if body.len() != size_uncompressed {
-            return Err(bad("the manifest's body isn't the size its header says"));
+            return Err(bad("the manifest’s body isn’t the size its header says"));
         }
         if <[u8; 20]>::from(Sha1::digest(&body)) != sha1 {
-            return Err(bad("the manifest's body doesn't match its hash"));
+            return Err(bad("the manifest’s body doesn’t match its hash"));
         }
         let mut reader = Reader::new(&body);
         let meta = Meta::read(&mut reader)?;
@@ -296,7 +296,7 @@ fn read_files(
             reader.seek(part_start + part_size)?;
             let chunk = *chunks
                 .get(&guid)
-                .ok_or_else(|| bad("a file uses a chunk the manifest doesn't list"))?;
+                .ok_or_else(|| bad("a file uses a chunk the manifest doesn’t list"))?;
             file_parts.push(Part {
                 chunk,
                 offset,
@@ -351,10 +351,10 @@ pub fn decode_chunk(bytes: &[u8], chunk: &Chunk) -> Result<Vec<u8>, FormatError>
         stored.to_vec()
     };
     if data.len() != chunk.size as usize {
-        return Err(bad("the chunk isn't the size the manifest says"));
+        return Err(bad("the chunk isn’t the size the manifest says"));
     }
     if <[u8; 20]>::from(Sha1::digest(&data)) != chunk.sha1 {
-        return Err(bad("the chunk doesn't match its hash"));
+        return Err(bad("the chunk doesn’t match its hash"));
     }
     Ok(data)
 }
@@ -365,7 +365,7 @@ fn inflate(data: &[u8], expected: usize) -> Result<Vec<u8>, FormatError> {
     ZlibDecoder::new(data)
         .take(MAX_UNCOMPRESSED as u64 + 1)
         .read_to_end(&mut out)
-        .map_err(|err| bad(format!("couldn't decompress: {err}")))?;
+        .map_err(|err| bad(format!("couldn’t decompress: {err}")))?;
     if out.len() > MAX_UNCOMPRESSED {
         return Err(bad("decompresses to more than Cubby accepts"));
     }
@@ -430,7 +430,7 @@ impl<'a> Reader<'a> {
             1.. => {
                 let bytes = self.take(length as usize)?;
                 let text = bytes.strip_suffix(&[0]).unwrap_or(bytes);
-                String::from_utf8(text.to_vec()).map_err(|_| bad("a string isn't text"))
+                String::from_utf8(text.to_vec()).map_err(|_| bad("a string isn’t text"))
             }
             _ => {
                 let units = length.unsigned_abs() as usize;
@@ -448,7 +448,7 @@ impl<'a> Reader<'a> {
                 if units.last() == Some(&0) {
                     units.pop();
                 }
-                String::from_utf16(&units).map_err(|_| bad("a string isn't text"))
+                String::from_utf16(&units).map_err(|_| bad("a string isn’t text"))
             }
         }
     }

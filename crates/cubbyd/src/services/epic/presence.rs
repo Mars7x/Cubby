@@ -154,7 +154,7 @@ impl Service {
             crate::disk::write_atomically(&state.join(STATUS_FILE), &kept).map_err(|err| {
                 cubby_proto::Error::new(
                     cubby_proto::ErrorKind::Io,
-                    format!("couldn't keep the status: {err}"),
+                    format!("couldn’t keep the status: {err}"),
                 )
             })?;
         }
@@ -220,11 +220,11 @@ impl Service {
         let commands = {
             let presences = self.presences();
             if !presences.connected {
-                return Err(store("Not connected to Epic's chat".into()));
+                return Err(store("Not connected to Epic’s chat".into()));
             }
             presences.commands.clone()
         }
-        .ok_or_else(|| store("Not connected to Epic's chat".into()))?;
+        .ok_or_else(|| store("Not connected to Epic’s chat".into()))?;
         let (sent, went) = mpsc::channel();
         commands
             .send(Command::Send {
@@ -232,9 +232,9 @@ impl Service {
                 text: text.to_owned(),
                 sent,
             })
-            .map_err(|_| store("Epic's chat isn't running".into()))?;
+            .map_err(|_| store("Epic’s chat isn’t running".into()))?;
         went.recv_timeout(Duration::from_secs(15))
-            .map_err(|_| store("Epic's chat didn't answer".into()))?
+            .map_err(|_| store("Epic’s chat didn’t answer".into()))?
             .map_err(store)?;
         self.chat_arrived(account.to_owned(), true, text.to_owned());
         Ok(Response::Done)
@@ -383,7 +383,7 @@ fn run(service: std::sync::Weak<Service>, commands: mpsc::Receiver<Command>) {
         if let Err(err) = outcome
             && err != "signed out"
         {
-            eprintln!("cubbyd: Epic's chat connection dropped: {err}");
+            eprintln!("cubbyd: Epic’s chat connection dropped: {err}");
         }
         drop(live);
         // Wait, or go again at once when the status changes.
@@ -442,7 +442,7 @@ fn connection(
         stanza.contains("<success") || stanza.contains("<failure")
     })?;
     if !auth.contains("<success") {
-        return Err("Epic's chat refused the sign-in".into());
+        return Err("Epic’s chat refused the sign-in".into());
     }
     send(&mut socket, &open)?;
     until(&mut socket, |stanza| stanza.contains("bind"))?;
@@ -457,7 +457,7 @@ fn connection(
         stanza.contains("id=\"bind\"") || stanza.contains("id='bind'")
     })?;
     if !bound.contains("<jid") {
-        return Err("Epic's chat refused the session".into());
+        return Err("Epic’s chat refused the session".into());
     }
     send(
         &mut socket,
@@ -523,7 +523,7 @@ fn connection(
             continue;
         };
         if stanza.starts_with("<close") {
-            return Err("Epic's chat closed the connection".into());
+            return Err("Epic’s chat closed the connection".into());
         }
         if let Some(stanza) = parse(&stanza) {
             match stanza {
@@ -630,7 +630,7 @@ fn read(socket: &mut Socket) -> Result<Option<String>, String> {
     match socket.read() {
         Ok(Message::Text(text)) => Ok(Some(text.to_string())),
         Ok(Message::Binary(bytes)) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
-        Ok(Message::Close(_)) => Err("Epic's chat closed the connection".into()),
+        Ok(Message::Close(_)) => Err("Epic’s chat closed the connection".into()),
         Ok(_) => Ok(None),
         Err(tungstenite::Error::Io(err))
             if matches!(err.kind(), IoKind::WouldBlock | IoKind::TimedOut) =>
@@ -647,14 +647,14 @@ fn until(socket: &mut Socket, wanted: impl Fn(&str) -> bool) -> Result<String, S
     while started.elapsed() < Duration::from_secs(30) {
         if let Some(stanza) = read(socket)? {
             if stanza.starts_with("<close") {
-                return Err("Epic's chat closed the connection".into());
+                return Err("Epic’s chat closed the connection".into());
             }
             if wanted(&stanza) {
                 return Ok(stanza);
             }
         }
     }
-    Err("Epic's chat didn't answer".into())
+    Err("Epic’s chat didn’t answer".into())
 }
 
 /// The stanzas the connection acts on.

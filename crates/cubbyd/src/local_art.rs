@@ -26,7 +26,7 @@ pub fn start(service: Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start looking for pictures: {err}");
+        eprintln!("cubbyd: couldn’t start looking for pictures: {err}");
     }
 }
 
@@ -82,7 +82,7 @@ impl Service {
             Ok(Some(appid)) => appid,
             Ok(None) => return,
             Err(err) => {
-                eprintln!("cubbyd: couldn't look for {title}'s pictures: {err}");
+                eprintln!("cubbyd: couldn’t look for {title}’s pictures: {err}");
                 return;
             }
         };

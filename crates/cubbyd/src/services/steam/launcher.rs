@@ -36,15 +36,15 @@ pub(super) fn ready(root: &Path) -> Result<(), Error> {
         cubby_steam::arm_client::install(root).map_err(|err| {
             Error::new(
                 ErrorKind::Store,
-                format!("couldn't download Steam's client: {err}"),
+                format!("couldn’t download Steam’s client: {err}"),
             )
         })?;
     }
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
-        .ok_or_else(|| Error::new(ErrorKind::Internal, "HOME isn't set"))?;
+        .ok_or_else(|| Error::new(ErrorKind::Internal, "HOME isn’t set"))?;
     link(root, &home.join(".steam"))
-        .map_err(|err| Error::new(ErrorKind::Io, format!("couldn't start Steam: {err}")))
+        .map_err(|err| Error::new(ErrorKind::Io, format!("couldn’t start Steam: {err}")))
 }
 
 /// The links to the client in `root` that Steam keeps in `~/.steam`

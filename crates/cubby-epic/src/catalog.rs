@@ -45,7 +45,7 @@ struct Metadata {
 /// marketplace assets (namespace `ue`), are left out.
 pub(crate) fn library_page(json: &str) -> Result<(Vec<LibraryItem>, Option<String>), Error> {
     let page: LibraryPage = serde_json::from_str(json)
-        .map_err(|err| Error::Unexpected(format!("Epic's library: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s library: {err}")))?;
     let items = page
         .records
         .into_iter()
@@ -77,7 +77,7 @@ struct Asset {
 /// The builds on offer for one platform: each app name's build version.
 pub(crate) fn builds(json: &str) -> Result<HashMap<String, String>, Error> {
     let assets: Vec<Asset> = serde_json::from_str(json)
-        .map_err(|err| Error::Unexpected(format!("Epic's builds: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s builds: {err}")))?;
     Ok(assets
         .into_iter()
         .map(|asset| (asset.app_name, asset.build_version))
@@ -152,10 +152,10 @@ struct Category {
 /// identifiers to items.
 pub(crate) fn details(json: &str, id: &str) -> Result<Details, Error> {
     let mut items: HashMap<String, CatalogItem> = serde_json::from_str(json)
-        .map_err(|err| Error::Unexpected(format!("Epic's catalogue: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s catalogue: {err}")))?;
     let item = items
         .remove(id)
-        .ok_or_else(|| Error::Unexpected(format!("Epic's catalogue has no item {id}")))?;
+        .ok_or_else(|| Error::Unexpected(format!("Epic’s catalogue has no item {id}")))?;
     // A DLC names the game it belongs to; add-ons are filed as such; apps
     // (Spotify) are filed as software, not games. An item filed nowhere is
     // given the benefit of the doubt.
@@ -263,7 +263,7 @@ pub(crate) fn offer_description(
     title: &str,
 ) -> Result<String, Error> {
     let reply: OffersReply = serde_json::from_str(json)
-        .map_err(|err| Error::Unexpected(format!("Epic's offers: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s offers: {err}")))?;
     let base: Vec<&Offer> = reply
         .elements
         .iter()

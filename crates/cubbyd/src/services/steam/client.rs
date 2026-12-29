@@ -103,15 +103,15 @@ impl Service {
         report: &mut dyn FnMut(StartStep),
     ) -> Result<PathBuf, Error> {
         let root =
-            root().ok_or_else(|| Error::new(ErrorKind::Internal, "XDG_DATA_HOME isn't set"))?;
+            root().ok_or_else(|| Error::new(ErrorKind::Internal, "XDG_DATA_HOME isn’t set"))?;
         let log = root.join("logs/connection_log.txt");
         self.wait_shut_down();
         if another_steam(&root) {
             return Err(Error::new(
                 ErrorKind::WrongState,
                 format!(
-                    "Close Steam first. Another Steam app seems to be open: Steam's port \
-                     {STEAM_PORT} is in use. Steam games can't start from Cubby beside it."
+                    "Close Steam first. Another Steam app seems to be open: Steam’s port \
+                     {STEAM_PORT} is in use. Steam games can’t start from Cubby beside it."
                 ),
             ));
         }
@@ -236,7 +236,7 @@ impl Service {
             Some(ClientAccount::Other(name)) => Err(Error::new(
                 ErrorKind::WrongState,
                 format!(
-                    "Steam's client is signed in as {name}, not your account in Cubby: \
+                    "Steam’s client is signed in as {name}, not your account in Cubby: \
                      switch it in Accounts, then play"
                 ),
             )),
@@ -354,7 +354,7 @@ impl Service {
         let root = root().filter(|_| available()).ok_or_else(|| {
             Error::new(
                 ErrorKind::Unsupported,
-                "Steam's client runs only in Cubby's Flatpak",
+                "Steam’s client runs only in Cubby’s Flatpak",
             )
         })?;
         let switching = matches!(
@@ -369,7 +369,7 @@ impl Service {
             if switching && !state.games.is_empty() {
                 return Err(Error::new(
                     ErrorKind::WrongState,
-                    "Quit your Steam games first: they run with Steam's client",
+                    "Quit your Steam games first: they run with Steam’s client",
                 ));
             }
             state.signing_in = Some(ClientAccount::Starting);
@@ -399,7 +399,7 @@ impl Service {
                     wait_signed_in(&log, from, &mut |_| {}, &mut up, &|| false)
                 })();
                 if let Err(err) = started {
-                    eprintln!("cubbyd: Steam's client wasn't signed in to: {err}");
+                    eprintln!("cubbyd: Steam’s client wasn’t signed in to: {err}");
                 }
                 service.hidden_steam().signing_in = None;
                 service.account_changed(Source::Steam);
@@ -425,7 +425,7 @@ impl Service {
         if !self.hidden_steam().games.is_empty() {
             return Err(Error::new(
                 ErrorKind::WrongState,
-                "Quit your Steam games first: they run with Steam's client",
+                "Quit your Steam games first: they run with Steam’s client",
             ));
         }
         self.forget_hidden_steam_sign_in(&root)
@@ -443,7 +443,7 @@ impl Service {
         let io = |err: std::io::Error| {
             Error::new(
                 ErrorKind::Io,
-                format!("couldn't sign Steam's client out: {err}"),
+                format!("couldn’t sign Steam’s client out: {err}"),
             )
         };
         self.hidden_steam().quitting += 1;
@@ -451,7 +451,7 @@ impl Service {
         if running() {
             return Err(Error::new(
                 ErrorKind::Store,
-                "Steam's client didn't quit, so it couldn't be signed out",
+                "Steam’s client didn’t quit, so it couldn’t be signed out",
             ));
         }
         match std::fs::remove_file(root.join("local.vdf")) {
@@ -485,7 +485,7 @@ pub(super) fn link_install(root: &Path, name: &str, install: &Path) -> std::io::
         (parts.next(), parts.next()),
         (Some(std::path::Component::Normal(_)), None)
     ) {
-        return Err(Error::new(ErrorKind::InvalidInput, "not a folder's name"));
+        return Err(Error::new(ErrorKind::InvalidInput, "not a folder’s name"));
     }
     let common = root.join("steamapps/common");
     let link = common.join(name);
@@ -696,12 +696,12 @@ fn active_user_in(text: &str, pid: u32) -> Option<u64> {
 /// goes to Cubby's log of it, `log`. Downloads it first if it must be.
 fn start(log: &Path) -> Result<(), Error> {
     let io =
-        |err: std::io::Error| Error::new(ErrorKind::Io, format!("couldn't start Steam: {err}"));
+        |err: std::io::Error| Error::new(ErrorKind::Io, format!("couldn’t start Steam: {err}"));
     if let Some(folder) = log.parent() {
         std::fs::create_dir_all(folder).map_err(io)?;
     }
     let log = std::fs::File::create(log).map_err(io)?;
-    let root = root().ok_or_else(|| Error::new(ErrorKind::Internal, "XDG_DATA_HOME isn't set"))?;
+    let root = root().ok_or_else(|| Error::new(ErrorKind::Internal, "XDG_DATA_HOME isn’t set"))?;
     launcher::ready(&root)?;
     let mut command = launcher::command(&root);
     command
@@ -729,7 +729,7 @@ fn start(log: &Path) -> Result<(), Error> {
                 match command.spawn() {
                     Ok(again) => child = again,
                     Err(err) => {
-                        eprintln!("cubbyd: Steam's client didn't start again: {err}");
+                        eprintln!("cubbyd: Steam’s client didn’t start again: {err}");
                         return;
                     }
                 }
@@ -779,7 +779,7 @@ fn wait_signed_in(
     }
     Err(Error::new(
         ErrorKind::Store,
-        "Steam didn't sign in: sign in to Steam in its window, then play again",
+        "Steam didn’t sign in: sign in to Steam in its window, then play again",
     ))
 }
 

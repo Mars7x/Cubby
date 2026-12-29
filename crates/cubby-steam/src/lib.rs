@@ -62,7 +62,7 @@ pub type Result<T> = std::result::Result<T, Error>;
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Error::Network(why) => write!(f, "couldn't reach Steam: {why}"),
+            Error::Network(why) => write!(f, "couldn’t reach Steam: {why}"),
             Error::Refused { result, message } => match (describe(*result), message.is_empty()) {
                 (Some(text), _) => f.write_str(text),
                 (None, false) => write!(f, "Steam refused: {message}"),

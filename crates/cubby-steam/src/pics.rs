@@ -93,14 +93,14 @@ pub fn private_branch(session: &Session, appid: u32, branch: &str, key: &[u8]) -
         result => {
             return Err(Error::Refused {
                 result,
-                message: format!("Steam wouldn't give branch {branch}"),
+                message: format!("Steam wouldn’t give branch {branch}"),
             });
         }
     }
     let bytes = answer.depot_section.unwrap_or_default();
     let text = String::from_utf8_lossy(&bytes);
     let section = kv::parse(text.trim_end_matches('\0'))
-        .ok_or_else(|| Error::Protocol("the branch's depots couldn't be read".into()))?;
+        .ok_or_else(|| Error::Protocol("the branch’s depots couldn’t be read".into()))?;
     Ok(section.block("depots").cloned().unwrap_or(section))
 }
 

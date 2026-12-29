@@ -110,7 +110,7 @@ impl Service {
                     crate::disk::write_atomically(&kept, &bytes).map_err(|err| {
                         Error::new(
                             ErrorKind::Io,
-                            format!("couldn't keep {}: {err}", kept.display()),
+                            format!("couldn’t keep {}: {err}", kept.display()),
                         )
                     })?;
                     manifest

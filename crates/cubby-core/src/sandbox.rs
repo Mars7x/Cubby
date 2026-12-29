@@ -7,6 +7,11 @@ use std::sync::OnceLock;
 /// Cubby's Flatpak app ID.
 pub const APP_ID: &str = "io.github.Mars7x.Cubby";
 
+/// The command that lets Cubby's Flatpak start other Flatpaks, for the user
+/// to run.
+pub const LET_START_FLATPAKS: &str =
+    "flatpak override --user --talk-name=org.freedesktop.Flatpak io.github.Mars7x.Cubby";
+
 /// The bus name that lets an app run programs on the host.
 pub const HOST_NAME: &str = "org.freedesktop.Flatpak";
 

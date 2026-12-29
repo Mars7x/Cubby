@@ -127,13 +127,13 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                 .unwrap_or_else(|| game.default_prefix.clone());
             if let Some(client) = &tools.steam_client {
                 let proton = tools.proton.as_ref().ok_or(
-                    "Steam's selected Proton build isn't installed for this existing prefix",
+                    "Steam’s selected Proton build isn’t installed for this existing prefix",
                 )?;
                 let appid = game
                     .umu_id
                     .as_deref()
                     .and_then(|id| id.strip_prefix("umu-"))
-                    .ok_or("Steam's existing prefix has no app id")?;
+                    .ok_or("Steam’s existing prefix has no app id")?;
                 environment.extend([
                     ("STEAM_COMPAT_DATA_PATH".into(), text(&prefix)),
                     (
@@ -170,7 +170,7 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                 words.push(text(&game.executable));
             } else {
                 let umu = tools.umu.as_ref().ok_or(
-                    "umu-launcher isn't installed yet: Cubby sets it up from Compatibility",
+                    "umu-launcher isn’t installed yet: Cubby sets it up from Compatibility",
                 )?;
                 environment.push(("WINEPREFIX".into(), text(&prefix)));
                 environment.push((
@@ -231,7 +231,7 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                     environment.push(("MANGOHUD_CONFIG".into(), HIDDEN_OVERLAY.into()));
                 }
             }
-            None => skipped.push("MangoHud isn't installed, so it's left out".into()),
+            None => skipped.push("MangoHud isn’t installed, so it’s left out".into()),
         }
     }
     // GameMode isn't a wrapper: `gamemoderun` preloads its library into
@@ -264,7 +264,7 @@ pub fn command(game: &Game, tools: &Tools) -> Result<Command, String> {
                 options.push("--".into());
                 words.splice(0..0, options);
             }
-            None => skipped.push("Gamescope isn't installed, so it's left out".into()),
+            None => skipped.push("Gamescope isn’t installed, so it’s left out".into()),
         }
     }
     if let Some(template) = &game.launch_template {

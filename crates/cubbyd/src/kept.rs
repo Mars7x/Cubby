@@ -192,7 +192,7 @@ impl Service {
                     }
                     Ok(_) => {}
                     // What was kept stays shown; the next look asks again.
-                    Err(err) => eprintln!("cubbyd: couldn't look afresh: {err}"),
+                    Err(err) => eprintln!("cubbyd: couldn’t look afresh: {err}"),
                 }
                 (asking.kept)(&service).done_checking(&key);
             });

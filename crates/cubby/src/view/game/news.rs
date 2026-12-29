@@ -31,7 +31,7 @@ pub(super) fn news(
                 .child(status_card(
                     "news",
                     "Checking the news",
-                    "Asking Steam for this game's posts.".to_owned(),
+                    "Asking Steam for this game’s posts.".to_owned(),
                     Some(
                         skaera::widgets::Spinner::new("news-checking", 18., theme.muted)
                             .into_any_element(),
@@ -44,7 +44,7 @@ pub(super) fn news(
             return column
                 .child(status_card(
                     "circle-alert",
-                    "Couldn't get the news",
+                    "Couldn’t get the news",
                     why.to_string(),
                     None,
                     theme,
@@ -56,7 +56,7 @@ pub(super) fn news(
                 .child(status_card(
                     "news",
                     "No news yet",
-                    "Its developer hasn't posted on Steam.".to_owned(),
+                    "Its developer hasn’t posted on Steam.".to_owned(),
                     None,
                     theme,
                 ))

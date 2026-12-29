@@ -369,7 +369,7 @@ impl Service {
             let mut steam = self.steam();
             steam.saved.status = Some(status);
             steam.save().map_err(|err| {
-                Error::new(ErrorKind::Io, format!("couldn't keep the status: {err}"))
+                Error::new(ErrorKind::Io, format!("couldn’t keep the status: {err}"))
             })?;
         }
         let session = self
@@ -624,7 +624,7 @@ impl Service {
         let (Some(game), Some(connect)) = (steam_id(appid).filter(|_| appid != 0), connect) else {
             return Err(Error::new(
                 ErrorKind::WrongState,
-                "their game doesn't say it can be joined",
+                "their game doesn’t say it can be joined",
             ));
         };
         let title = self

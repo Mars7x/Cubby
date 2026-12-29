@@ -69,7 +69,7 @@ pub(super) fn saves(
             return column
                 .child(status_card(
                     "circle-alert",
-                    "Couldn't check your saves",
+                    "Couldn’t check your saves",
                     why,
                     Some(retry.into_any_element()),
                     theme,
@@ -95,7 +95,7 @@ pub(super) fn saves(
         SaveState::CloudNewer => (
             "download",
             format!("{service} has a newer save"),
-            "It comes down when you press Play, and this computer's saves are backed up first.".into(),
+            "It comes down when you press Play, and this computer’s saves are backed up first.".into(),
             "Bring it down now",
         ),
         SaveState::LocalNewer => (
@@ -107,24 +107,24 @@ pub(super) fn saves(
         SaveState::NotSynced => (
             "cloud",
             "Not synced on this computer yet".into(),
-            "The first sync keeps whichever side is newer, and backs up this computer's saves before replacing them.".into(),
+            "The first sync keeps whichever side is newer, and backs up this computer’s saves before replacing them.".into(),
             "Sync now",
         ),
         SaveState::Empty => (
             "cloud",
             "No saves yet".into(),
-            format!("Once you've played, your saves go up to {service} when you quit."),
+            format!("Once you’ve played, your saves go up to {service} when you quit."),
             "Sync now",
         ),
         SaveState::NotInstalled => (
             "cloud",
-            format!("{service} keeps this game's saves"),
-            format!("Once it's installed, your newest save comes down from {service} when you first play."),
+            format!("{service} keeps this game’s saves"),
+            format!("Once it’s installed, your newest save comes down from {service} when you first play."),
             "",
         ),
     };
     let detail: SharedString = match &status.problem {
-        Some(problem) => format!("{detail} The last sync didn't finish: {problem}.").into(),
+        Some(problem) => format!("{detail} The last sync didn’t finish: {problem}.").into(),
         None => detail.into(),
     };
     let running = cubby.store.read(cx).is_running(&game.id);
@@ -350,7 +350,7 @@ pub(super) fn saves(
         rows.push(
             SwitchRow::new(
                 format!("{}/sync-saves", game.id),
-                "Sync this game's saves",
+                "Sync this game’s saves",
                 on,
             )
             .subtitle("If both sides change, the newer save is used and the other is kept")
@@ -372,9 +372,9 @@ pub(super) fn saves(
         rows.push(
             ActionRow::new("Save files")
                 .subtitle(if in_game {
-                    "In the game's own folder"
+                    "In the game’s own folder"
                 } else {
-                    "In the game's Windows folder"
+                    "In the game’s Windows folder"
                 })
                 .suffix(
                     Button::new("open-saves")
@@ -395,7 +395,7 @@ pub(super) fn saves(
             &status.backups,
             &status.backups_folder,
             installed && !running && !syncing,
-            "One is made before a newer save replaces this computer's, and before a restore",
+            "One is made before a newer save replaces this computer’s, and before a restore",
             theme,
             cx,
         )
@@ -507,7 +507,7 @@ fn local_saves(
             return column
                 .child(status_card(
                     "circle-alert",
-                    "Couldn't look for your saves",
+                    "Couldn’t look for your saves",
                     why,
                     None,
                     theme,
@@ -518,7 +518,7 @@ fn local_saves(
             return column
                 .child(status_card(
                     "folder",
-                    "Its saves show here once it's installed",
+                    "Its saves show here once it’s installed",
                     "",
                     None,
                     theme,
@@ -529,7 +529,7 @@ fn local_saves(
     };
     let unsynced = match service {
         Some(service) => {
-            format!("{service} doesn't keep this game's saves, so they stay on this computer.")
+            format!("{service} doesn’t keep this game’s saves, so they stay on this computer.")
         }
         None => "They stay on this computer.".to_owned(),
     };
@@ -543,9 +543,9 @@ fn local_saves(
         return column
             .child(status_card(
                 "folder",
-                "Cubby doesn't know where this game keeps its saves",
+                "Cubby doesn’t know where this game keeps its saves",
                 format!(
-                    "{unsynced} It isn't in Ludusavi's list of save locations, or hasn't saved \
+                    "{unsynced} It isn’t in Ludusavi’s list of save locations, or hasn’t saved \
                      yet. Choose its save folder, and Cubby can open it and back it up."
                 ),
                 Some(
@@ -632,7 +632,7 @@ fn local_saves(
         .subtitle(if saves.chosen {
             "Chosen by you".to_owned()
         } else {
-            "Found from Ludusavi's list of save locations, compiled from PCGamingWiki".to_owned()
+            "Found from Ludusavi’s list of save locations, compiled from PCGamingWiki".to_owned()
         })
         .value(folder.display().to_string())
         .suffix(
@@ -690,7 +690,7 @@ pub(super) fn backups(
             let why = match backup.reason {
                 BackupReason::Download => "Before a newer save came down from another device",
                 BackupReason::Restore => "Before you restored an earlier save",
-                BackupReason::Other => "A copy of this computer's saves",
+                BackupReason::Other => "A copy of this computer’s saves",
                 BackupReason::ByHand => "Backed up by you",
             };
             let files = match backup.files {
@@ -779,10 +779,10 @@ pub(super) fn save_notice(
         SaveNotice::UsedNewer { replaced, .. } => {
             let kept = match replaced {
                 Some(when) => format!(
-                    "This computer's save from {} is kept in your backups.",
+                    "This computer’s save from {} is kept in your backups.",
                     crate::view::restore::mid_sentence(clock(when, now))
                 ),
-                None => "This computer's saves are kept in your backups.".to_owned(),
+                None => "This computer’s saves are kept in your backups.".to_owned(),
             };
             Banner::new(
                 "save-notice",
@@ -797,7 +797,7 @@ pub(super) fn save_notice(
         SaveNotice::Failed { .. } => {
             let banner = Banner::new(
                 "save-notice",
-                "Couldn't sync your saves. The game used the saves on this computer; they sync next time you play, or now.",
+                "Couldn’t sync your saves. The game used the saves on this computer; they sync next time you play, or now.",
             )
             .kind(BannerKind::Error);
             if running || syncing {
@@ -817,6 +817,7 @@ pub(super) fn save_notice(
     Some(
         banner
             .inset(0.)
+            .narrow(cubby.phone())
             .palette(theme)
             .focus_ring(&cubby.ring)
             .on_dismiss(cx.listener(move |cubby, _, _, cx| {

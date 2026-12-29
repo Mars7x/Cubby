@@ -53,7 +53,7 @@ impl CloudFiles {
     /// Reads Epic's list of an account's save files for a game.
     pub fn from_json(json: &str) -> Result<CloudFiles, String> {
         let reply: FilesReply =
-            serde_json::from_str(json).map_err(|err| format!("Epic's save list: {err}"))?;
+            serde_json::from_str(json).map_err(|err| format!("Epic’s save list: {err}"))?;
         Ok(CloudFiles { files: reply.files })
     }
 
@@ -360,7 +360,7 @@ pub(crate) fn unpack(
                     let info = manifest
                         .chunks
                         .get(part.chunk)
-                        .ok_or("the save lists a chunk it doesn't have")?;
+                        .ok_or("the save lists a chunk it doesn’t have")?;
                     slot.insert(chunk(info)?)
                 }
             };
@@ -375,7 +375,7 @@ pub(crate) fn unpack(
             );
         }
         if sha(&contents) != file.sha1 {
-            return Err(format!("{} doesn't match its hash", file.name));
+            return Err(format!("{} doesn’t match its hash", file.name));
         }
         files.push(SaveFile {
             name: file.name.clone(),

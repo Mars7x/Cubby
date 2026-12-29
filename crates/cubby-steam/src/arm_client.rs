@@ -50,7 +50,7 @@ pub fn install(root: &Path) -> Result<()> {
             .collect();
         if sum != package.sha256 {
             return Err(Error::Protocol(format!(
-                "Steam's {name} didn't arrive as Valve lists it"
+                "Steam’s {name} didn’t arrive as Valve lists it"
             )));
         }
         let kept = root.join("package");
@@ -70,7 +70,7 @@ struct Package {
 
 /// `name`'s smallest file in the list, and its checksum.
 fn package(list: &str, name: &str) -> Result<Package> {
-    let odd = || Error::Protocol(format!("Steam's list of its client has no {name}"));
+    let odd = || Error::Protocol(format!("Steam’s list of its client has no {name}"));
     let list = kv::parse(list).ok_or_else(odd)?;
     let block = list
         .block("linuxarm64")
@@ -104,13 +104,13 @@ fn fetch(file: &str, within: Duration) -> Result<Vec<u8>> {
 }
 
 fn io(err: std::io::Error) -> Error {
-    Error::Protocol(format!("couldn't unpack Steam's client: {err}"))
+    Error::Protocol(format!("couldn’t unpack Steam’s client: {err}"))
 }
 
 /// Unpacks a ZIP into `root`. Programs are made runnable by what they are:
 /// Valve's packages mark some of them as plain files.
 fn unpack(zip: &[u8], root: &Path) -> Result<()> {
-    let odd = |why: &str| Error::Protocol(format!("Steam's package {why}"));
+    let odd = |why: &str| Error::Protocol(format!("Steam’s package {why}"));
     let number = |at: usize, length: usize| -> Result<usize> {
         let bytes = zip.get(at..at + length).ok_or_else(|| odd("ends early"))?;
         Ok(bytes

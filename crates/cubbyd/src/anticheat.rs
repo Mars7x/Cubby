@@ -398,7 +398,7 @@ impl Service {
         }
         let body = ureq::get(LIST_URL)
             .call()
-            .map_err(|err| format!("couldn't fetch AreWeAntiCheatYet's list: {err}"))?
+            .map_err(|err| format!("couldn’t fetch AreWeAntiCheatYet’s list: {err}"))?
             .body_mut()
             .with_config()
             .limit(32 * 1024 * 1024)

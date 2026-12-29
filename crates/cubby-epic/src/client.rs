@@ -85,7 +85,7 @@ struct QueryParam {
 /// Where a build is, from Epic's reply.
 fn build_from(json: &str) -> Result<Build, Error> {
     let reply: BuildReply = serde_json::from_str(json)
-        .map_err(|err| Error::Unexpected(format!("Epic's build: {err}")))?;
+        .map_err(|err| Error::Unexpected(format!("Epic’s build: {err}")))?;
     let element = reply
         .elements
         .into_iter()
@@ -162,12 +162,12 @@ pub enum Error {
 impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Error::Network(message) => write!(f, "couldn't reach Epic: {message}"),
+            Error::Network(message) => write!(f, "couldn’t reach Epic: {message}"),
             Error::SignedOut(message) => write!(f, "Epic needs you to sign in again: {message}"),
             Error::Refused { status, message } => {
                 write!(f, "Epic refused the request ({status}): {message}")
             }
-            Error::Unexpected(message) => write!(f, "Epic's reply wasn't understood: {message}"),
+            Error::Unexpected(message) => write!(f, "Epic’s reply wasn’t understood: {message}"),
         }
     }
 }
@@ -267,7 +267,7 @@ impl Client {
             .header("Authorization", bearer(session))
             .call()?;
         let exchange: Exchange = serde_json::from_str(&read(reply)?)
-            .map_err(|err| Error::Unexpected(format!("Epic's exchange code: {err}")))?;
+            .map_err(|err| Error::Unexpected(format!("Epic’s exchange code: {err}")))?;
         Ok(exchange.code)
     }
 
@@ -494,7 +494,7 @@ impl Client {
         })?;
         let bytes = self.download(link, MANIFEST_LIMIT)?;
         let manifest = Manifest::parse(&bytes)
-            .map_err(|err| Error::Unexpected(format!("the save's manifest: {err}")))?;
+            .map_err(|err| Error::Unexpected(format!("the save’s manifest: {err}")))?;
         let total: u64 = manifest.files.iter().map(|file| file.size).sum();
         if total > SAVE_LIMIT {
             return Err(Error::Unexpected(
@@ -550,7 +550,7 @@ impl Client {
             if !(200..300).contains(&status) {
                 return Err(Error::Refused {
                     status,
-                    message: format!("Epic's save storage answered {status}"),
+                    message: format!("Epic’s save storage answered {status}"),
                 });
             }
         }

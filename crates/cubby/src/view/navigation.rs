@@ -115,6 +115,11 @@ impl Cubby {
         self.layout.get().collapsed()
     }
 
+    /// Whether the window is a phone's width.
+    pub(super) fn phone(&self) -> bool {
+        self.layout.get() == skaera::widgets::navigation::breakpoints::Layout::Phone
+    }
+
     /// Collapsed, up from a place's page: back through the store's pages,
     /// from a conversation to the friends list, else to the sidebar.
     /// Beside the sidebar, nothing.

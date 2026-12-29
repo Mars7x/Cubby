@@ -91,6 +91,7 @@ fn restart_card(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> Op
     let mut banner = Banner::new("restart-card", title)
         .icon("refresh-cw")
         .inset(0.)
+        .narrow(cubby.phone())
         .palette(theme)
         .focus_ring(&cubby.ring);
     if ask {
@@ -200,7 +201,7 @@ fn kept(keeper: Keeper) -> &'static str {
     match keeper {
         Keeper::Cubby => "comes with Cubby",
         Keeper::Umu => "kept up to date by umu-launcher",
-        Keeper::Steam => "found in Steam's folders",
+        Keeper::Steam => "found in Steam’s folders",
     }
 }
 

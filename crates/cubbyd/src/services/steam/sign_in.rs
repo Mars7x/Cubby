@@ -75,7 +75,7 @@ impl Service {
         let Some((connection, pending)) = self.steam_flow().current.clone() else {
             return Err(Error::new(
                 ErrorKind::WrongState,
-                "there's no sign-in under way",
+                "there’s no sign-in under way",
             ));
         };
         let by_email = pending
@@ -210,7 +210,7 @@ fn poll_until_done(
                         service.account_changed(Source::Steam);
                         service.request_steam_sync();
                     }
-                    Err(err) => fail(format!("couldn't keep the sign-in: {err}")),
+                    Err(err) => fail(format!("couldn’t keep the sign-in: {err}")),
                 }
                 return;
             }

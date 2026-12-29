@@ -208,7 +208,7 @@ impl Cubby {
         let signs_out_of = match places.as_slice() {
             [only] if !client => only.clone(),
             [first, second] if !client => format!("{first} and {second}"),
-            _ => format!("{} and {name}'s client, which quits", places.join(", ")),
+            _ => format!("{} and {name}’s client, which quits", places.join(", ")),
         };
         self.ask(
             super::confirm::Confirming {
@@ -319,18 +319,14 @@ fn service_rows(
         let signed_out = cubby.store.read(cx).signed_out(source).map(str::to_owned);
         let row = match &signed_out {
             Some(why) => ActionRow::new(name)
-                .subtitle(format!("Signed out: {why}. Your games stay installed"))
+                .subtitle(format!("Signed out: {why}"))
                 .subtitle_colour(theme.error),
             None => ActionRow::new(name).subtitle("Sign in to see the games you own"),
         };
         let row = row.suffix(
             Button::new(SharedString::from(format!("sign-in-{key}")))
                 .primary()
-                .label(if signed_out.is_some() {
-                    "Sign in again"
-                } else {
-                    "Sign in"
-                })
+                .label("Sign in")
                 .build(theme)
                 .track_focus(&button_focus)
                 .debug_selector(move || format!("sign-in-{key}"))
@@ -346,7 +342,7 @@ fn service_rows(
         .subtitle(if sign_in.busy {
             format!("Signing in to {name}…")
         } else {
-            format!("Sign in on {name}'s page in the store")
+            format!("Sign in on {name}’s page in the store")
         })
         .suffix(
             Button::new("cancel-sign-in")
@@ -404,6 +400,7 @@ pub(super) fn signed_out_bar(
         Banner::new("signed-out-bar", format!("Signed out of {name}: {why}"))
             .kind(BannerKind::Error)
             .inset(24.)
+            .narrow(cubby.phone())
             .palette(theme)
             .focus_ring(&cubby.ring)
             .primary_button(
@@ -430,7 +427,7 @@ fn client_row(
     use cubby_proto::ClientAccount;
     let client = cubby.store.read(cx).client_account(source)?.clone();
     let name = cubby.store.read(cx).service(source)?.name.clone();
-    let title = format!("{name}'s client");
+    let title = format!("{name}’s client");
     let (detail, colour, action) = match &client {
         ClientAccount::Same => (
             format!("Signed in. {name} games run beside it"),
@@ -452,7 +449,7 @@ fn client_row(
             theme.muted,
             None,
         ),
-        ClientAccount::SigningIn => (format!("Sign in in {name}'s window"), theme.muted, None),
+        ClientAccount::SigningIn => (format!("Sign in in {name}’s window"), theme.muted, None),
     };
     let key = source.key();
     // Under way: a spinner where the button was, saying what it waits on.

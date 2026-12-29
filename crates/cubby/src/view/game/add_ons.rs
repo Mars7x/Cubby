@@ -42,7 +42,7 @@ pub(super) fn add_ons(
             .child(match failed {
                 Some(why) => status_card(
                     "circle-alert",
-                    "Couldn't check the game's add-ons",
+                    "Couldn’t check the game’s add-ons",
                     why,
                     None,
                     theme,
@@ -50,7 +50,7 @@ pub(super) fn add_ons(
                 .into_any_element(),
                 None => status_card(
                     "download",
-                    "Checking the game's add-ons",
+                    "Checking the game’s add-ons",
                     format!("Asking {service} what DLC you own and which parts of the game are optional."),
                     Some(
                         skaera::widgets::Spinner::new("add-ons-checking", 18., theme.muted)

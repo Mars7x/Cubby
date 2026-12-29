@@ -128,7 +128,7 @@ pub fn unlocked(session: &Session, appid: u32, steamid: u64) -> Result<HashMap<S
         .schema
         .as_deref()
         .and_then(kv::parse_binary)
-        .ok_or_else(|| Error::Protocol("the stats' schema can't be read".into()))?;
+        .ok_or_else(|| Error::Protocol("the stats’ schema can’t be read".into()))?;
     Ok(unlocked_from(&schema, &answer.achievement_blocks))
 }
 

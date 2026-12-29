@@ -28,7 +28,7 @@ pub(crate) fn error(err: ureq::Error) -> Error {
     match err {
         ureq::Error::StatusCode(code) => Error::Refused {
             result: 0,
-            message: format!("Steam's web server answered {code}"),
+            message: format!("Steam’s web server answered {code}"),
         },
         err => Error::Network(err.to_string()),
     }

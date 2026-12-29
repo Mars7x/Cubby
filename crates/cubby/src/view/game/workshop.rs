@@ -44,7 +44,7 @@ pub(super) fn workshop(
             return column
                 .child(status_card(
                     "circle-alert",
-                    "Couldn't check the Workshop",
+                    "Couldn’t check the Workshop",
                     why.to_string(),
                     None,
                     theme,
@@ -94,7 +94,7 @@ pub(super) fn workshop(
                     },
                     theme.accent,
                 ),
-                WorkshopState::Failed(_) => ("Couldn't download".to_owned(), theme.error),
+                WorkshopState::Failed(_) => ("Couldn’t download".to_owned(), theme.error),
                 WorkshopState::NoFiles => ("No files".to_owned(), theme.muted),
             };
             let key = format!("workshop-item-{}", item.id);

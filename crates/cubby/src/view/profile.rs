@@ -353,8 +353,8 @@ pub(super) fn profile_page(
                             cubby.ask(
                                 super::confirm::Confirming {
                                     title: format!("Block {name}?").into(),
-                                    body: "They can't message you, invite you or see you \
-                                           online, and they're no longer your friend."
+                                    body: "They can’t message you, invite you or see you \
+                                           online, and they’re no longer your friend."
                                         .into(),
                                     label: "Block",
                                     action: super::confirm::ConfirmAction::Block(blocked.clone()),
@@ -426,7 +426,7 @@ pub(super) fn profile_page(
             detail(format!("Asking {service}…"), theme).into_any_element()
         }
         Some(ProfileState::Failed(why)) => {
-            detail(format!("Couldn't load the profile: {why}"), theme).into_any_element()
+            detail(format!("Couldn’t load the profile: {why}"), theme).into_any_element()
         }
         Some(ProfileState::Known(known)) if known.games.is_none() => {
             private_card(&friend, &service, theme).into_any_element()
@@ -735,7 +735,7 @@ fn game_page(
         );
     let Some(ComparedState::Known(compared)) = compared else {
         let text = match compared {
-            Some(ComparedState::Failed(why)) => format!("Couldn't load the achievements: {why}"),
+            Some(ComparedState::Failed(why)) => format!("Couldn’t load the achievements: {why}"),
             _ => format!("Asking {service}…"),
         };
         return page(
@@ -1017,7 +1017,7 @@ fn private_card(friend: &Friend, service: &str, theme: &Theme) -> impl IntoEleme
     let mut known = Vec::new();
     if let Some(at) = friend.since {
         known.push(format!(
-            "You've been friends since {}",
+            "You’ve been friends since {}",
             day(at, UnixTime::now())
         ));
     }

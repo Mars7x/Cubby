@@ -122,7 +122,7 @@ impl SteamRecord {
                     at += u64::from(chunk.size);
                 }
                 if at != file.size {
-                    return Err(format!("{}'s chunks don't add up to it", file.path));
+                    return Err(format!("{}’s chunks don’t add up to it", file.path));
                 }
                 files.push(PlanFile {
                     path: file.path.clone(),
@@ -204,7 +204,7 @@ impl SteamChunks {
     /// its own.
     fn fetch_from(&self, index: usize, first: usize) -> Result<Vec<u8>, String> {
         let (depot, chunk) = self.chunks.get(index).ok_or("no such chunk")?;
-        let key = self.keys.get(depot).ok_or("no key for the chunk's depot")?;
+        let key = self.keys.get(depot).ok_or("no key for the chunk’s depot")?;
         let mut last = String::from("Steam listed no content servers");
         // Spread over the few least loaded servers (Steam lists them best
         // first), and on to the next if one fails.

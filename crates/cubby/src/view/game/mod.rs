@@ -426,13 +426,17 @@ fn cover(
     if game.art.hero.is_some() {
         // Its shape from the file before the picture's read, so the card
         // keeps its height when it comes.
-        let aspect = art.map(|art| art.aspect).or(aspect).unwrap_or(16. / 9.);
+        let aspect = art
+            .and_then(|art| art.aspect)
+            .or(aspect)
+            .unwrap_or(16. / 9.);
         let wide = if phone { PHONE_WIDE_COVER } else { WIDE_COVER };
+        let read = art.and_then(|art| art.picture.clone());
         let picture = super::motion::arrive(
             "hero-art",
-            art.is_some(),
-            match art {
-                Some(art) => img(ImageSource::Render(art.picture.clone()))
+            read.is_some(),
+            match read {
+                Some(read) => img(ImageSource::Render(read))
                     .size_full()
                     .object_fit(ObjectFit::Cover)
                     .into_any_element(),
@@ -754,7 +758,7 @@ fn title_row(
                 .debug_selector(|| "online-wont-work".into())
                 .text_size(skaera::widgets::text::SECONDARY.px())
                 .text_color(super::friends::gold(theme))
-                .child("Online won't work on Linux")
+                .child("Online won’t work on Linux")
         });
         if phone {
             // Phone: the cover beside the title, where it's from and the
@@ -1018,7 +1022,7 @@ fn starting_card(
     let words = start_step_words;
     // Unforeseen work, under the current step.
     let aside = |step: StartStep| match step {
-        StartStep::Prefix => "Updating this game's Windows files",
+        StartStep::Prefix => "Updating this game’s Windows files",
         other => words(other).0,
     };
     let progress = &starting.progress;
@@ -1258,9 +1262,9 @@ fn cloud_saves_fact(
     }
     Some(match saves {
         Saves::Checking => "Checking…".to_owned(),
-        Saves::Failed(_) => "Couldn't check".to_owned(),
+        Saves::Failed(_) => "Couldn’t check".to_owned(),
         Saves::Known(None) => "Not supported".to_owned(),
-        Saves::Known(Some(status)) if status.problem.is_some() => "Couldn't sync".to_owned(),
+        Saves::Known(Some(status)) if status.problem.is_some() => "Couldn’t sync".to_owned(),
         Saves::Known(Some(status)) => match status.state {
             SaveState::CloudNewer => format!("Newer save on {service}"),
             SaveState::LocalNewer => "Not sent yet".to_owned(),

@@ -25,7 +25,7 @@ pub(crate) fn sections() -> Vec<ShortcutsSection> {
             .item(ShortcutsItem::new("Next section", "tab"))
             .item(ShortcutsItem::new("Previous section", "shift-tab"))
             .item(ShortcutsItem::new(
-                "From a shop's page to the header",
+                "From a shop’s page to the header",
                 "ctrl-l",
             ))
             .item(ShortcutsItem::new(

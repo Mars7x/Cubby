@@ -98,7 +98,7 @@ impl Installs for Epic {
             .map_err(|err| {
                 Error::new(
                     ErrorKind::Store,
-                    format!("couldn't read the game's optional parts: {err}"),
+                    format!("couldn’t read the game’s optional parts: {err}"),
                 )
             })?;
         Ok(parts.map(|parts| cubby_epic::chosen_tags(&parts, options)))
@@ -193,7 +193,7 @@ impl Service {
             .and_then(|entry| entry.services.epic.as_ref())
             .and_then(|epic| epic.dlc.iter().find(|dlc| dlc.app_name == app).cloned())
             .ok_or_else(|| {
-                failed("Cubby doesn't know this DLC; try again after the library refreshes".into())
+                failed("Cubby doesn’t know this DLC; try again after the library refreshes".into())
             })?;
         let session = self.fresh_session()?.ok_or_else(|| {
             Error::new(ErrorKind::NotSignedIn, "sign in to Epic to install its DLC")

@@ -112,7 +112,7 @@ fn go(window: &mut VisualTestContext, place: &'static str) {
 fn at(window: &mut VisualTestContext, selector: &'static str) -> Bounds<Pixels> {
     window
         .debug_bounds(selector)
-        .unwrap_or_else(|| panic!("{selector} isn't on screen"))
+        .unwrap_or_else(|| panic!("{selector} isn’t on screen"))
 }
 
 /// Whether `selector` is on screen, whole or in part.
@@ -191,7 +191,7 @@ fn the_library_grid_fits_two_covers_across(cx: &mut TestAppContext) {
     window.simulate_input("char");
     window.run_until_parked();
     assert_eq!(shown(window), ["charlie"]);
-    assert_fits(window, "the library's search");
+    assert_fits(window, "the library’s search");
 }
 
 /// A game's page is one column (option K): its cover beside its title,
@@ -214,11 +214,11 @@ fn a_games_page_stacks_and_its_tabs_go_to_the_foot(cx: &mut TestAppContext) {
         overview.bottom() > surface.bottom() - px(80.),
         "the tabs along the foot: {overview:?}"
     );
-    assert_fits(window, "a game's page");
+    assert_fits(window, "a game’s page");
     click(window, "tab-Settings");
-    assert_fits(window, "a game's settings");
+    assert_fits(window, "a game’s settings");
     click(window, "tab-Saves");
-    assert_fits(window, "a game's saves");
+    assert_fits(window, "a game’s saves");
     // Back to the library, then up to the sidebar.
     click(window, "back");
     assert!(window.debug_bounds("game-page").is_none());
@@ -233,7 +233,7 @@ fn an_update_fits_a_phone(cx: &mut TestAppContext) {
     click(window, tile("alpha"));
     let (cover, update) = (at(window, "cover"), at(window, "main-action"));
     assert!(cover.bottom() <= update.top(), "the cover over Update");
-    assert_fits(window, "a game's page with an update");
+    assert_fits(window, "a game’s page with an update");
     click(window, "more");
     assert_fits(window, "its More menu");
 }
@@ -254,7 +254,7 @@ fn an_update_under_way_fits_a_phone(cx: &mut TestAppContext) {
     click(window, tile("alpha"));
     assert!(window.debug_bounds("job-progress").is_some());
     assert!(window.debug_bounds("pause-job").is_some());
-    assert_fits(window, "a game's page while it updates");
+    assert_fits(window, "a game’s page while it updates");
 }
 
 /// Friends: the list is a page, a conversation pushed over it, Back going
@@ -521,7 +521,7 @@ fn the_sidebar_pages_window_buttons_are_at_its_end(cx: &mut TestAppContext) {
         px(skaera::widgets::header_bar::padding(false)),
         "close after the title, at {sidebars:?} in {header:?}"
     );
-    assert_eq!(sidebars, close, "the library's header has it there too");
+    assert_eq!(sidebars, close, "the library’s header has it there too");
 }
 
 /// Back is at one place in every page's header, collapsed, at a phone's
@@ -537,7 +537,7 @@ fn back_stays_put_from_page_to_page(cx: &mut TestAppContext) {
         go(window, "place-All games");
         let back = at(window, "page-back");
         click(window, tile("alpha"));
-        assert_eq!(at(window, "back"), back, "a game's page at {width}");
+        assert_eq!(at(window, "back"), back, "a game’s page at {width}");
         click(window, "back");
         for place in ["place-Friends", "place-Downloads"] {
             go(window, place);
@@ -605,7 +605,7 @@ fn narrowing_the_window_turns_the_game_page_narrow_once(cx: &mut TestAppContext)
             None => {}
         }
     }
-    assert!(narrow_from.is_some(), "narrow by a phone's width");
+    assert!(narrow_from.is_some(), "narrow by a phone’s width");
 }
 
 /// A long friends list in a narrow window scrolls steadily: the rows on

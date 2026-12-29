@@ -62,7 +62,7 @@ pub(crate) struct Records {
 
 /// Why a store is signed out when its sign-in can't be read at start.
 #[cfg_attr(not(any(feature = "epic", feature = "steam")), allow(dead_code))]
-pub(crate) const KEYRING_FAILED: &str = "Cubby couldn't read your sign-in from the system keyring";
+pub(crate) const KEYRING_FAILED: &str = "Cubby couldn’t read your sign-in from the system keyring";
 
 /// A source of games: its account, and what it can do.
 pub(crate) trait GameService: Sync {
@@ -302,7 +302,7 @@ pub(crate) struct ScriptRun {
 }
 
 fn not_this_way() -> Error {
-    Error::new(ErrorKind::Unsupported, "it doesn't sign in that way")
+    Error::new(ErrorKind::Unsupported, "it doesn’t sign in that way")
 }
 
 /// A build's files, as its service lists them: the install engine's plan
@@ -416,7 +416,7 @@ pub(crate) fn installs(source: Source) -> Result<&'static dyn Installs, Error> {
     find(source)?.installs().ok_or_else(|| {
         Error::new(
             ErrorKind::Unsupported,
-            format!("Cubby doesn't install {} games", source.key()),
+            format!("Cubby doesn’t install {} games", source.key()),
         )
     })
 }
@@ -540,7 +540,7 @@ pub(crate) trait Social: Sync {
     ) -> Result<Response, Error> {
         Err(Error::new(
             ErrorKind::Unsupported,
-            "nicknames can't be set on this service from Cubby",
+            "nicknames can’t be set on this service from Cubby",
         ))
     }
     /// Blocks or unblocks someone (`Request::SetBlocked`).
@@ -552,21 +552,21 @@ pub(crate) trait Social: Sync {
     ) -> Result<Response, Error> {
         Err(Error::new(
             ErrorKind::Unsupported,
-            "people can't be blocked on this service from Cubby",
+            "people can’t be blocked on this service from Cubby",
         ))
     }
     /// Joins a friend in their game (`Request::JoinGame`).
     fn join(&self, _service: &Service, _account: &str) -> Result<Response, Error> {
         Err(Error::new(
             ErrorKind::Unsupported,
-            "joining friends isn't possible on this service",
+            "joining friends isn’t possible on this service",
         ))
     }
     /// Leaves a group chat (`Request::LeaveChat`).
     fn leave_chat(&self, _service: &Service, _chat: &cubby_proto::Chat) -> Result<Response, Error> {
         Err(Error::new(
             ErrorKind::Unsupported,
-            "its group chats can't be left from Cubby",
+            "its group chats can’t be left from Cubby",
         ))
     }
     /// The recent messages in a conversation (`Request::Messages`).
@@ -582,7 +582,7 @@ pub(crate) trait Social: Sync {
     ) -> Result<Response, Error> {
         Err(Error::new(
             ErrorKind::Unsupported,
-            "messages aren't sent on this service yet",
+            "messages aren’t sent on this service yet",
         ))
     }
 }

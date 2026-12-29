@@ -146,7 +146,7 @@ impl Service {
 
     pub(crate) fn run_setup(&self, data: &Path, latest: bool) -> Result<(), String> {
         let umu = cubby_runner::umu::find(std::env::var_os("PATH").as_deref())
-            .ok_or("umu-launcher is missing from Cubby's Flatpak; reinstall Cubby")?;
+            .ok_or("umu-launcher is missing from Cubby’s Flatpak; reinstall Cubby")?;
         // umu fetches GE-Proton first, then the runtime.
         self.setup_moved(SetupStep::Proton);
         // A throwaway prefix, for umu to try them in.
@@ -158,10 +158,10 @@ impl Service {
             .join("setup.log");
         if let Some(folder) = log_path.parent() {
             std::fs::create_dir_all(folder)
-                .map_err(|err| format!("couldn't create {}: {err}", folder.display()))?;
+                .map_err(|err| format!("couldn’t create {}: {err}", folder.display()))?;
         }
         let mut log = std::fs::File::create(&log_path)
-            .map_err(|err| format!("couldn't create {}: {err}", log_path.display()))?;
+            .map_err(|err| format!("couldn’t create {}: {err}", log_path.display()))?;
         let mut command = std::process::Command::new(&umu);
         command
             .arg("createprefix")
@@ -188,7 +188,7 @@ impl Service {
         };
         let mut child = command
             .spawn()
-            .map_err(|err| format!("couldn't start umu-launcher: {err}"))?;
+            .map_err(|err| format!("couldn’t start umu-launcher: {err}"))?;
         let outputs: Vec<Box<dyn std::io::Read + Send>> = [
             child
                 .stdout
@@ -227,7 +227,7 @@ impl Service {
         }
         let status = child
             .wait()
-            .map_err(|err| format!("umu-launcher didn't finish: {err}"))?;
+            .map_err(|err| format!("umu-launcher didn’t finish: {err}"))?;
         let _ = std::fs::remove_dir_all(&prefix);
         // What the set-up is for is the runtime and GE-Proton, which umu
         // fetches first. Making the throwaway prefix after can fail (Proton
@@ -257,7 +257,7 @@ impl Service {
             .running()
             .get(game)
             .cloned()
-            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn't running"))?;
+            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn’t running"))?;
         // Capture the processes belonging to this launch once. A later launch
         // can reuse the same Wine prefix while this stop's grace timer is still
         // running; discovering prefix processes again at escalation time would
@@ -603,7 +603,7 @@ pub fn start_refresh(service: std::sync::Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start keeping the runtime up to date: {err}");
+        eprintln!("cubbyd: couldn’t start keeping the runtime up to date: {err}");
     }
 }
 

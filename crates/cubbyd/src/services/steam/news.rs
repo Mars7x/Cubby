@@ -38,7 +38,7 @@ impl Service {
         );
         let text = ureq::get(&url)
             .call()
-            .map_err(|err| Error::new(ErrorKind::Store, format!("couldn't fetch its news: {err}")))?
+            .map_err(|err| Error::new(ErrorKind::Store, format!("couldn’t fetch its news: {err}")))?
             .body_mut()
             .with_config()
             .limit(16 * 1024 * 1024)

@@ -38,7 +38,7 @@ impl Service {
     /// Starts `game` as `how` says.
     pub(crate) fn launch_with(&self, game: &GameId, how: Launching) -> Result<Response, Error> {
         if self.running().contains_key(game) {
-            return Err(Error::new(ErrorKind::WrongState, "it's already running"));
+            return Err(Error::new(ErrorKind::WrongState, "it’s already running"));
         }
         if self.changing_files(game) {
             return Err(Error::new(
@@ -47,7 +47,7 @@ impl Service {
             ));
         }
         if !crate::util::lock(&self.starting).insert(game.clone()) {
-            return Err(Error::new(ErrorKind::WrongState, "it's already starting"));
+            return Err(Error::new(ErrorKind::WrongState, "it’s already starting"));
         }
         crate::util::lock(&self.cancelled).remove(game);
         let result = self.launch_now(game, how);
@@ -92,7 +92,7 @@ impl Service {
         };
         let data = self.data_folder()?;
         if entry.game.install.installation().is_none() {
-            return Err(Error::new(ErrorKind::WrongState, "it isn't installed"));
+            return Err(Error::new(ErrorKind::WrongState, "it isn’t installed"));
         }
         let log_path = self
             .game_log(game)
@@ -166,7 +166,7 @@ impl Service {
             without_saves,
         } = how;
         let InstallState::Installed(installation) = &entry.game.install else {
-            return Err(Error::new(ErrorKind::WrongState, "it isn't installed"));
+            return Err(Error::new(ErrorKind::WrongState, "it isn’t installed"));
         };
         let path = std::env::var_os("PATH");
         // A native program that lost its runnable bit (a store that didn't
@@ -199,11 +199,11 @@ impl Service {
                 ));
             }
             Some(_) => crate::util::find_in_path("flatpak-spawn", path.as_deref())
-                .ok_or_else(|| Error::new(ErrorKind::Store, "Flatpak isn't installed"))?,
+                .ok_or_else(|| Error::new(ErrorKind::Store, "Flatpak isn’t installed"))?,
             None => entry.executable.clone().ok_or_else(|| {
                 Error::new(
                     ErrorKind::Store,
-                    "Cubby doesn't know which program starts this game",
+                    "Cubby doesn’t know which program starts this game",
                 )
             })?,
         };
@@ -225,7 +225,7 @@ impl Service {
             crate::runners::ready_prefix_folder(&prefix).map_err(|err| {
                 Error::new(
                     ErrorKind::Io,
-                    format!("couldn't make the prefix {}: {err}", prefix.display()),
+                    format!("couldn’t make the prefix {}: {err}", prefix.display()),
                 )
             })?;
         }
@@ -235,7 +235,7 @@ impl Service {
         if wants_proton && umu.is_none() {
             return Err(Error::new(
                 ErrorKind::Internal,
-                "umu-launcher is missing from Cubby's Flatpak; reinstall Cubby",
+                "umu-launcher is missing from Cubby’s Flatpak; reinstall Cubby",
             ));
         }
         let (mut proton, mut proton_note) = if wants_proton {
@@ -249,7 +249,7 @@ impl Service {
             Some(build) if cubby_runner::proton::has_wayland_driver(&build) => proton = Some(build),
             Some(build) => {
                 proton_note = Some(format!(
-                    "{} can't draw on Wayland, so GE-Proton runs it",
+                    "{} can’t draw on Wayland, so GE-Proton runs it",
                     build.file_name().unwrap_or_default().to_string_lossy()
                 ));
                 proton = None;
@@ -403,7 +403,7 @@ impl Service {
                 Err(err) if !without_saves => return Err(saves_unavailable(&err)),
                 Err(err) => {
                     notes.push(format!(
-                        "saves: couldn't sync, so they won't be sent up after: {err}"
+                        "saves: couldn’t sync, so they won’t be sent up after: {err}"
                     ));
                     None
                 }
@@ -411,7 +411,7 @@ impl Service {
             Ok(None) => None,
             Err(err) if !without_saves => return Err(saves_unavailable(&err)),
             Err(err) => {
-                notes.push(format!("saves: couldn't check them: {err}"));
+                notes.push(format!("saves: couldn’t check them: {err}"));
                 None
             }
         };
@@ -425,7 +425,7 @@ impl Service {
                 Ok(note) if !note.is_empty() => notes.push(note),
                 Ok(_) => {}
                 Err(err) if !without_saves => return Err(saves_unavailable(&err)),
-                Err(err) => notes.push(format!("saves: couldn't bring the client's down: {err}")),
+                Err(err) => notes.push(format!("saves: couldn’t bring the client’s down: {err}")),
             }
         }
         self.unless_stopped(game)?;
@@ -464,7 +464,7 @@ impl Service {
                     );
                     notes.extend(ran);
                 }
-                Err(err) => notes.push(format!("redistributables: couldn't check them: {err}")),
+                Err(err) => notes.push(format!("redistributables: couldn’t check them: {err}")),
             }
         }
         self.unless_stopped(game)?;
@@ -480,7 +480,7 @@ impl Service {
                 Ok(linked) => linked,
                 Err(err) => {
                     notes.push(format!(
-                        "couldn't link the game's folder by a plain name: {err}"
+                        "couldn’t link the game’s folder by a plain name: {err}"
                     ));
                     None
                 }
@@ -699,7 +699,7 @@ impl Service {
             None => (
                 None,
                 Some(format!(
-                    "{name} isn't installed or can't draw on Wayland, so GE-Proton runs it"
+                    "{name} isn’t installed or can’t draw on Wayland, so GE-Proton runs it"
                 )),
             ),
         }
@@ -798,7 +798,7 @@ impl Service {
                 Ok(child) => child,
                 Err(err) => {
                     notes.push(format!(
-                        "redistributables: couldn't start {}: {err}",
+                        "redistributables: couldn’t start {}: {err}",
                         run.program.display()
                     ));
                     continue;
@@ -857,7 +857,7 @@ impl Service {
                     file_name(&name)
                 ),
                 None => format!(
-                    "redistributables: {} didn't finish in time{again}",
+                    "redistributables: {} didn’t finish in time{again}",
                     file_name(&name)
                 ),
             });
@@ -899,14 +899,14 @@ impl Service {
             std::fs::create_dir_all(folder).map_err(|err| {
                 Error::new(
                     ErrorKind::Io,
-                    format!("couldn't create {}: {err}", folder.display()),
+                    format!("couldn’t create {}: {err}", folder.display()),
                 )
             })?;
         }
         let mut log = std::fs::File::create(log_path).map_err(|err| {
             Error::new(
                 ErrorKind::Io,
-                format!("couldn't create {}: {err}", log_path.display()),
+                format!("couldn’t create {}: {err}", log_path.display()),
             )
         })?;
         {
@@ -963,7 +963,7 @@ impl Service {
                         let _ = ready.send(Err(Error::new(
                             ErrorKind::Io,
                             format!(
-                                "couldn't start {}: {err}",
+                                "couldn’t start {}: {err}",
                                 process.get_program().to_string_lossy()
                             ),
                         )));
@@ -1005,7 +1005,7 @@ impl Service {
                         .name("game-output".into())
                         .spawn(move || watch.read(output))
                     {
-                        eprintln!("cubbyd: couldn't start output reader: {err}");
+                        eprintln!("cubbyd: couldn’t start output reader: {err}");
                     }
                 }
                 let _ = ready.send(Ok(Response::Done));
@@ -1064,7 +1064,7 @@ impl Service {
                         && closing.hung(|| service.processor_time(&watch.game))
                     {
                         ended = true;
-                        watch.note("it closed but hung, so what's left of it was ended");
+                        watch.note("it closed but hung, so what’s left of it was ended");
                         let _ = service.stop(&watch.game);
                     }
                     std::thread::sleep(Duration::from_millis(500));
@@ -1092,7 +1092,7 @@ impl Service {
                             service.sync_after(place)
                         };
                         let note = synced
-                            .unwrap_or_else(|err| format!("saves: couldn't send them up: {err}"));
+                            .unwrap_or_else(|err| format!("saves: couldn’t send them up: {err}"));
                         watch.note(&note);
                     }
                     // A restart asked for while it played, once its saves
@@ -1235,7 +1235,7 @@ pub(crate) fn is_native_program(path: &Path) -> bool {
 fn saves_unavailable(why: &str) -> Error {
     Error::new(
         ErrorKind::SavesUnavailable,
-        format!("Cubby couldn't get your cloud save ({why})"),
+        format!("Cubby couldn’t get your cloud save ({why})"),
     )
 }
 
@@ -1302,7 +1302,7 @@ impl Watch {
     fn full_speed(&self, pid: u32) {
         match crate::game_mode::register(pid) {
             Ok(()) => self.note("GameMode: on for the game"),
-            Err(err) => self.note(&format!("GameMode: couldn't turn it on: {err}")),
+            Err(err) => self.note(&format!("GameMode: couldn’t turn it on: {err}")),
         }
     }
 

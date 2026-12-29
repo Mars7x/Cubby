@@ -38,10 +38,10 @@ pub fn request_free(session: &Session, appid: u32) -> Result<()> {
         Some(1) => Ok(()),
         Some(result) => Err(Error::Refused {
             result: result as i32,
-            message: format!("Steam wouldn't give the free app {appid}"),
+            message: format!("Steam wouldn’t give the free app {appid}"),
         }),
         None => Err(Error::Protocol(
-            "Steam didn't answer for the free app".into(),
+            "Steam didn’t answer for the free app".into(),
         )),
     }
 }

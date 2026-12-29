@@ -6,7 +6,7 @@
 use skaera::{App, AppContext as _};
 
 /// What the desktop shows the user when asking.
-const REASON: &str = "Downloads and running games keep going after Cubby's window closes";
+const REASON: &str = "Downloads and running games keep going after Cubby’s window closes";
 
 /// Asks once at startup; a refusal only means the desktop may warn about
 /// the service, which keeps running either way.
@@ -19,7 +19,7 @@ pub(crate) fn ask_to_run_in_background(cx: &mut App) {
             .await
             .and_then(|request| request.response());
         if let Err(err) = asked {
-            eprintln!("cubby: the desktop didn't let Cubby run in the background: {err}");
+            eprintln!("cubby: the desktop didn’t let Cubby run in the background: {err}");
         }
     })
     .detach();

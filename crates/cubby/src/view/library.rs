@@ -58,14 +58,14 @@ pub(super) fn page(
     // measures the last place's, which would show a scrollbar over nothing.
     let mut grid_drawn = false;
     let body = match cubby.store.read(cx).status().clone() {
-        Status::Connecting => StatusPage::new("connecting", "Connecting to Cubby's service")
+        Status::Connecting => StatusPage::new("connecting", "Connecting to Cubby’s service")
             .icon("refresh-cw")
-            .description("Starting cubbyd if it isn't running.")
+            .description("Starting cubbyd if it isn’t running.")
             .build(theme)
             .into_any_element(),
         Status::Failed(message) => {
             let store = cubby.store.clone();
-            StatusPage::new("not-answering", "Cubby's service isn't answering")
+            StatusPage::new("not-answering", "Cubby’s service isn’t answering")
                 .icon("circle-alert")
                 .description(message)
                 .child(
@@ -421,8 +421,12 @@ fn grid(
         .filter_map(|game| Some((game.id.clone(), store.job_for(&game.id)?.clone())))
         .collect();
     // Each service's mark for its games' covers, where games of more than
-    // one store show together.
-    let mixed = matches!(cubby.place, Place::All | Place::Favourites);
+    // one store show together: a library that's all from one needs none.
+    let several = store
+        .games()
+        .windows(2)
+        .any(|pair| pair[0].id.source() != pair[1].id.source());
+    let mixed = several && matches!(cubby.place, Place::All | Place::Favourites);
     let badges: std::collections::HashMap<Source, SharedString> = store
         .services()
         .iter()

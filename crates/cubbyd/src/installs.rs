@@ -65,7 +65,7 @@ pub fn start_installs(service: Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start the install queue: {err}");
+        eprintln!("cubbyd: couldn’t start the install queue: {err}");
     }
 }
 
@@ -218,7 +218,7 @@ impl Service {
                     ));
                 }
                 (JobKind::Install { .. }, Some(true)) => {
-                    return Err(Error::new(ErrorKind::WrongState, "it's already installed"));
+                    return Err(Error::new(ErrorKind::WrongState, "it’s already installed"));
                 }
                 (
                     JobKind::Update { .. }
@@ -228,7 +228,7 @@ impl Service {
                     | JobKind::ChangeAddOns { .. },
                     Some(false),
                 ) => {
-                    return Err(Error::new(ErrorKind::WrongState, "it isn't installed"));
+                    return Err(Error::new(ErrorKind::WrongState, "it isn’t installed"));
                 }
                 _ => {}
             }
@@ -322,7 +322,7 @@ impl Service {
             .library()
             .get(game)
             .and_then(|entry| entry.game.install.installation().map(|i| i.path.clone()))
-            .ok_or_else(|| failed("it isn't installed"))?;
+            .ok_or_else(|| failed("it isn’t installed"))?;
         for app in new_dlc.iter().filter(|app| !old_dlc.contains(app)) {
             if self.install_dlc(id, game, &path, app, control)? == Ended::Stopped {
                 return Ok(Ended::Stopped);
@@ -360,7 +360,7 @@ impl Service {
         crate::disk::write_atomically(&file, &build.record).map_err(|err| {
             Error::new(
                 ErrorKind::Io,
-                format!("couldn't keep the build's record: {err}"),
+                format!("couldn’t keep the build’s record: {err}"),
             )
         })
     }
@@ -641,7 +641,7 @@ impl Service {
             if self.waits_for_play(&job.kind) {
                 Err(Error::new(
                     ErrorKind::WrongState,
-                    "it's running: quit it, then try again",
+                    "it’s running: quit it, then try again",
                 ))
             } else {
                 match &job.kind {
@@ -660,7 +660,7 @@ impl Service {
                     JobKind::Uninstall { game, with_data } => self.uninstall(game, *with_data),
                     JobKind::Runner { .. } => Err(Error::new(
                         ErrorKind::Unsupported,
-                        "this version of cubbyd can't install runners yet",
+                        "this version of cubbyd can’t install runners yet",
                     )),
                 }
             }
@@ -866,7 +866,7 @@ impl Service {
             .library()
             .get(game)
             .and_then(|entry| entry.game.install.installation().map(|i| i.path.clone()))
-            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn't installed"))?;
+            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn’t installed"))?;
         let name = from
             .file_name()
             .ok_or_else(|| Error::new(ErrorKind::Invalid, "its folder has no name"))?;
@@ -883,7 +883,7 @@ impl Service {
         std::fs::create_dir_all(to).map_err(|err| {
             Error::new(
                 ErrorKind::Io,
-                format!("couldn't create {}: {err}", to.display()),
+                format!("couldn’t create {}: {err}", to.display()),
             )
         })?;
         /// Another drive: a rename can't move it there.
@@ -929,7 +929,7 @@ impl Service {
                     return Err(Error::new(
                         ErrorKind::Io,
                         format!(
-                            "it's moved, but its old folder {} couldn't all be removed: {err}",
+                            "it’s moved, but its old folder {} couldn’t all be removed: {err}",
                             from.display()
                         ),
                     ));
@@ -939,7 +939,7 @@ impl Service {
             Err(err) => {
                 return Err(Error::new(
                     ErrorKind::Io,
-                    format!("couldn't move it: {err}"),
+                    format!("couldn’t move it: {err}"),
                 ));
             }
         }
@@ -1029,7 +1029,7 @@ impl Service {
         let build = installs_for(game)?.build(self, game, dlc, self.installed_platform(game))?;
         if build.files.version != version {
             return Err(failed(
-                "some files are damaged, and there's a newer build: update the game to repair it",
+                "some files are damaged, and there’s a newer build: update the game to repair it",
             ));
         }
         let repair = Plan {
@@ -1058,7 +1058,7 @@ impl Service {
             None => Ok(Ended::Stopped),
             Some(still) if still.is_empty() => Ok(Ended::Finished),
             Some(still) => Err(failed(format!(
-                "{} files still don't match after repairing them: the drive may be failing",
+                "{} files still don’t match after repairing them: the drive may be failing",
                 still.len()
             ))),
         }
@@ -1101,7 +1101,7 @@ impl Service {
         }
         if let Some(left) = left {
             return Err(failed(format!(
-                "Cubby had no record of its files, so they're left in {}: remove them yourself",
+                "Cubby had no record of its files, so they’re left in {}: remove them yourself",
                 left.display()
             )));
         }
@@ -1144,7 +1144,7 @@ impl Service {
             .library()
             .get(game)
             .and_then(|entry| entry.game.install.installation().map(|i| i.path.clone()))
-            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn't installed"))?;
+            .ok_or_else(|| Error::new(ErrorKind::WrongState, "it isn’t installed"))?;
         let file = self
             .record_file(game, None)
             .ok_or_else(|| failed("this service keeps no build records"))?;
@@ -1152,14 +1152,14 @@ impl Service {
             Error::new(
                 ErrorKind::Io,
                 format!(
-                    "couldn't read the game's build record {}: {err}",
+                    "couldn’t read the game’s build record {}: {err}",
                     file.display()
                 ),
             )
         })?;
         let kept = installs_for(game)?
             .read_record(&bytes)
-            .map_err(|err| failed(format!("the game's build record: {err}")))?;
+            .map_err(|err| failed(format!("the game’s build record: {err}")))?;
         Ok((path, kept))
     }
 
@@ -1381,7 +1381,7 @@ pub(crate) mod tests {
             }
             std::fs::create_dir_all(folder.join(".cubby")).unwrap();
             std::fs::write(folder.join(".cubby/progress"), "Bin/Game.exe\n").unwrap();
-            std::fs::write(folder.join("mine.txt"), "the player's").unwrap();
+            std::fs::write(folder.join("mine.txt"), "the player’s").unwrap();
             crate::disk::write_atomically(&service.pending_manifest(&game).unwrap(), manifest)
                 .unwrap();
             (id, folder)

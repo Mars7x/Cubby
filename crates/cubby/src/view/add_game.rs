@@ -17,6 +17,7 @@ use super::parts::icon;
 use super::root::Cubby;
 use crate::theme::Theme;
 use cubby_core::Platform;
+use cubby_core::sandbox::LET_START_FLATPAKS;
 use cubby_proto::{Flatpak, Request, Response};
 use skaera::prelude::*;
 use skaera::widgets::{
@@ -24,8 +25,8 @@ use skaera::widgets::{
 };
 use skaera::widgets::{TextInput, TextInputEvent};
 use skaera::{
-    AnyElement, Context, Entity, Focusable, FontWeight, PathPromptOptions, SharedString,
-    Subscription, Window, div, px,
+    AnyElement, ClipboardItem, Context, Entity, Focusable, FontWeight, PathPromptOptions,
+    SharedString, Subscription, Window, div, px,
 };
 use std::path::{Path, PathBuf};
 
@@ -34,8 +35,9 @@ use std::path::{Path, PathBuf};
 #[derive(Clone)]
 pub(crate) enum AddGame {
     Choose,
-    /// The Flatpak games, once the service has listed them.
-    Flatpaks(Option<Vec<Flatpak>>),
+    /// The Flatpak games, once the service has listed them, or why it
+    /// couldn't.
+    Flatpaks(Option<Result<Vec<Flatpak>, SharedString>>),
     Program(Program),
 }
 
@@ -83,14 +85,11 @@ impl Cubby {
                     return;
                 };
                 match reply {
-                    Ok(Response::Flatpaks(found)) => *list = Some(found),
+                    Ok(Response::Flatpaks(found)) => *list = Some(Ok(found)),
                     Ok(_) => {}
-                    // Listed as none, with why (in Cubby's Flatpak, the grant
-                    // it needs).
-                    Err(err) => {
-                        *list = Some(Vec::new());
-                        cubby.show_notice(err.to_string().into(), cx);
-                    }
+                    // Why stays in the dialog: in Cubby's Flatpak it's the
+                    // grant it needs, too long to read off a passing notice.
+                    Err(err) => *list = Some(Err(err.to_string().into())),
                 }
                 cx.notify();
             });
@@ -100,7 +99,7 @@ impl Cubby {
 
     /// Adds the Flatpak `app`; its row turns to a tick.
     fn add_flatpak(&mut self, app: String, cx: &mut Context<'_, Cubby>) {
-        if let Some(AddGame::Flatpaks(Some(list))) = self.adding.as_mut()
+        if let Some(AddGame::Flatpaks(Some(Ok(list)))) = self.adding.as_mut()
             && let Some(flatpak) = list.iter_mut().find(|flatpak| flatpak.app == app)
         {
             flatpak.added = true;
@@ -183,7 +182,7 @@ impl Cubby {
         match paths.iter().find(|path| path.is_file()) {
             Some(file) => self.open_add_game(file.clone(), window, cx),
             None if !paths.is_empty() => {
-                self.show_notice("Drop the game's program, not its folder".into(), cx)
+                self.show_notice("Drop the game’s program, not its folder".into(), cx)
             }
             None => {}
         }
@@ -285,7 +284,7 @@ pub(super) fn dialog(
     let theme = &skaera::widgets::dialog::content_palette(palette);
     let (title, back, body): (&str, bool, AnyElement) = match adding {
         AddGame::Choose => ("Add game", false, choose(cubby, theme, cx)),
-        AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(list.as_deref(), theme, cx)),
+        AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(list.as_ref(), theme, cx)),
         AddGame::Program(program) => ("Program", true, program_step(program, theme, cx)),
     };
     let close = cx.entity().downgrade();
@@ -345,7 +344,7 @@ fn choose(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEleme
                 "add-program",
                 "file",
                 "Program",
-                "A game's program or script on this computer",
+                "A game’s program or script on this computer",
             )
             .on_click(cx.listener(|cubby, _, window, cx| cubby.choose_program(window, cx)))
             .build(theme),
@@ -355,8 +354,12 @@ fn choose(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEleme
 }
 
 /// The Flatpak games, each with + (or a tick once added).
-fn flatpaks(list: Option<&[Flatpak]>, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyElement {
-    let quiet = |text: &'static str| {
+fn flatpaks(
+    list: Option<&Result<Vec<Flatpak>, SharedString>>,
+    theme: &Theme,
+    cx: &mut Context<'_, Cubby>,
+) -> AnyElement {
+    let quiet = |text: SharedString| {
         div()
             .py(px(28.))
             .text_center()
@@ -365,10 +368,33 @@ fn flatpaks(list: Option<&[Flatpak]>, theme: &Theme, cx: &mut Context<'_, Cubby>
             .child(text)
     };
     let Some(list) = list else {
-        return quiet("Looking…").into_any_element();
+        return quiet("Looking…".into()).into_any_element();
+    };
+    let list = match list {
+        Ok(list) => list,
+        Err(why) => {
+            let copy = why.contains(LET_START_FLATPAKS).then(|| {
+                Button::new("copy-flatpak-command")
+                    .label("Copy command")
+                    .build(theme)
+                    .debug_selector(|| "copy-flatpak-command".into())
+                    .on_click(cx.listener(|cubby, _, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(LET_START_FLATPAKS.into()));
+                        cubby.show_notice("Copied. Paste it into a terminal.".into(), cx);
+                    }))
+            });
+            return div()
+                .flex()
+                .flex_col()
+                .items_center()
+                .pb(px(8.))
+                .child(quiet(why.clone()).w_full())
+                .children(copy)
+                .into_any_element();
+        }
     };
     if list.is_empty() {
-        return quiet("No Flatpak games installed").into_any_element();
+        return quiet("No Flatpak games installed".into()).into_any_element();
     }
     let rows = list.iter().map(|flatpak| {
         let app = flatpak.app.clone();

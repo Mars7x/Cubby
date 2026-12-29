@@ -341,7 +341,7 @@ pub(super) fn conversation(
                         cubby.ask(
                             super::confirm::Confirming {
                                 title: format!("Leave {name}?").into(),
-                                body: "You'll no longer see its messages, and you'd need \
+                                body: "You’ll no longer see its messages, and you’d need \
                                        an invite to join it again."
                                     .into(),
                                 label: "Leave",
@@ -402,7 +402,7 @@ pub(super) fn conversation(
     let body: Vec<AnyElement> = match state {
         None | Some(ChatState::Checking) => vec![quiet("Loading messages…", theme)],
         Some(ChatState::Failed(why)) => {
-            vec![quiet(format!("Couldn't load messages: {why}"), theme)]
+            vec![quiet(format!("Couldn’t load messages: {why}"), theme)]
         }
         Some(ChatState::Known(messages)) if messages.is_empty() => {
             vec![quiet(format!("No messages with {name} yet."), theme)]

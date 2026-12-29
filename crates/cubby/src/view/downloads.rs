@@ -418,7 +418,8 @@ fn banner(
     };
     // Over the art's colours, fills are shades of the text, as on its page.
     let over = theme.over_art();
-    let theme = if art.is_some() { &over } else { theme };
+    let banner = art.and_then(|art| art.banner.clone());
+    let theme = if banner.is_some() { &over } else { theme };
     // Getting ready (the build's file list on its way), there's nothing to
     // count yet: no share, no sizes, and a spinner instead of a number,
     // so it never reads as done or stuck.
@@ -476,9 +477,9 @@ fn banner(
                 JobKind::Install { .. } | JobKind::Update { .. } => {
                     match job.kind.game().and_then(|id| store.service(id.source())) {
                         Some(service) => {
-                            format!("Getting the game's file list from {}", service.name)
+                            format!("Getting the game’s file list from {}", service.name)
                         }
-                        None => "Getting the game's file list".to_owned(),
+                        None => "Getting the game’s file list".to_owned(),
                     }
                 }
                 _ => "Getting ready".to_owned(),
@@ -509,12 +510,12 @@ fn banner(
         .relative()
         .overflow_hidden()
         .rounded(px(18.))
-        .when(art.is_none(), |card| card.bg(theme.sidebar))
+        .when(banner.is_none(), |card| card.bg(theme.sidebar))
         // The game's key art, blurred and washed darkest on the left where
         // the text is: one layer, so the rounded edge shows no ring.
-        .children(art.map(|art| {
+        .children(banner.map(|banner| {
             div().absolute().inset_0().child(
-                img(ImageSource::Render(art.banner.clone()))
+                img(ImageSource::Render(banner))
                     .size_full()
                     .object_fit(ObjectFit::Cover),
             )

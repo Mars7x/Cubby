@@ -203,7 +203,7 @@ mod tests {
         assert_eq!(split_arguments(r#""""#), [""]);
         for arguments in [
             vec!["-a".to_owned(), "two words".to_owned()],
-            vec!["it's".to_owned(), String::new(), r"x\y".to_owned()],
+            vec!["it’s".to_owned(), String::new(), r"x\y".to_owned()],
         ] {
             assert_eq!(split_arguments(&join_arguments(&arguments)), arguments);
         }

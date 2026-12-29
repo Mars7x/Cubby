@@ -72,7 +72,7 @@ pub(super) fn dialog(
     let (answer, close) = (cx.entity().downgrade(), cx.entity().downgrade());
     AlertDialog::new("restore", format!("Restore the save from {when}?"))
         .body(
-            "It replaces the saves on this computer. They're backed up first, \
+            "It replaces the saves on this computer. They’re backed up first, \
              so you can come back to them, and the restored save goes up to \
              the cloud after you next play.",
         )

@@ -273,7 +273,7 @@ pub(crate) fn start_sync(service: Arc<Service>) {
                     return;
                 };
                 if let Err(err) = service.sync_epic() {
-                    eprintln!("cubbyd: couldn't sync the Epic library: {err}");
+                    eprintln!("cubbyd: couldn’t sync the Epic library: {err}");
                 }
                 drop(service);
                 match woken.recv_timeout(SYNC_EVERY) {
@@ -286,7 +286,7 @@ pub(crate) fn start_sync(service: Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start keeping Epic games in step: {err}");
+        eprintln!("cubbyd: couldn’t start keeping Epic games in step: {err}");
     }
 }
 
@@ -302,20 +302,20 @@ impl Service {
         let code = cubby_epic::authorization_code(pasted).ok_or_else(|| {
             Error::new(
                 ErrorKind::Invalid,
-                "Epic's page didn't end on a sign-in code. Sign in again",
+                "Epic’s page didn’t end on a sign-in code. Sign in again",
             )
         })?;
         let client = self.epic().client.clone();
         let session = client.sign_in(&code).map_err(|err| match err {
             cubby_epic::Error::SignedOut(_) => Error::new(
                 ErrorKind::Store,
-                "Epic didn't accept that code: each one works once, for a few minutes. \
+                "Epic didn’t accept that code: each one works once, for a few minutes. \
                  Sign in again for a new one",
             ),
             err => store_error(err),
         })?;
         self.epic().set_session(Some(session)).map_err(|err| {
-            Error::new(ErrorKind::Io, format!("couldn't keep the sign-in: {err}"))
+            Error::new(ErrorKind::Io, format!("couldn’t keep the sign-in: {err}"))
         })?;
         self.epic().signed_out = None;
         self.account_changed(Source::Epic);
@@ -338,7 +338,7 @@ impl Service {
             let _ = client.sign_out(&session);
         }
         self.epic().set_session(None).map_err(|err| {
-            Error::new(ErrorKind::Io, format!("couldn't forget the sign-in: {err}"))
+            Error::new(ErrorKind::Io, format!("couldn’t forget the sign-in: {err}"))
         })?;
         let removed = self.edit_library(|entries| {
             let gone: Vec<GameId> = entries
@@ -399,7 +399,7 @@ impl Service {
                 self.epic()
                     .set_session(Some(fresh.clone()))
                     .map_err(|err| {
-                        Error::new(ErrorKind::Io, format!("couldn't keep the sign-in: {err}"))
+                        Error::new(ErrorKind::Io, format!("couldn’t keep the sign-in: {err}"))
                     })?;
                 Ok(Some(fresh))
             }
@@ -673,7 +673,7 @@ impl Service {
             .ok_or_else(|| {
                 Error::new(
                     ErrorKind::Store,
-                    "Cubby hasn't found this game in Epic's catalogue yet; try again after \
+                    "Cubby hasn’t found this game in Epic’s catalogue yet; try again after \
                      the library refreshes",
                 )
             })?;
@@ -748,7 +748,7 @@ impl Service {
                         arguments.push(format!("-epicsandboxid={}", item.namespace));
                     }
                 }
-                Err(err) => notes.push(format!("starting without Epic's sign-in: {err}")),
+                Err(err) => notes.push(format!("starting without Epic’s sign-in: {err}")),
             }
             let needs_token = item
                 .as_ref()
@@ -762,7 +762,7 @@ impl Service {
                         notes.push("passed an ownership token (-epicovt)".to_owned());
                     }
                     Err(err) => notes.push(format!(
-                        "couldn't get the ownership token this game's DRM checks, so it may not start: {err}"
+                        "couldn’t get the ownership token this game’s DRM checks, so it may not start: {err}"
                     )),
                 }
             }

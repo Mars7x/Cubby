@@ -218,7 +218,7 @@ impl Jobs {
             if jobs[from].state.is_over() {
                 return Err(Error::new(
                     ErrorKind::WrongState,
-                    "a finished job can't be moved",
+                    "a finished job can’t be moved",
                 ));
             }
             let job = jobs.remove(from);
@@ -255,7 +255,7 @@ impl Jobs {
         let result = change(&mut self.jobs).and_then(|value| {
             self.save()
                 .map(|()| value)
-                .map_err(|err| Error::new(ErrorKind::Io, format!("couldn't save the queue: {err}")))
+                .map_err(|err| Error::new(ErrorKind::Io, format!("couldn’t save the queue: {err}")))
         });
         if result.is_err() {
             self.jobs = before;

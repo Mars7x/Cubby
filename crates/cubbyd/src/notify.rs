@@ -35,8 +35,8 @@ pub(crate) fn message(
     Some(match (outcome, installing) {
         (Outcome::Finished, true) => (format!("{title} is installed"), "Ready to play".into()),
         (Outcome::Finished, false) => (format!("{title} is updated"), "Ready to play".into()),
-        (Outcome::Failed(why), true) => (format!("Couldn't install {title}"), sentence(why)),
-        (Outcome::Failed(why), false) => (format!("Couldn't update {title}"), sentence(why)),
+        (Outcome::Failed(why), true) => (format!("Couldn’t install {title}"), sentence(why)),
+        (Outcome::Failed(why), false) => (format!("Couldn’t update {title}"), sentence(why)),
     })
 }
 
@@ -87,11 +87,11 @@ pub(crate) fn send(service: &Service, game: &GameId, what: Shown, title: String,
                     .await
             });
             if let Err(err) = shown {
-                eprintln!("cubbyd: couldn't show a notification: {err}");
+                eprintln!("cubbyd: couldn’t show a notification: {err}");
             }
         });
     if let Err(err) = sent {
-        eprintln!("cubbyd: couldn't show a notification: {err}");
+        eprintln!("cubbyd: couldn’t show a notification: {err}");
     }
 }
 
@@ -126,11 +126,11 @@ fn listen(service: Weak<Service>) {
                 Ok::<(), ashpd::Error>(())
             });
             if let Err(err) = listened {
-                eprintln!("cubbyd: couldn't listen for notification presses: {err}");
+                eprintln!("cubbyd: couldn’t listen for notification presses: {err}");
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't listen for notification presses: {err}");
+        eprintln!("cubbyd: couldn’t listen for notification presses: {err}");
     }
 }
 
@@ -177,7 +177,7 @@ impl Service {
                     .name("window".into())
                     .spawn(move || child.wait());
             }
-            Err(err) => eprintln!("cubbyd: couldn't open a window: {err}"),
+            Err(err) => eprintln!("cubbyd: couldn’t open a window: {err}"),
         }
     }
 }
@@ -201,7 +201,7 @@ mod tests {
         assert_eq!(
             message(&update(), "Among Us", &Outcome::Failed("the drive is full")),
             Some((
-                "Couldn't update Among Us".into(),
+                "Couldn’t update Among Us".into(),
                 "The drive is full.".into()
             ))
         );

@@ -421,7 +421,7 @@ impl Connection {
 /// The next answer on `answers`, within `within`.
 pub(crate) fn wait(answers: &mpsc::Receiver<Packet>, within: Duration) -> Result<Packet> {
     answers.recv_timeout(within).map_err(|err| match err {
-        mpsc::RecvTimeoutError::Timeout => Error::Network("Steam didn't answer in time".into()),
+        mpsc::RecvTimeoutError::Timeout => Error::Network("Steam didn’t answer in time".into()),
         mpsc::RecvTimeoutError::Disconnected => {
             Error::Network("the connection to Steam closed".into())
         }

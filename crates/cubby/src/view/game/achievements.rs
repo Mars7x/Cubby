@@ -36,7 +36,7 @@ pub(super) fn achievements(
                 .child(status_card(
                     "trophy",
                     "Checking achievements",
-                    format!("Asking {service} which achievements this game has, and which you've unlocked."),
+                    format!("Asking {service} which achievements this game has, and which you’ve unlocked."),
                     Some(
                         skaera::widgets::Spinner::new("achievements-checking", 18., theme.muted)
                             .into_any_element(),
@@ -61,7 +61,7 @@ pub(super) fn achievements(
             return column
                 .child(status_card(
                     "circle-alert",
-                    "Couldn't load achievements",
+                    "Couldn’t load achievements",
                     why,
                     Some(retry.into_any_element()),
                     theme,
@@ -112,7 +112,7 @@ pub(super) fn achievements(
         } else {
             (
                 format!("{total} achievements"),
-                format!("Sign in to {service} to see which you've unlocked."),
+                format!("Sign in to {service} to see which you’ve unlocked."),
             )
         };
         // A row saying how many, the trophy before it, and a bar in gold

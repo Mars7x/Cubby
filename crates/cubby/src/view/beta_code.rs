@@ -113,7 +113,7 @@ pub(super) fn dialog(
         ),
         _ => (
             "Enter a beta code",
-            "The game's developer gives it out for a private beta.",
+            "The game’s developer gives it out for a private beta.",
             "Unlock",
         ),
     };

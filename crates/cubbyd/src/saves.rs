@@ -67,7 +67,7 @@ pub fn start_retries(service: std::sync::Arc<Service>) {
             }
         });
     if let Err(err) = started {
-        eprintln!("cubbyd: couldn't start retrying save syncs: {err}");
+        eprintln!("cubbyd: couldn’t start retrying save syncs: {err}");
     }
 }
 
@@ -259,7 +259,7 @@ pub(crate) enum Before {
 fn read_files(folder: &Path, local: &[LocalFile]) -> Result<Vec<SaveFile>, String> {
     let read = |file: &LocalFile| {
         let data = std::fs::read(folder.join(&file.name))
-            .map_err(|err| format!("couldn't read {}: {err}", file.name))?;
+            .map_err(|err| format!("couldn’t read {}: {err}", file.name))?;
         Ok(SaveFile {
             name: file.name.clone(),
             data,
@@ -673,7 +673,7 @@ impl Service {
             .as_ref()
             .map(|(variable, id)| (variable.as_str(), id.as_str()));
         let folder = save_folder(&cloud, prefix, &installation.path, account)
-            .ok_or_else(|| format!("Cubby can't place the save folder {}", cloud.folder))?;
+            .ok_or_else(|| format!("Cubby can’t place the save folder {}", cloud.folder))?;
         let name = crate::util::file_safe(&game.to_string());
         Ok(Some(Place {
             game: game.clone(),
@@ -808,7 +808,7 @@ impl Service {
             .map(|save| save.name);
         match exit(synced, newest, record.cloud.as_deref()) {
             Exit::Sent(sent) => {
-                let note = format!("saves: the store's client sent up {sent}");
+                let note = format!("saves: the store’s client sent up {sent}");
                 let _ = place.keep(&Record {
                     cloud: Some(sent.clone()),
                     local: print,
@@ -819,7 +819,7 @@ impl Service {
             }
             // Left as changed here: its client sends them up after the next
             // start, and the next sync sees this side newer.
-            Exit::Waiting => Ok("saves: the store's client hasn't sent them up yet".into()),
+            Exit::Waiting => Ok("saves: the store’s client hasn’t sent them up yet".into()),
             Exit::Missed => {
                 let _one = SYNCING
                     .lock()
@@ -1053,7 +1053,7 @@ impl Service {
         {
             return Err(Error::new(
                 ErrorKind::WrongState,
-                "its saves sync once it's installed",
+                "its saves sync once it’s installed",
             ));
         }
         let place = self
@@ -1134,7 +1134,7 @@ impl Service {
         .ok_or_else(|| {
             Error::new(
                 ErrorKind::WrongState,
-                "its saves can be restored once it's installed",
+                "its saves can be restored once it’s installed",
             )
         })?;
         let source = place.backups.join(id);
@@ -1270,7 +1270,7 @@ impl Service {
             .ok_or_else(|| {
                 Error::new(
                     ErrorKind::WrongState,
-                    "Cubby doesn't know where this game keeps its saves",
+                    "Cubby doesn’t know where this game keeps its saves",
                 )
             })?;
         let local = scan(&place.folder, &place.cloud);
@@ -1290,7 +1290,7 @@ impl Service {
         self.syncing(game, false);
         result
             .map(|_| Response::Done)
-            .map_err(|err| Error::new(ErrorKind::Io, format!("couldn't back up the saves: {err}")))
+            .map_err(|err| Error::new(ErrorKind::Io, format!("couldn’t back up the saves: {err}")))
     }
 
     /// Keeps `game`'s saves in `folder`, or where Ludusavi's list says
@@ -1375,7 +1375,7 @@ impl Service {
                 }
                 Ok((
                     format!(
-                        "saves: kept the local saves (cloud's newest is {})",
+                        "saves: kept the local saves (cloud’s newest is {})",
                         latest.name
                     ),
                     false,
@@ -1393,14 +1393,14 @@ impl Service {
                         replaced: local.iter().map(|file| file.modified).max(),
                     });
                     let backup = back_up(&place.folder, &local, &place.backups, BEFORE_DOWNLOAD)
-                        .map_err(|err| format!("couldn't back up the local saves: {err}"))?;
+                        .map_err(|err| format!("couldn’t back up the local saves: {err}"))?;
                     note.push_str(&format!(
                         "; the local saves are backed up in {}",
                         backup.display()
                     ));
                 }
                 write_save(&place.folder, &save, latest.made)
-                    .map_err(|err| format!("couldn't write the save: {err}"))?;
+                    .map_err(|err| format!("couldn’t write the save: {err}"))?;
                 let _ = place.keep(&Record {
                     cloud: Some(latest.name),
                     local: fingerprint(&scan(&place.folder, &place.cloud)),
@@ -1451,17 +1451,17 @@ fn failed_around_play(record_file: &Path) -> bool {
 /// first (backing up may drop the oldest backup, which could be this one),
 /// then the saves there now backed up, then written, dated now.
 fn restore(place: &Place, source: &Path) -> Result<(), String> {
-    let files = read_tree(source).map_err(|err| format!("couldn't read the backup: {err}"))?;
+    let files = read_tree(source).map_err(|err| format!("couldn’t read the backup: {err}"))?;
     if files.is_empty() {
         return Err("that backup holds no files".into());
     }
     let local = scan(&place.folder, &place.cloud);
     if !local.is_empty() {
         back_up(&place.folder, &local, &place.backups, BEFORE_RESTORE)
-            .map_err(|err| format!("couldn't back up the saves there now: {err}"))?;
+            .map_err(|err| format!("couldn’t back up the saves there now: {err}"))?;
     }
     write_save(&place.folder, &files, now())
-        .map_err(|err| format!("couldn't write the saves: {err}"))?;
+        .map_err(|err| format!("couldn’t write the saves: {err}"))?;
     let mut record = place.record().unwrap_or_default();
     record.notice = None;
     let _ = place.keep(&record);
@@ -1846,7 +1846,7 @@ mod tests {
         std::fs::create_dir_all(backups.join("2025.01.01-00.00.00 something")).unwrap();
         std::fs::create_dir_all(backups.join("not a backup")).unwrap();
         let listed = list_backups(&backups);
-        assert_eq!(listed.len(), 2, "folders without a time aren't backups");
+        assert_eq!(listed.len(), 2, "folders without a time aren’t backups");
         assert_eq!(listed[0].reason, BackupReason::Download);
         assert_eq!((listed[0].files, listed[0].size), (1, ByteCount(3)));
         assert_eq!(listed[1].reason, BackupReason::Other);

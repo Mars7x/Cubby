@@ -1076,13 +1076,13 @@ fn main() -> std::process::ExitCode {
         return (code.max(0) as u8).into();
     }
     let Some(options) = options() else {
-        eprintln!("cubby-web: started by Cubby's window, with --socket, --cache and --resources");
+        eprintln!("cubby-web: started by Cubby’s window, with --socket, --cache and --resources");
         return 2.into();
     };
     let stream = match UnixStream::connect(&options.socket) {
         Ok(stream) => stream,
         Err(err) => {
-            eprintln!("cubby-web: couldn't reach the window: {err}");
+            eprintln!("cubby-web: couldn’t reach the window: {err}");
             return 1.into();
         }
     };
@@ -1150,7 +1150,7 @@ fn main() -> std::process::ExitCode {
         std::ptr::null_mut(),
     ) != 1
     {
-        eprintln!("cubby-web: Chromium didn't start");
+        eprintln!("cubby-web: Chromium didn’t start");
         return 1.into();
     }
     let state: State = std::rc::Rc::new(RefCell::new(Shared {

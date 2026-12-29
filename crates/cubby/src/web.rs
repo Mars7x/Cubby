@@ -272,15 +272,15 @@ impl WebView {
     }
 
     fn start(&mut self, cx: &mut Context<'_, WebView>) -> Result<(), String> {
-        let resources = chromium().ok_or("Chromium, which shows the store, isn't set up yet")?;
+        let resources = chromium().ok_or("Chromium, which shows the store, isn’t set up yet")?;
         let helper = std::env::current_exe()
             .ok()
             .and_then(|exe| exe.parent().map(|folder| folder.join("cubby-web")))
             .filter(|helper| helper.is_file())
-            .ok_or("cubby-web, which shows the store, isn't beside Cubby")?;
+            .ok_or("cubby-web, which shows the store, isn’t beside Cubby")?;
         let runtime = std::env::var_os("XDG_RUNTIME_DIR")
             .map(PathBuf::from)
-            .ok_or("XDG_RUNTIME_DIR isn't set")?
+            .ok_or("XDG_RUNTIME_DIR isn’t set")?
             .join("cubby");
         std::fs::create_dir_all(&runtime).map_err(|err| err.to_string())?;
         // One per view, so two at once (a shop reopened) don't share it.
@@ -315,7 +315,7 @@ impl WebView {
             .stdout(std::process::Stdio::null())
             .stderr(log_file(&cache))
             .spawn()
-            .map_err(|err| format!("couldn't start cubby-web: {err}"))?;
+            .map_err(|err| format!("couldn’t start cubby-web: {err}"))?;
         self.child = Some(child);
 
         // Bounded: a stalled window holds the helper back rather than
@@ -387,7 +387,7 @@ impl WebView {
                 }
             }
             let _ = this.update(cx, |view, cx| {
-                view.state = WebState::Failed("The store's browser stopped".into());
+                view.state = WebState::Failed("The store’s browser stopped".into());
                 cx.notify();
             });
         }));

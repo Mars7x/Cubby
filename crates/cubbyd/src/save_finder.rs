@@ -90,7 +90,7 @@ pub(crate) fn fetch(data: &Path) -> Result<bool, String> {
     }
     let mut reply = request
         .call()
-        .map_err(|err| format!("couldn't fetch Ludusavi's list: {err}"))?;
+        .map_err(|err| format!("couldn’t fetch Ludusavi’s list: {err}"))?;
     if reply.status() == 304 {
         // Unchanged: it counts as fresh for another week.
         let _ = std::fs::File::options()
@@ -109,7 +109,7 @@ pub(crate) fn fetch(data: &Path) -> Result<bool, String> {
         .with_config()
         .limit(64 * 1024 * 1024)
         .read_to_vec()
-        .map_err(|err| format!("couldn't read Ludusavi's list: {err}"))?;
+        .map_err(|err| format!("couldn’t read Ludusavi’s list: {err}"))?;
     crate::disk::write_atomically(&manifest, &body).map_err(|err| err.to_string())?;
     if let Some(etag) = new_etag {
         let _ = std::fs::write(&etag_file, etag);
@@ -120,7 +120,7 @@ pub(crate) fn fetch(data: &Path) -> Result<bool, String> {
 /// Builds the index for `titles` from the kept list, and keeps it.
 pub(crate) fn build_index(data: &Path, titles: &[String]) -> Result<Index, String> {
     let file = std::fs::File::open(folder(data).join("manifest.yaml"))
-        .map_err(|err| format!("Ludusavi's list isn't here yet: {err}"))?;
+        .map_err(|err| format!("Ludusavi’s list isn’t here yet: {err}"))?;
     let wanted: BTreeSet<String> = titles.iter().map(|title| normalise(title)).collect();
     let mut found = extract(std::io::BufReader::new(file), &wanted)?;
     // An entry that's another's alias: its saves are the other's.
@@ -470,7 +470,7 @@ pub fn start(service: std::sync::Arc<crate::Service>) {
                                 .map(|game| game.title.clone())
                                 .collect();
                             if let Err(err) = build_index(&data, &titles) {
-                                eprintln!("cubbyd: couldn't read Ludusavi's list: {err}");
+                                eprintln!("cubbyd: couldn’t read Ludusavi’s list: {err}");
                             }
                         }
                         Ok(false) => {}

@@ -96,7 +96,7 @@ fn lighter() {
         .envs(settings.iter().map(|(name, value)| (*name, value.as_str())))
         .env(SET_FOR_CUBBY, names.join(","))
         .exec();
-    eprintln!("cubby: couldn't restart with lighter settings: {err}");
+    eprintln!("cubby: couldn’t restart with lighter settings: {err}");
 }
 
 /// The PCI vendors of this computer's GPUs, from their DRM devices.
@@ -206,12 +206,9 @@ fn main() {
                 // Cubby draws its own header and frame, as Jellyfiche does.
                 window_decorations: Some(WindowDecorations::Client),
                 window_background: WindowBackgroundAppearance::Transparent,
-                // Down to a phone's. Skaera's size includes the floating
-                // frame's shadow inset.
-                window_min_size: Some(size(
-                    px(MIN_WIDTH + 2. * theme::size::RESIZE_INSET),
-                    px(MIN_HEIGHT + 2. * theme::size::RESIZE_INSET),
-                )),
+                // Down to a phone's. The desktop leaves the shadow out of
+                // it.
+                window_min_size: Some(size(px(MIN_WIDTH), px(MIN_HEIGHT))),
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                     None,
                     size(px(1280.), px(820.)),
@@ -225,7 +222,7 @@ fn main() {
             if let Err(err) = cx.open_window(options, |window, cx| {
                 cx.new(|cx| view::Cubby::new(store.clone(), start.clone(), window, cx))
             }) {
-                eprintln!("cubby: couldn't open a window: {err}");
+                eprintln!("cubby: couldn’t open a window: {err}");
                 cx.quit();
             }
         });
@@ -253,7 +250,7 @@ fn open_launch_window(store: skaera::Entity<store::Store>, game: cubby_core::Gam
     if let Err(err) = cx.open_window(options, |window, cx| {
         cx.new(|cx| view::LaunchWindow::new(store, game, window, cx))
     }) {
-        eprintln!("cubby: couldn't open a window: {err}");
+        eprintln!("cubby: couldn’t open a window: {err}");
         cx.quit();
     }
 }

@@ -198,6 +198,8 @@ pub(crate) fn palette(theme: &crate::theme::Theme, colours: &GameColours) -> cra
     let mut with_ink = theme.clone();
     with_ink.text = colour(colours.ink);
     let mut page = with_ink.over_art();
+    // What the page fades to under the tabs floating over its foot.
+    page.main = colour(colours.foot);
     page.muted = colour(colours.muted);
     page.settings_description = colour(colours.muted);
     page.accent = colour(colours.accent);
@@ -439,7 +441,7 @@ mod tests {
                 assert!(least(colours.accent) >= 4.5, "accent {case}");
                 assert!(
                     contrast(drawn(colours.on_accent), drawn(colours.accent)) >= 4.5,
-                    "Play's label {case}"
+                    "Play’s label {case}"
                 );
                 assert!(
                     contrast(drawn(colours.tab_ink), drawn(colours.tab)) >= 4.5,

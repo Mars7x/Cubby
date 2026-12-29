@@ -29,8 +29,9 @@ const AMBIENT_WIDTH: u32 = 1280;
 
 /// A piece of key art, read.
 pub(crate) struct Art {
-    /// The picture, as Skaera draws it.
-    pub(crate) picture: Arc<RenderImage>,
+    /// The picture, as Skaera draws it: `None` while only the colours are
+    /// known ([`Art::tinted`]).
+    pub(crate) picture: Option<Arc<RenderImage>>,
     /// The page's own colour from the art ([`GameColours`]), deepening toward
     /// the foot, to fill the window...
     pub(crate) ambient: Arc<RenderImage>,
@@ -41,13 +42,30 @@ pub(crate) struct Art {
     pub(crate) colours: GameColours,
     /// The picture softly blurred, the page's colour washed over it most on
     /// the left, for a banner with text over its left side (the download
-    /// card, option DD). One layer, so its rounded edge shows no ring.
-    pub(crate) banner: Arc<RenderImage>,
-    /// Its width over its height.
-    pub(crate) aspect: f32,
+    /// card, option DD). One layer, so its rounded edge shows no ring. Comes
+    /// with the picture.
+    pub(crate) banner: Option<Arc<RenderImage>>,
+    /// Its width over its height, known with the picture.
+    pub(crate) aspect: Option<f32>,
 }
 
 impl Art {
+    /// The art before its picture is read, from the colours its card in the
+    /// library already has ([`known_colours`]): its game's page opens in
+    /// them, rather than turning to them once a large picture is read.
+    pub(crate) fn tinted(colours: GameColours, light: bool) -> Art {
+        let size = (AMBIENT_WIDTH, AMBIENT_WIDTH * 9 / 16);
+        let (ambient, panel) = ambient(&colours, light, size);
+        Art {
+            picture: None,
+            ambient: render(ambient),
+            panel: render(panel),
+            colours,
+            banner: None,
+            aspect: None,
+        }
+    }
+
     /// Reads the picture at `path`, with its ambient copy for the light
     /// palette or the dark, for a display of `scale` pixels per point;
     /// `None` if it can't be read. Slow: run it in the background.
@@ -84,9 +102,9 @@ impl Art {
             ambient: render(ambient),
             panel: render(panel),
             colours,
-            banner: render(banner),
-            picture: render(picture),
-            aspect: width as f32 / height as f32,
+            banner: Some(render(banner)),
+            picture: Some(render(picture)),
+            aspect: Some(width as f32 / height as f32),
         })
     }
 }
@@ -174,6 +192,13 @@ pub(crate) fn colours_for(path: &Path, light: bool, cx: &mut App) -> Option<Game
     })
     .detach();
     None
+}
+
+/// The colours of the art at `path`, if a card has read them already
+/// ([`colours_for`]).
+pub(crate) fn known_colours(path: &Path, light: bool, cx: &App) -> Option<GameColours> {
+    let known = &cx.try_global::<Colours>()?.0;
+    *known.get(&(path.to_path_buf(), light))?
 }
 
 /// The cards' colours read so far.
@@ -716,16 +741,22 @@ mod tests {
             .save(&path)
             .unwrap();
         let at_one = Art::read(&path, false, 1.).unwrap();
-        assert_eq!(at_one.picture.size(0).width.0, 920);
-        assert_eq!(at_one.picture.size(0).height.0, 517);
+        assert_eq!(at_one.picture.as_ref().unwrap().size(0).width.0, 920);
+        assert_eq!(at_one.picture.as_ref().unwrap().size(0).height.0, 517);
         // A sharper display keeps more, up to the picture's own size.
         let at_two = Art::read(&path, false, 2.).unwrap();
-        assert_eq!(at_two.picture.size(0).width.0, 1840);
+        assert_eq!(at_two.picture.unwrap().size(0).width.0, 1840);
         assert_eq!(
-            Art::read(&path, false, 3.).unwrap().picture.size(0).width.0,
+            Art::read(&path, false, 3.)
+                .unwrap()
+                .picture
+                .unwrap()
+                .size(0)
+                .width
+                .0,
             1920
         );
-        assert!((at_one.aspect - 1920. / 1080.).abs() < 1e-6);
+        assert!((at_one.aspect.unwrap() - 1920. / 1080.).abs() < 1e-6);
     }
 
     #[test]
@@ -783,6 +814,20 @@ mod tests {
     }
 
     #[test]
+    fn a_page_opens_in_its_cards_colours_before_its_picture_is_read() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("wide.png");
+        RgbaImage::from_pixel(320, 180, image::Rgba([200, 40, 40, 255]))
+            .save(&path)
+            .unwrap();
+        let known = colours(&path, false).unwrap();
+        let tinted = Art::tinted(known, false);
+        assert!(tinted.picture.is_none() && tinted.banner.is_none());
+        assert_eq!(tinted.colours.top, known.top);
+        assert_eq!(tinted.ambient.size(0).width.0, 1280);
+    }
+
+    #[test]
     fn art_keeps_its_shape_and_a_small_copy_of_its_colours() {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("wide.png");
@@ -790,7 +835,7 @@ mod tests {
             .save(&path)
             .unwrap();
         let art = Art::read(&path, false, 1.).unwrap();
-        assert!((art.aspect - 16. / 9.).abs() < 0.01);
+        assert!((art.aspect.unwrap() - 16. / 9.).abs() < 0.01);
         let size = art.ambient.size(0);
         assert_eq!((size.width.0, size.height.0), (1280, 720));
         assert!(Art::read(&folder.path().join("missing.png"), false, 1.).is_none());

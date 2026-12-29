@@ -42,7 +42,7 @@ pub(crate) fn load<T: DeserializeOwned>(item: Item) -> Result<Option<T>, String>
         let secret = found.secret().await.map_err(describe)?;
         serde_json::from_slice(&secret)
             .map(Some)
-            .map_err(|err| format!("the keyring's {} is damaged: {err}", item.label))
+            .map_err(|err| format!("the keyring’s {} is damaged: {err}", item.label))
     })
 }
 
@@ -77,5 +77,5 @@ async fn open() -> Result<oo7::Keyring, String> {
 }
 
 fn describe(err: oo7::Error) -> String {
-    format!("the system keyring couldn't be used: {err}")
+    format!("the system keyring couldn’t be used: {err}")
 }

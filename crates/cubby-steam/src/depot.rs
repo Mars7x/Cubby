@@ -160,7 +160,7 @@ pub fn depot_key(session: &Session, app: u32, depot: u32) -> Result<DepotKey> {
         1 => answer
             .depot_encryption_key
             .and_then(|key| key.try_into().ok())
-            .ok_or_else(|| Error::Protocol("the depot key isn't 32 bytes".into())),
+            .ok_or_else(|| Error::Protocol("the depot key isn’t 32 bytes".into())),
         result => Err(Error::Refused {
             result,
             message: format!("no key for depot {depot}"),
@@ -224,7 +224,7 @@ pub fn request_code(
         Some(code) if code != 0 => Ok(code),
         _ => Err(Error::Refused {
             result: 15,
-            message: format!("Steam gave no code for depot {depot}'s files"),
+            message: format!("Steam gave no code for depot {depot}’s files"),
         }),
     }
 }
@@ -433,7 +433,7 @@ pub fn decode_chunk(fetched: &[u8], chunk: &Chunk, key: &DepotKey) -> Result<Vec
     }
     if adler32(&data) != chunk.adler {
         return Err(Error::Protocol(format!(
-            "chunk {} doesn't match its checksum (the wrong depot key?)",
+            "chunk {} doesn’t match its checksum (the wrong depot key?)",
             chunk.id()
         )));
     }
@@ -451,12 +451,12 @@ fn decrypt(bytes: &[u8], key: &DepotKey) -> Result<Vec<u8>> {
     cipher.decrypt_block(&mut iv);
     cbc::Decryptor::<aes::Aes256>::new(key.into(), &iv)
         .decrypt_padded_vec_mut::<Pkcs7>(&bytes[16..])
-        .map_err(|_| Error::Protocol("couldn't decrypt (the wrong depot key?)".into()))
+        .map_err(|_| Error::Protocol("couldn’t decrypt (the wrong depot key?)".into()))
 }
 
 /// Data in one of Valve's frames, or a ZIP.
 fn decompress(bytes: &[u8], size: usize) -> Result<Vec<u8>> {
-    let odd = |why: &str| Error::Protocol(format!("a chunk's {why}"));
+    let odd = |why: &str| Error::Protocol(format!("a chunk’s {why}"));
     if bytes.starts_with(b"VSZa") {
         // 8 bytes of header (magic, CRC), 15 of footer.
         let frame = bytes

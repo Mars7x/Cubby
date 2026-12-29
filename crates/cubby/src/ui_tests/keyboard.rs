@@ -523,10 +523,10 @@ fn a_profiles_games_open_by_keyboard(cx: &mut TestAppContext) {
     click(window, "place-Friends");
     tab_to(window, "Wren");
     press(window, "enter");
-    assert_eq!(focused(window), "Message Wren", "the conversation's field");
+    assert_eq!(focused(window), "Message Wren", "the conversation’s field");
     tab_to(window, "Profile");
     press(window, "enter");
-    assert_eq!(focused(window), "ONE", "the profile's first game");
+    assert_eq!(focused(window), "ONE", "the profile’s first game");
     let row = node(window, Role::Button, "TWO");
     assert_eq!(
         row.description(),
@@ -556,7 +556,7 @@ fn a_profiles_header_is_up_from_it_and_back(cx: &mut TestAppContext) {
     press(window, "up up");
     assert_eq!(focused(window), "Remove friend");
     press(window, "up");
-    assert_eq!(focused(window), "Your profile", "over the page's end");
+    assert_eq!(focused(window), "Your profile", "over the page’s end");
     press(window, "left");
     assert_eq!(focused(window), "Back");
     press(window, "right");

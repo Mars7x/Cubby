@@ -364,7 +364,7 @@ mod tests {
     /// This computer's Steam: `cargo test -p cubby-steam -- --ignored
     /// --nocapture`.
     #[test]
-    #[ignore = "reads this computer's Steam"]
+    #[ignore = "reads this computer’s Steam"]
     fn this_computers_steam_is_read() {
         let steam = find().expect("Steam is installed");
         for game in steam.games() {

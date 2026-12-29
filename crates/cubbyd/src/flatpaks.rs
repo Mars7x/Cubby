@@ -186,6 +186,11 @@ fn largest_icon(exports: &Path, icon: &str) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn why_flatpaks_cant_be_listed_ends_in_the_command_that_lets_them() {
+        assert!(NEEDS_HOST.ends_with(cubby_core::sandbox::LET_START_FLATPAKS));
+    }
     use std::fs;
 
     /// The `.desktop` files of `installation`, read straight from its folder,

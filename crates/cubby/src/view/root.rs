@@ -734,7 +734,24 @@ impl Cubby {
             .borrow_mut()
             .insert(path.to_owned(), light, scale, None);
         let path = path.to_owned();
+        let known = super::key_art::known_colours(&path, light, cx);
         cx.spawn(async move |this, cx| {
+            // Its card's colours first, so its page opens in them; the
+            // picture takes far longer.
+            if let Some(colours) = known {
+                let tinted = cx
+                    .background_executor()
+                    .spawn(async move { super::key_art::Art::tinted(colours, light) })
+                    .await;
+                let _ = this.update(cx, |cubby, cx| {
+                    let tinted = Some(std::rc::Rc::new(tinted));
+                    cubby
+                        .art
+                        .borrow_mut()
+                        .insert(path.clone(), light, scale, tinted);
+                    cx.notify();
+                });
+            }
             let reading = path.clone();
             let art = cx
                 .background_executor()
@@ -1084,7 +1101,7 @@ impl Cubby {
             };
             let _ = this.update(cx, |cubby, cx| {
                 cubby.confirming = Some(super::confirm::Confirming {
-                    title: "Couldn't get your cloud save".into(),
+                    title: "Couldn’t get your cloud save".into(),
                     body: format!(
                         "{}. Playing now starts from the save on this computer, \
                              which may be older; Steam may ask which to keep afterwards.",

@@ -17,7 +17,7 @@ fn main() -> ExitCode {
     {
         Ok(runtime) => runtime,
         Err(err) => {
-            eprintln!("cubbyd: couldn't start its runtime: {err}");
+            eprintln!("cubbyd: couldn’t start its runtime: {err}");
             return ExitCode::FAILURE;
         }
     };
@@ -34,19 +34,19 @@ async fn run() -> Result<(), String> {
     let Paths { socket, folders } = Paths::from_env()?;
     let library = Library::open(&folders.data).map_err(|err| {
         format!(
-            "couldn't open the library in {}: {err}",
+            "couldn’t open the library in {}: {err}",
             folders.data.display()
         )
     })?;
     let jobs = Jobs::open(&folders.state).map_err(|err| {
         format!(
-            "couldn't open the queue in {}: {err}",
+            "couldn’t open the queue in {}: {err}",
             folders.state.display()
         )
     })?;
     let preferences = StoredPreferences::open(&folders.config).map_err(|err| {
         format!(
-            "couldn't open preferences in {}: {err}",
+            "couldn’t open preferences in {}: {err}",
             folders.config.display()
         )
     })?;
@@ -57,7 +57,7 @@ async fn run() -> Result<(), String> {
         .map_err(|err| err.to_string())?
         .map_err(|err| {
             format!(
-                "couldn't open the game services' accounts in {}: {err}",
+                "couldn’t open the game services’ accounts in {}: {err}",
                 folders.data.display()
             )
         })?;
