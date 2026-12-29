@@ -12,7 +12,7 @@ mod saves;
 mod settings;
 mod workshop;
 
-use super::art_colours::{GameColours, Rgb, hex, palette};
+use super::art_colours::{GameColours, Rgb, floating, hex, palette};
 use super::format::{ago, played, since};
 use super::key_art::Art;
 use super::menu::{MenuAction, MenuRow};
@@ -61,6 +61,11 @@ pub(super) fn page(
     // The chosen tab, an accent tint with its text checked against it.
     let tab_theme = art.as_deref().map(|art| tab_palette(theme, &art.colours));
     let tab_theme = tab_theme.as_ref().unwrap_or(theme);
+    // What floats over the page on a phone stands out from its colour.
+    let floats = art.as_deref().map(|art| floating(theme, &art.colours));
+    let floats = floats.as_ref().unwrap_or(theme);
+    let foot_theme = art.as_deref().map(|art| foot_palette(floats, &art.colours));
+    let foot_theme = foot_theme.as_ref().unwrap_or(theme);
     let column = column_width(page_width);
     // Narrow, the tabs go along the page's foot, as libadwaita's view
     // switcher bar, rather than among the content.
@@ -201,11 +206,11 @@ pub(super) fn page(
     // the art's over that as it fades in (`root.rs`).
     let page = ToolbarView::new("game-page")
         .palette(theme)
-        .top_bar(header(cubby, theme, cx))
+        .top_bar(header(cubby, theme, floats, cx))
         .content(body)
         .scroll(&cubby.page_scroll);
     let page = if tabs_at_foot {
-        page.floating_bar(tabs(cubby, game, true, tab_theme, cx))
+        page.floating_bar(tabs(cubby, game, true, foot_theme, cx))
     } else {
         page
     };
@@ -374,6 +379,15 @@ fn tab_palette(theme: &Theme, colours: &GameColours) -> Theme {
     tabs
 }
 
+/// The same for the tabs floating over a phone's page, in `floats`, its palette.
+fn foot_palette(floats: &Theme, colours: &GameColours) -> Theme {
+    let mut tabs = floats.clone();
+    if !floats.high_contrast {
+        tabs.text = skaera::rgb(hex(colours.float_tab_ink)).into();
+    }
+    tabs
+}
+
 /// The cover's size beside the title, on the desktop and on a phone.
 const COVER: (f32, f32) = (172., 258.);
 const PHONE_COVER: (f32, f32) = (112., 168.);
@@ -477,29 +491,25 @@ fn achieved(cubby: &Cubby, game: &Game, cx: &skaera::App) -> Option<(usize, usiz
 /// moves the window.
 ///
 /// Collapsed, no sidebar is beside it: it has the window buttons GNOME puts
-/// at the start too.
-fn header(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> impl IntoElement {
+/// at the start too. On a phone its buttons float, in `floats`.
+fn header(
+    cubby: &Cubby,
+    theme: &Theme,
+    floats: &Theme,
+    cx: &mut Context<'_, Cubby>,
+) -> impl IntoElement {
     skaera::widgets::HeaderBar::new("game-header")
         .palette(theme)
         .lit(cubby.menu.is_some())
         .start_buttons(cubby.collapsed())
         .gap(px(8.))
-        // A plain arrow, lit under the pointer, as Jellyfiche's Back and the
-        // library header's buttons are; only the window buttons wear a disc.
         // Where every page's Back is (`HeaderBar::back`).
         .back(
-            Button::new("back")
-                .flat()
-                .size(ButtonSize::Icon)
-                .icon("back")
-                .label("Back")
-                .shortcut("alt-left")
-                .build(theme)
-                .debug_selector(|| "back".into())
+            super::parts::back("back", cubby.phone(), floats)
                 .on_click(cx.listener(|cubby, _, _, cx| cubby.close_game(cx))),
         )
         .when_some(
-            super::account::account_button(cubby, theme, cx),
+            super::account::account_button(cubby, floats, cx),
             |header, people| header.trailing(people),
         )
 }

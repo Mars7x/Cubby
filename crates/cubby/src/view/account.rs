@@ -133,8 +133,13 @@ pub(super) fn account_button(
     let (status, connected) = status_now(cubby, cx);
     // The card floats, so what's in it is in the palette for that.
     let dot = connected.then(|| super::status::presence(status));
+    let button = MenuButton::new("account");
+    let button = match cubby.phone() {
+        true => button.floating(),
+        false => button,
+    };
     Some(
-        MenuButton::new("account")
+        button
             .label("Your profile")
             .child(pictures(cubby, &accounts, 28., dot, theme, cx))
             .palette(theme)

@@ -22,6 +22,9 @@ const TEAL: Rgb = srgb_hex(0x2a95a5);
 /// so rounding to 8 bits never takes a colour under it.
 const TEXT_CONTRAST: f32 = 7.;
 const CONTRAST: f32 = 4.6;
+/// How far what floats stands out from the dark page. The light one's is
+/// white.
+const FLOAT_CONTRAST: f32 = 1.5;
 
 /// A game page's colours.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -38,6 +41,12 @@ pub(crate) struct GameColours {
     /// The chosen tab: a tint of the accent, and its text.
     pub(crate) tab: Rgb,
     pub(crate) tab_ink: Rgb,
+    /// What floats over the page on a phone (Back, the tabs), quiet text on
+    /// it, and the chosen tab there.
+    pub(crate) float: Rgb,
+    pub(crate) float_muted: Rgb,
+    pub(crate) float_tab: Rgb,
+    pub(crate) float_tab_ink: Rgb,
 }
 
 impl GameColours {
@@ -57,6 +66,9 @@ impl GameColours {
     ///    label dark or white, whichever reads.
     /// 5. **The chosen tab:** the accent's tint, its text the accent pushed
     ///    further, or the page's text where that doesn't read.
+    /// 6. **What floats:** in the dark the page's colour, stepped lighter
+    ///    until it stands out from the page; white in the light. Its quiet
+    ///    text and chosen tab are worked out on it as the page's are.
     pub(crate) fn of(pixels: impl IntoIterator<Item = [u8; 3]>, light: bool) -> GameColours {
         let dark = !light;
         let mut sum = [0f32; 3];
@@ -148,8 +160,9 @@ impl GameColours {
         }
 
         // 5: the chosen tab.
-        let tab = over(accent, if dark { 0.2 } else { 0.16 }, page.top);
-        let tab_ink = colour(
+        let tint = if dark { 0.2 } else { 0.16 };
+        let tab = over(accent, tint, page.top);
+        let deeper = colour(
             if dark {
                 (accent_l + 0.1).min(0.96)
             } else {
@@ -158,11 +171,43 @@ impl GameColours {
             accent_c * 0.8,
             seed.h,
         );
-        let tab_ink = if contrast(tab_ink, tab) >= CONTRAST {
-            tab_ink
-        } else {
-            ink
+        let ink_on = |tab: Rgb| {
+            if contrast(deeper, tab) >= CONTRAST {
+                deeper
+            } else {
+                ink
+            }
         };
+        let tab_ink = ink_on(tab);
+
+        // 6: what floats.
+        let mut float = [1.; 3];
+        if dark {
+            let mut float_l = top_l;
+            for _ in 0..40 {
+                float = colour(float_l, chroma, average.h);
+                if contrast(float, page.top) >= FLOAT_CONTRAST {
+                    break;
+                }
+                float_l += 0.01;
+            }
+        }
+        let mut float_muted = muted;
+        for _ in 0..40 {
+            if contrast(float_muted, float) >= CONTRAST {
+                break;
+            }
+            muted_l += if dark { 0.01 } else { -0.01 };
+            float_muted = colour(muted_l, 0.015, average.h);
+        }
+        // Darker than what it's in, in the dark: lighter, no text would read
+        // on it.
+        let float_tab = if dark {
+            over(accent, 0.1, page.foot)
+        } else {
+            over(accent, tint, float)
+        };
+        let float_tab_ink = ink_on(float_tab);
 
         GameColours {
             top: page.top,
@@ -173,6 +218,10 @@ impl GameColours {
             on_accent,
             tab,
             tab_ink,
+            float,
+            float_muted,
+            float_tab,
+            float_tab_ink,
         }
     }
 
@@ -258,6 +307,18 @@ fn backgrounds(top: Rgb, foot: Rgb, ink: Rgb, light: bool) -> Vec<Rgb> {
         over(ink, card, top),
         over(ink, card, foot),
     ]
+}
+/// `theme`, a game page's, for what floats over the page on a phone: Back and
+/// the tabs.
+pub(crate) fn floating(theme: &crate::theme::Theme, colours: &GameColours) -> crate::theme::Theme {
+    let mut floating = theme.clone();
+    if !theme.high_contrast {
+        let colour = |c: Rgb| -> skaera::Hsla { skaera::rgb(hex(c)).into() };
+        floating.menu_over_dialog = colour(colours.float);
+        floating.muted = colour(colours.float_muted);
+        floating.selected = colour(colours.float_tab);
+    }
+    floating
 }
 
 /// `colour` laid over `under`, `amount` of the way, as blending draws it.
@@ -446,6 +507,21 @@ mod tests {
                 assert!(
                     contrast(drawn(colours.tab_ink), drawn(colours.tab)) >= 4.5,
                     "chosen tab {case}"
+                );
+                let float = drawn(colours.float);
+                for on_it in [colours.ink, colours.float_muted] {
+                    assert!(contrast(drawn(on_it), float) >= 4.5, "what floats {case}");
+                }
+                assert!(
+                    contrast(drawn(colours.float_tab_ink), drawn(colours.float_tab)) >= 4.5,
+                    "chosen tab there {case}"
+                );
+                let chosen = contrast(drawn(colours.float_tab), float);
+                assert!(chosen >= 1.2, "chosen tab in the bar {chosen} {case}");
+                let stands_out = contrast(float, drawn(colours.top));
+                assert!(
+                    stands_out >= if light { 1.1 } else { 1.45 },
+                    "{stands_out} {case}"
                 );
             }
         }

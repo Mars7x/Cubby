@@ -182,7 +182,7 @@ fn header(
     let searching = library && cubby.searching();
     // Collapsed, the page is alone: Back to the sidebar at its start, and
     // the window buttons GNOME puts there. On a phone the header's room is
-    // tight, so its controls sit closer.
+    // tight, so its parts sit closer.
     let collapsed = cubby.collapsed();
     let phone = Layout::of(width) == Layout::Phone;
     // Its middle is the page's title, as every header's.
@@ -198,19 +198,12 @@ fn header(
         .palette(theme)
         .lit(cubby.menu.is_some())
         .start_buttons(collapsed)
-        .gap(px(if phone { 4. } else { 12. }))
+        .gap(px(if phone { 8. } else { 12. }))
         .when(cubby.page_has_back(), |header| {
             header.back(
-                skaera::widgets::navigation::back_button(
-                    "page-back",
-                    None,
-                    "back",
-                    false,
-                    theme,
-                    cx,
-                )
-                .track_focus(&cubby.stops.get(super::pages::PAGE_BACK, cx))
-                .on_click(cx.listener(|cubby, _, _, cx| cubby.page_back(cx))),
+                super::parts::back("page-back", phone, theme)
+                    .track_focus(&cubby.stops.get(super::pages::PAGE_BACK, cx))
+                    .on_click(cx.listener(|cubby, _, _, cx| cubby.page_back(cx))),
             )
         })
         // The store's page has its own history: Back, Forward, Reload
@@ -220,6 +213,7 @@ fn header(
                 cubby,
                 cubby.web.as_ref(),
                 collapsed,
+                phone,
                 theme,
                 cx,
             ))
@@ -242,18 +236,25 @@ fn header(
             }
         })
         .when(library, |header| {
-            header
-                .end(
+            let palette = super::parts::header_palette(phone, theme);
+            let round = |button: Button| match phone {
+                true => button.in_pill(),
+                false => button.flat(),
+            };
+            header.end(super::parts::side_by_side(
+                "library-buttons",
+                phone,
+                theme,
+                [
                     // Lit while the search row is open, as Jellyfiche's; a second
                     // press closes it.
-                    Button::new("search")
-                        .flat()
+                    round(Button::new("search"))
                         .size(ButtonSize::Icon)
                         .icon("search")
                         .label("Search")
                         .shortcut("ctrl-f")
                         .chosen(searching)
-                        .build(theme)
+                        .build(&palette)
                         .debug_selector(|| "search".into())
                         .aria_toggled(if searching {
                             skaera::Toggled::True
@@ -266,39 +267,40 @@ fn header(
                             } else {
                                 cubby.open_search(window, cx)
                             }
-                        })),
-                )
-                .end({
-                    let rows: Vec<super::menu::MenuRow> = Sort::ALL
-                        .map(|sort| {
-                            super::menu::MenuRow::new(
-                                sort.label(),
-                                super::menu::MenuAction::Sort(sort),
-                            )
-                            .checked(cubby.sort == sort)
-                        })
-                        .to_vec();
-                    MenuButton::new("sort")
-                        .icon("sort")
-                        .label("Sort")
-                        .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
-                        .min_width(220.)
-                        .palette(theme)
-                        .open(cubby.menu_open_from("sort"))
-                        .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-                            cubby.toggle_menu_button("sort", *open, cx)
                         }))
-                })
-                .end(
-                    Button::new("add-game")
-                        .flat()
+                        .into_any_element(),
+                    {
+                        let rows: Vec<super::menu::MenuRow> = Sort::ALL
+                            .map(|sort| {
+                                super::menu::MenuRow::new(
+                                    sort.label(),
+                                    super::menu::MenuAction::Sort(sort),
+                                )
+                                .checked(cubby.sort == sort)
+                            })
+                            .to_vec();
+                        let sort = MenuButton::new("sort")
+                            .icon("sort")
+                            .label("Sort")
+                            .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
+                            .min_width(220.)
+                            .palette(&palette)
+                            .open(cubby.menu_open_from("sort"))
+                            .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
+                                cubby.toggle_menu_button("sort", *open, cx)
+                            }));
+                        if phone { sort.in_pill() } else { sort }.into_any_element()
+                    },
+                    round(Button::new("add-game"))
                         .size(ButtonSize::Icon)
                         .icon("plus")
                         .label("Add game")
-                        .build(theme)
+                        .build(&palette)
                         .debug_selector(|| "add-game".into())
-                        .on_click(cx.listener(|cubby, _, window, cx| cubby.add_game(window, cx))),
-                )
+                        .on_click(cx.listener(|cubby, _, window, cx| cubby.add_game(window, cx)))
+                        .into_any_element(),
+                ],
+            ))
         })
         .when(cubby.place == Place::Downloads, |header| {
             header.end(super::downloads::header_actions(

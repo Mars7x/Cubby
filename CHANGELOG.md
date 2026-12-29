@@ -6,6 +6,8 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- On a phone the buttons at the top are round: Back and the menu are circles, and those side by side share a pill.
+- On a phone a game’s Back button and tabs stand out from its page, in a lighter shade of its colour.
 - On a phone a game’s tabs float over its page in a pill.
 - Sideways swipes no longer scroll a page up or down.
 - The app icon has raised buttons and softer light.

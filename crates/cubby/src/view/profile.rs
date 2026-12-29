@@ -105,14 +105,7 @@ fn header(cubby: &Cubby, first: bool, theme: &Theme, cx: &mut Context<'_, Cubby>
         .start_buttons(false)
         .gap(px(8.))
         .back(
-            Button::new("profile-back")
-                .flat()
-                .size(ButtonSize::Icon)
-                .icon("back")
-                .label("Back")
-                .shortcut("alt-left")
-                .build(theme)
-                .debug_selector(|| "profile-back".into())
+            super::parts::back("profile-back", cubby.phone(), theme)
                 .when(first, |back| {
                     back.track_focus(&cubby.stops.get(super::pages::PROFILE_FIRST, cx))
                 })

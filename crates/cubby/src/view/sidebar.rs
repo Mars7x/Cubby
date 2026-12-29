@@ -440,19 +440,20 @@ fn main_menu(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEl
             Some("ctrl-,"),
             |cubby, _, cx| cubby.open_settings(super::settings_page::SettingsPage::General, cx),
         ));
-    MenuButton::new("main-menu")
+    let button = MenuButton::new("main-menu")
         .icon("open-menu")
         .label("Menu")
         .menu(menu)
         .min_width(220.)
         .palette(theme)
         .open(cubby.menu_open_from("main-menu"))
-        .on_toggle(
-            cx.listener(|cubby, open: &bool, _, cx| {
-                cubby.toggle_menu_button("main-menu", *open, cx)
-            }),
-        )
-        .into_any_element()
+        .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
+            cubby.toggle_menu_button("main-menu", *open, cx)
+        }));
+    if cubby.phone() {
+        return button.floating().into_any_element();
+    }
+    button.into_any_element()
 }
 
 /// A service's logo in outline for its library, or a bag with its mark for its

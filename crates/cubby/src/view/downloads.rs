@@ -119,6 +119,7 @@ pub(super) fn body(
                     &handle,
                     store.updates_check(),
                     false,
+                    false,
                     "check-updates-empty",
                     theme,
                 ))
@@ -241,79 +242,86 @@ pub(super) fn header_actions(
         .preferences()
         .map(|preferences| preferences.speed_limit);
     let handle = cubby.store.clone();
+    let phone = cubby.phone();
+    let palette = super::parts::header_palette(phone, theme);
     let check = check_updates(
         &handle,
         store.updates_check(),
         narrow,
+        phone,
         "check-updates",
-        theme,
-    );
-    div()
-        .flex()
-        .flex_none()
-        .items_center()
-        .gap(px(10.))
-        .child(check)
-        .children(limit.map(|limit| {
-            let rows = speed_limit_rows(limit);
-            let label = match limit {
-                _ if narrow => speed_limit_label(limit),
-                None => "Limit: none".to_owned(),
-                Some(_) => format!("Limit: {}", speed_limit_label(limit)),
-            };
-            let button = MenuButton::new("downloads-limit")
-                .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
-                .menu_label("Download speed limit")
-                .min_width(220.)
-                .palette(theme)
-                .open(cubby.menu_open_from("downloads-limit"))
-                .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-                    cubby.toggle_menu_button("downloads-limit", *open, cx)
-                }));
-            if narrow {
-                button.icon("gauge").label("Download speed limit")
+        &palette,
+    )
+    .into_any_element();
+    let limit = limit.map(|limit| {
+        let rows = speed_limit_rows(limit);
+        let label = match limit {
+            _ if narrow => speed_limit_label(limit),
+            None => "Limit: none".to_owned(),
+            Some(_) => format!("Limit: {}", speed_limit_label(limit)),
+        };
+        let button = MenuButton::new("downloads-limit")
+            .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
+            .menu_label("Download speed limit")
+            .min_width(220.)
+            .palette(&palette)
+            .open(cubby.menu_open_from("downloads-limit"))
+            .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
+                cubby.toggle_menu_button("downloads-limit", *open, cx)
+            }));
+        if narrow {
+            let button = button.icon("gauge").label("Download speed limit");
+            if phone { button.in_pill() } else { button }
+        } else {
+            button
+                .label(label)
+                .wrap(|button| button.h(px(36.)).aria_label("Download speed limit"))
+        }
+        .into_any_element()
+    });
+    let pause = (!pausable.is_empty()).then(|| {
+        let button = if narrow {
+            let button = Button::new("pause-all");
+            if phone {
+                button.in_pill()
             } else {
-                button
-                    .label(label)
-                    .wrap(|button| button.h(px(36.)).aria_label("Download speed limit"))
+                button.flat()
             }
-        }))
-        .when(!pausable.is_empty(), |actions| {
-            let button = if narrow {
-                Button::new("pause-all")
-                    .flat()
-                    .size(ButtonSize::Icon)
-                    .icon("pause")
-                    .label("Pause all")
-                    .build(theme)
-            } else {
-                Button::new("pause-all")
-                    .size(ButtonSize::Small)
-                    .label("Pause all")
-                    .build(theme)
-                    .h(px(36.))
-            };
-            actions.child(
-                button
-                    .debug_selector(|| "pause-all".into())
-                    .on_click(move |_, _, cx| {
-                        handle.update(cx, |store, cx| {
-                            for job in &pausable {
-                                store.pause(*job, cx);
-                            }
-                        })
-                    }),
-            )
-        })
+            .size(ButtonSize::Icon)
+            .icon("pause")
+            .label("Pause all")
+            .build(&palette)
+        } else {
+            Button::new("pause-all")
+                .size(ButtonSize::Small)
+                .label("Pause all")
+                .build(theme)
+                .h(px(36.))
+        };
+        button
+            .debug_selector(|| "pause-all".into())
+            .on_click(move |_, _, cx| {
+                handle.update(cx, |store, cx| {
+                    for job in &pausable {
+                        store.pause(*job, cx);
+                    }
+                })
+            })
+            .into_any_element()
+    });
+    let buttons = [check].into_iter().chain(limit).chain(pause);
+    super::parts::side_by_side("downloads-buttons", phone, theme, buttons)
 }
 
 /// "Check for updates": asks every store now, rather than at its hourly
 /// check, saying "Checking…" until they've answered and "Up to date" for a
-/// moment if nothing has an update. As an icon when `narrow`.
+/// moment if nothing has an update. As an icon when `narrow`, in a header's
+/// pill on a `phone`.
 fn check_updates(
     handle: &Entity<Store>,
     check: UpdatesCheck,
     narrow: bool,
+    phone: bool,
     id: &'static str,
     theme: &Theme,
 ) -> impl IntoElement {
@@ -323,12 +331,16 @@ fn check_updates(
         UpdatesCheck::UpToDate => "Up to date",
     };
     let button = if narrow {
-        Button::new(id)
-            .flat()
-            .size(ButtonSize::Icon)
-            .icon("refresh-cw")
-            .label(label)
-            .build(theme)
+        let button = Button::new(id);
+        if phone {
+            button.in_pill()
+        } else {
+            button.flat()
+        }
+        .size(ButtonSize::Icon)
+        .icon("refresh-cw")
+        .label(label)
+        .build(theme)
     } else {
         Button::new(id)
             .size(ButtonSize::Small)

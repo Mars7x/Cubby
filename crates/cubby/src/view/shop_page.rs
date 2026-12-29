@@ -952,61 +952,62 @@ pub(super) fn navigation(
     cubby: &Cubby,
     web: Option<&Entity<WebView>>,
     collapsed: bool,
+    phone: bool,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> impl IntoElement {
+    let palette = super::parts::header_palette(phone, theme);
     let page = web.map(|web| web.read(cx).page.clone()).unwrap_or_default();
     let button = |id: &'static str,
                   icon: &'static str,
                   label: &'static str,
                   keys: Option<&'static str>,
                   can: bool| {
-        skaera::widgets::Button::new(id)
-            .flat()
-            .size(ButtonSize::Icon)
-            .icon(icon)
-            .label(label)
-            .when_some(keys, skaera::widgets::Button::shortcut)
-            .disabled(!can)
-            .build(theme)
-            .debug_selector(move || id.into())
+        let button = skaera::widgets::Button::new(id);
+        if phone {
+            button.in_pill()
+        } else {
+            button.flat()
+        }
+        .size(ButtonSize::Icon)
+        .icon(icon)
+        .label(label)
+        .when_some(keys, skaera::widgets::Button::shortcut)
+        .disabled(!can)
+        .build(&palette)
+        .debug_selector(move || id.into())
     };
     let header_stop = cubby.stops.get(HEADER, cx);
-    div()
-        .flex()
-        .items_center()
-        .gap(px(2.))
-        .when(!collapsed, |bar| {
-            bar.child(
-                button(
-                    "store-back",
-                    "back",
-                    "Back",
-                    Some("alt-left"),
-                    page.can_back,
-                )
-                .when(page.can_back, |button| {
-                    button.on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Back, cx)))
-                }),
-            )
+    let back = (!collapsed).then(|| {
+        button(
+            "store-back",
+            "back",
+            "Back",
+            Some("alt-left"),
+            page.can_back,
+        )
+        .when(page.can_back, |button| {
+            button.on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Back, cx)))
         })
-        .child(
-            button(
-                "store-forward",
-                "forward",
-                "Forward",
-                Some("alt-right"),
-                page.can_forward,
-            )
-            .when(page.can_forward, |button| {
-                button.on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Forward, cx)))
-            }),
-        )
-        .child(
-            button("store-reload", "refresh-cw", "Reload", None, true)
-                .track_focus(&header_stop)
-                .on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Reload, cx))),
-        )
+    });
+    let forward = button(
+        "store-forward",
+        "forward",
+        "Forward",
+        Some("alt-right"),
+        page.can_forward,
+    )
+    .when(page.can_forward, |button| {
+        button.on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Forward, cx)))
+    });
+    let reload = button("store-reload", "refresh-cw", "Reload", None, true)
+        .track_focus(&header_stop)
+        .on_click(cx.listener(|cubby, _, _, cx| cubby.to_shop(ToWeb::Reload, cx)));
+    let buttons = back
+        .into_iter()
+        .chain([forward, reload])
+        .map(IntoElement::into_any_element);
+    super::parts::side_by_side("store-buttons", phone, theme, buttons)
 }
 
 #[cfg(test)]

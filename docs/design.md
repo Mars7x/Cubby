@@ -71,7 +71,7 @@ The smallest window is 360 by 294 points.
 | --- | --- |
 | 600 points | The sidebar becomes a page of its own, and a place opens over it with Back |
 | 550 points of page | A game's tabs move to a bar at the foot |
-| A phone's width | Covers go two across, a game's cover shrinks to 112 by 168, dialogs become sheets |
+| A phone's width | The buttons at the top become circles and pills, covers go two across, a game's cover shrinks to 112 by 168, dialogs become sheets |
 
 A conversation opens over the friends list when the two don't fit side by side.
 
@@ -139,6 +139,8 @@ checked for contrast, so they work over any art in dark and light:
 - Text has at least 7:1 contrast. Quiet text and the accent have at least 4.5:1.
 - The accent is the art's most colourful part, adjusted until it reads. Grey art
   gets Cubby's teal.
+- On a phone, Back and the tabs float over it in a lighter shade of the page's
+  colour, or in white in the light palette, so they stand out from it.
 
 ### Tabs
 
