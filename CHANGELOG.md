@@ -10,6 +10,10 @@ What changed in Cubby, newest first.
 - Sideways swipes no longer scroll a page up or down.
 - The app icon has raised buttons and softer light.
 
+### Fixed
+
+- Going back to the tab just left always slides the highlight there. It could jump.
+
 ## 2026.12.27
 
 The first release: your Epic Games, Steam and own games in one library, on a desktop, a
