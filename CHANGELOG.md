@@ -6,6 +6,7 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- Search and banners open without slowing the rest of the window.
 - On a phone the buttons at the top are round: Back and the menu are circles, and those side by side share a pill.
 - On a phone a game’s Back button and tabs stand out from its page, in another shade of its colour.
 - On a phone a game’s tabs float over its page in a pill.
@@ -14,6 +15,7 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- Tapping between tabs quickly shows one highlight, not several.
 - Cubby fits a screen 360 points wide. It ran off the edge.
 - Adding a Flatpak game says in the dialog what Cubby needs to be allowed first. It said there were none, and why only for a moment.
 - A game’s store shows under its cover only when your games are from more than one.
