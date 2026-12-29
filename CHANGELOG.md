@@ -2,7 +2,7 @@
 
 What changed in Cubby, newest first.
 
-## Unreleased
+## 2026.12.29
 
 ### Changed
 
