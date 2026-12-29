@@ -15,6 +15,8 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- A shop page can only ask Cubby to install or play a game when you press a link.
+- Steam downloads use HTTPS and Cubby checks each piece against its name and size.
 - Updating a game keeps the links and empty folders it still needs. Checking its files
   puts missing links back.
 - Tapping between tabs quickly shows one highlight, not several.

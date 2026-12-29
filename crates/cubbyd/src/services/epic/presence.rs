@@ -528,6 +528,7 @@ fn connection(
         if let Some(stanza) = parse(&stanza) {
             match stanza {
                 Stanza::Ping { id, from } => {
+                    let (id, from) = (escape(&id), escape(&from));
                     send(
                         &mut socket,
                         &format!(r#"<iq type="result" id="{id}" to="{from}"/>"#),

@@ -168,8 +168,13 @@ impl<'a> Resources<'a> {
     /// itself).
     fn data(&self, target: u32) -> Option<&'a [u8]> {
         let mut target = target;
-        while target & 0x8000_0000 != 0 {
+        // Type and name have already been selected. Only a language
+        // directory may remain before the data itself.
+        if target & 0x8000_0000 != 0 {
             target = self.entries((target & 0x7fff_ffff) as usize).first()?.1;
+        }
+        if target & 0x8000_0000 != 0 {
+            return None;
         }
         let entry = self.at(target as usize)?;
         let address = u32_at(entry, 0)?;

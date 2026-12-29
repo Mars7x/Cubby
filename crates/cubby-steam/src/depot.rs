@@ -9,7 +9,7 @@
 //!   list of chunks at offsets, their names encrypted with the depot key.
 //! - **Chunks:** `depot/DEPOT/chunk/SHA1`, each AES-256 (its IV encrypted
 //!   with ECB in the first 16 bytes, then CBC) and compressed, in Valve's
-//!   Zstd (`VSZa`) or LZMA (`VZa`) frame, or a ZIP. Checked by length and an
+//!   Zstd (`VSZa`) or LZMA (`VZa`) frame, or a ZIP. Checked by SHA-1, length and an
 //!   Adler-32 started at 0, not 1, as Steam's is.
 //!
 //! The formats are as SteamKit2 and DepotDownloader read them.
@@ -20,6 +20,7 @@ use crate::{Error, Result};
 use aes::cipher::{BlockDecrypt, BlockDecryptMut, KeyInit, KeyIvInit, block_padding::Pkcs7};
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
+use sha1::Digest as _;
 use std::io::Read;
 use std::time::Duration;
 
@@ -51,22 +52,11 @@ pub struct Server {
 }
 
 impl Server {
-    fn url(&self, path: &str) -> String {
-        let scheme = if self.https { "https" } else { "http" };
-        format!("{scheme}://{}/{path}", self.host)
-    }
-
-    /// The address for a chunk: plain HTTP where the server takes it, as
-    /// Steam's client fetches content. A chunk is encrypted with its depot's
-    /// key and checked against its hash, so TLS would only add a handshake
-    /// and the work of a second encryption.
-    fn chunk_url(&self, path: &str) -> String {
-        let scheme = if self.http || !self.https {
-            "http"
-        } else {
-            "https"
-        };
-        format!("{scheme}://{}/{path}", self.host)
+    fn url(&self, path: &str) -> Result<String> {
+        if !self.https {
+            return Err(Error::Protocol("The content server needs HTTPS".into()));
+        }
+        Ok(format!("https://{}/{path}", self.host))
     }
 }
 
@@ -183,6 +173,7 @@ pub fn servers(session: &Session, app: u32) -> Result<Vec<Server>> {
         .servers
         .into_iter()
         .filter(|server| matches!(server.r#type.as_deref(), Some("CDN" | "SteamCache")))
+        .filter(|server| server.https_support.as_deref() != Some("none"))
         .filter(|server| !server.steam_china_only.unwrap_or(false))
         .filter(|server| !server.use_as_proxy.unwrap_or(false))
         .filter(|server| server.allowed_app_ids.is_empty() || server.allowed_app_ids.contains(&app))
@@ -275,11 +266,15 @@ pub fn manifest(
     key: &DepotKey,
 ) -> Result<Manifest> {
     let zipped = get(
-        &server.url(&format!("depot/{depot}/manifest/{gid}/5/{code}")),
+        &server.url(&format!("depot/{depot}/manifest/{gid}/5/{code}"))?,
         512 * 1024 * 1024,
     )?;
     let bytes = unzip(&zipped)?;
-    read_manifest(&bytes, Some(key))
+    let manifest = read_manifest(&bytes, Some(key))?;
+    if manifest.depot != depot || manifest.gid != gid {
+        return Err(Error::Protocol("The server sent another manifest".into()));
+    }
+    Ok(manifest)
 }
 
 /// A manifest's sections, read.
@@ -401,7 +396,7 @@ pub fn chunk(
     key: &DepotKey,
     token: Option<&str>,
 ) -> Result<Vec<u8>> {
-    let mut url = server.chunk_url(&format!("depot/{depot}/chunk/{}", chunk.id()));
+    let mut url = server.url(&format!("depot/{depot}/chunk/{}", chunk.id()))?;
     // Steam's tokens come as a query already (`?token=…`).
     if let Some(token) = token.filter(|token| !token.is_empty()) {
         if !token.starts_with('?') {
@@ -421,6 +416,9 @@ pub fn chunk(
 
 /// A chunk's data from what the CDN sent.
 pub fn decode_chunk(fetched: &[u8], chunk: &Chunk, key: &DepotKey) -> Result<Vec<u8>> {
+    if chunk.size == 0 || chunk.size > 64 << 20 {
+        return Err(Error::Protocol("Invalid Steam chunk size".into()));
+    }
     let plain = decrypt(fetched, key)?;
     let data = decompress(&plain, chunk.size as usize)?;
     if data.len() != chunk.size as usize {
@@ -431,7 +429,7 @@ pub fn decode_chunk(fetched: &[u8], chunk: &Chunk, key: &DepotKey) -> Result<Vec
             chunk.size
         )));
     }
-    if adler32(&data) != chunk.adler {
+    if adler32(&data) != chunk.adler || sha1::Sha1::digest(&data)[..] != chunk.sha {
         return Err(Error::Protocol(format!(
             "chunk {} doesn’t match its checksum (the wrong depot key?)",
             chunk.id()
@@ -457,16 +455,22 @@ fn decrypt(bytes: &[u8], key: &DepotKey) -> Result<Vec<u8>> {
 /// Data in one of Valve's frames, or a ZIP.
 fn decompress(bytes: &[u8], size: usize) -> Result<Vec<u8>> {
     let odd = |why: &str| Error::Protocol(format!("a chunk’s {why}"));
+    // Packages don't have an expected size. Chunks do.
+    let limit = if size == 0 { 512 << 20 } else { size };
     if bytes.starts_with(b"VSZa") {
         // 8 bytes of header (magic, CRC), 15 of footer.
         let frame = bytes
             .get(8..bytes.len().saturating_sub(15))
             .ok_or_else(|| odd("Zstd frame is short"))?;
-        let mut out = Vec::with_capacity(size);
+        let mut out = Vec::new();
         ruzstd::decoding::StreamingDecoder::new(frame)
             .map_err(|err| odd(&err.to_string()))?
+            .take(limit as u64 + 1)
             .read_to_end(&mut out)
             .map_err(|err| odd(&err.to_string()))?;
+        if out.len() > limit {
+            return Err(odd("Zstd frame is too large"));
+        }
         return Ok(out);
     }
     if bytes.starts_with(b"VZa") {
@@ -477,18 +481,21 @@ fn decompress(bytes: &[u8], size: usize) -> Result<Vec<u8>> {
         }
         let footer = &bytes[bytes.len() - 10..];
         let unpacked = u32::from_le_bytes([footer[4], footer[5], footer[6], footer[7]]);
+        if unpacked as usize > limit || (size != 0 && unpacked as usize != size) {
+            return Err(odd("LZMA size is wrong"));
+        }
         // As an .lzma file: properties, size, stream.
         let mut lzma = Vec::with_capacity(bytes.len() + 8);
         lzma.extend_from_slice(&bytes[7..12]);
         lzma.extend_from_slice(&u64::from(unpacked).to_le_bytes());
         lzma.extend_from_slice(&bytes[12..bytes.len() - 10]);
-        let mut out = Vec::with_capacity(size);
+        let mut out = Vec::new();
         lzma_rs::lzma_decompress(&mut std::io::BufReader::new(lzma.as_slice()), &mut out)
             .map_err(|err| odd(&err.to_string()))?;
         return Ok(out);
     }
     if bytes.starts_with(b"PK\x03\x04") {
-        return unzip(bytes);
+        return unzip_with_limit(bytes, limit);
     }
     Err(odd("compression is unknown"))
 }
@@ -509,6 +516,10 @@ pub(crate) fn unzip_one(bytes: &[u8]) -> Result<Vec<u8>> {
 
 /// The one file in a ZIP, found by its central directory.
 fn unzip(bytes: &[u8]) -> Result<Vec<u8>> {
+    unzip_with_limit(bytes, 512 << 20)
+}
+
+fn unzip_with_limit(bytes: &[u8], limit: usize) -> Result<Vec<u8>> {
     let odd = |why: &str| Error::Protocol(format!("a ZIP {why}"));
     let u16_at = |at: usize| -> Result<usize> {
         let b = bytes.get(at..at + 2).ok_or_else(|| odd("ends early"))?;
@@ -531,6 +542,9 @@ fn unzip(bytes: &[u8]) -> Result<Vec<u8>> {
     let method = u16_at(central + 10)?;
     let compressed = u32_at(central + 20)?;
     let size = u32_at(central + 24)?;
+    if size > limit {
+        return Err(odd("entry is too large"));
+    }
     let local = u32_at(central + 42)?;
     if u32_at(local)? != 0x0403_4b50 {
         return Err(odd("entry is damaged"));
@@ -540,12 +554,16 @@ fn unzip(bytes: &[u8]) -> Result<Vec<u8>> {
         .get(data_at..data_at + compressed)
         .ok_or_else(|| odd("entry runs past its end"))?;
     match method {
-        0 => Ok(data.to_vec()),
+        0 if data.len() == size => Ok(data.to_vec()),
         8 => {
-            let mut out = Vec::with_capacity(size);
+            let mut out = Vec::new();
             flate2::read::DeflateDecoder::new(data)
+                .take(size as u64 + 1)
                 .read_to_end(&mut out)
                 .map_err(|err| odd(&err.to_string()))?;
+            if out.len() != size {
+                return Err(odd("entry has the wrong size"));
+            }
             Ok(out)
         }
         _ => Err(odd("uses an unknown compression")),
@@ -631,14 +649,20 @@ mod tests {
     fn a_zipped_encrypted_chunk_is_read_and_checked() {
         let data = b"the data of a chunk, a few times over ".repeat(40);
         let chunk = Chunk {
-            sha: [0; 20],
+            sha: sha1::Sha1::digest(&data).into(),
             adler: adler32(&data),
             offset: 0,
             size: data.len() as u32,
             compressed: 0,
         };
+        assert!(unzip_with_limit(&zip_of(&data), data.len() - 1).is_err());
         let fetched = encrypt(&zip_of(&data));
         assert_eq!(decode_chunk(&fetched, &chunk, &KEY).unwrap(), data);
+        let wrong = Chunk {
+            sha: [0; 20],
+            ..chunk
+        };
+        assert!(decode_chunk(&fetched, &wrong, &KEY).is_err());
         let wrong = Chunk { adler: 1, ..chunk };
         assert!(decode_chunk(&fetched, &wrong, &KEY).is_err());
         assert!(decode_chunk(&fetched, &chunk, &[8; 32]).is_err());

@@ -736,12 +736,12 @@ wrap_life_span_handler! {
         fn on_before_popup(
             &self,
             browser: Option<&mut Browser>,
-            _frame: Option<&mut Frame>,
+            frame: Option<&mut Frame>,
             _popup_id: ::std::os::raw::c_int,
             target_url: Option<&CefString>,
             _target_frame_name: Option<&CefString>,
             _target_disposition: WindowOpenDisposition,
-            _user_gesture: ::std::os::raw::c_int,
+            user_gesture: ::std::os::raw::c_int,
             _popup_features: Option<&PopupFeatures>,
             _window_info: Option<&mut WindowInfo>,
             _client: Option<&mut Option<Client>>,
@@ -752,6 +752,9 @@ wrap_life_span_handler! {
             let url = target_url.map(ToString::to_string).unwrap_or_default();
             let site = self.handlers.state.borrow().site.clone();
             if site.is_launcher_link(&url) {
+                if user_gesture == 0 || !frame.as_ref().is_some_and(|frame| frame.is_main() == 1) {
+                    return 1;
+                }
                 self.handlers.state.borrow().send(FromWeb::Launcher(url));
                 return 1;
             }
@@ -863,7 +866,7 @@ wrap_request_handler! {
             _browser: Option<&mut Browser>,
             frame: Option<&mut Frame>,
             request: Option<&mut Request>,
-            _user_gesture: ::std::os::raw::c_int,
+            user_gesture: ::std::os::raw::c_int,
             _is_redirect: ::std::os::raw::c_int,
         ) -> ::std::os::raw::c_int {
             let url = request
@@ -873,6 +876,9 @@ wrap_request_handler! {
             // Cubby does.
             let site = self.handlers.state.borrow().site.clone();
             if site.is_launcher_link(&url) {
+                if user_gesture == 0 || !frame.as_ref().is_some_and(|frame| frame.is_main() == 1) {
+                    return 1;
+                }
                 self.handlers.state.borrow().send(FromWeb::Launcher(url));
                 if let (Some(frame), Some(script)) = (frame, &site.handed_off) {
                     frame.execute_java_script(Some(&script.as_str().into()), None, 0);
