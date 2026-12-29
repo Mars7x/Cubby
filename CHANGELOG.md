@@ -15,6 +15,8 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- Updating a game keeps the links and empty folders it still needs. Checking its files
+  puts missing links back.
 - Tapping between tabs quickly shows one highlight, not several.
 - Cubby fits a screen 360 points wide. It ran off the edge.
 - Adding a Flatpak game says in the dialog what Cubby needs to be allowed first. It said there were none, and why only for a moment.

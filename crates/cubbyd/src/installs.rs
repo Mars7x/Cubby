@@ -16,7 +16,7 @@ use cubby_core::{
 };
 use cubby_install::{Control, Ended, Plan};
 use cubby_proto::{Error, ErrorKind, Event, Response};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, MutexGuard, mpsc};
 use std::time::{Duration, Instant};
@@ -428,9 +428,8 @@ impl Service {
         if ended == Ended::Stopped {
             return Ok(ended);
         }
-        let kept: HashSet<&str> = new.files.iter().map(|file| file.path.as_str()).collect();
-        let gone = old.plan.only(|file| !kept.contains(file.path.as_str()));
-        cubby_install::remove(&gone, path).map_err(|err| failed(err.0))?;
+        // What the new build doesn't have goes; its links and folders stay.
+        cubby_install::remove_gone(&old.plan, new, path).map_err(|err| failed(err.0))?;
         let _ = self.keep_record(game, Some(app), &build);
         Ok(Ended::Finished)
     }
@@ -830,12 +829,10 @@ impl Service {
             }
             return Ok(ended);
         }
-        // Files the new build (as chosen) doesn't have go.
-        let kept: HashSet<&str> = new.files.iter().map(|file| file.path.as_str()).collect();
-        let gone = old
-            .chosen(old_tags.as_ref())
-            .only(|file| !kept.contains(file.path.as_str()));
-        cubby_install::remove(&gone, &path).map_err(|err| failed(err.0))?;
+        // Files the new build (as chosen) doesn't have go. Its links and
+        // folders stay: the old build's list names most of them too.
+        cubby_install::remove_gone(&old.chosen(old_tags.as_ref()), &new, &path)
+            .map_err(|err| failed(err.0))?;
         // The DLC installed stays in the record as it is.
         let (_, dlc) = split_options(&installed_options);
         let (parts, _) = split_options(&options);
@@ -1024,6 +1021,9 @@ impl Service {
             return Ok(Ended::Stopped);
         };
         if bad.is_empty() {
+            // Every file is right; its links are put back if any went
+            // missing (an update used to remove them).
+            cubby_install::make_links_and_folders(whole, path).map_err(|err| failed(err.0))?;
             return Ok(Ended::Finished);
         }
         let build = installs_for(game)?.build(self, game, dlc, self.installed_platform(game))?;

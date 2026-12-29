@@ -21,6 +21,6 @@ mod run;
 
 pub use plan::{LocalCopy, Part, Plan, PlanChunk, PlanFile};
 pub use run::{
-    Control, Ended, InstallError, Limit, Source, copy_tree, discard, install, remove, space_needed,
-    tree_size, verify,
+    Control, Ended, InstallError, Limit, Source, copy_tree, discard, install,
+    make_links_and_folders, remove, remove_gone, space_needed, tree_size, verify,
 };

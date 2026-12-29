@@ -482,13 +482,31 @@ pub fn install(
 
 /// Makes `plan`'s folders and symbolic links in `folder`; a link already
 /// pointing where it should is left be, anything else at its path replaced.
-fn make_links_and_folders(plan: &Plan, folder: &Path) -> Result<(), InstallError> {
+/// An install does this itself; a check calls it to put back links that
+/// went missing.
+pub fn make_links_and_folders(plan: &Plan, folder: &Path) -> Result<(), InstallError> {
+    // A link on the way (one made there since, or by an earlier build)
+    // would put the folder or link somewhere else: refused, as for files.
+    let inside = |relative: &Path| match link_on_the_way(folder, relative) {
+        Some(link) => Err(InstallError(format!(
+            "{} is a link, so {} would land outside the game’s folder",
+            link.display(),
+            relative.display()
+        ))),
+        None => Ok(()),
+    };
     for path in &plan.folders {
-        let path = folder.join(safe_path(path).map_err(InstallError)?);
+        let relative = safe_path(path).map_err(InstallError)?;
+        // The folder itself mustn't be a link either: `x` stands in for a
+        // file in it.
+        inside(&relative.join("x"))?;
+        let path = folder.join(relative);
         fs::create_dir_all(&path).map_err(|err| io_error("create", &path, err))?;
     }
     for (path, target) in &plan.links {
-        let path = folder.join(safe_path(path).map_err(InstallError)?);
+        let relative = safe_path(path).map_err(InstallError)?;
+        inside(&relative)?;
+        let path = folder.join(relative);
         if fs::read_link(&path).is_ok_and(|now| now == Path::new(target)) {
             continue;
         }
@@ -757,6 +775,11 @@ pub fn remove(plan: &Plan, folder: &Path) -> Result<(), InstallError> {
         .chain(plan.links.iter().map(|(path, _)| path));
     for path in paths {
         let relative = safe_path(path).map_err(InstallError)?;
+        // Past a link is somewhere else, with files that aren't the
+        // game's: left alone.
+        if link_on_the_way(folder, &relative).is_some() {
+            continue;
+        }
         let path = folder.join(&relative);
         match fs::remove_file(&path) {
             Ok(()) => {}
@@ -779,6 +802,17 @@ pub fn remove(plan: &Plan, folder: &Path) -> Result<(), InstallError> {
     }
     let _ = fs::remove_dir(folder);
     Ok(())
+}
+
+/// After an update from `old` to `new`, removes from `folder` what only
+/// `old` had. Whatever `new` has stays, its links and folders too: they're
+/// made again last, in case one stood where something was removed.
+pub fn remove_gone(old: &Plan, new: &Plan, folder: &Path) -> Result<(), InstallError> {
+    remove(&old.without(new), folder)?;
+    if new.links.is_empty() && new.folders.is_empty() {
+        return Ok(());
+    }
+    make_links_and_folders(new, folder)
 }
 
 /// Copies the folder `from` (files, folders, links) to `to`, which mustn't
@@ -1097,6 +1131,115 @@ mod tests {
         assert!(folder.path().join("Saves").is_dir());
         remove(&plan, folder.path()).unwrap();
         assert!(!folder.path().exists());
+    }
+
+    /// An update keeps the links and folders the new build still has, and
+    /// what it put where the old build had something else; only what the
+    /// new build lacks goes.
+    #[test]
+    fn an_update_keeps_the_links_the_new_build_still_has() {
+        let (mut old, chunks) = build();
+        old.links = vec![
+            ("Bin/libgame.so".into(), "libgame.so.1".into()),
+            ("Bin/libold.so".into(), "libold.so.1".into()),
+            // A file in the new build.
+            ("Data/Deep/two.pak".into(), "../one.pak".into()),
+        ];
+        old.folders = vec!["Saves".into(), "Logs".into()];
+        // The old build has no `two.pak` file: a link is there instead.
+        old.files.pop();
+        let folder = tempfile::tempdir().unwrap();
+        let game = folder.path().join("Sample");
+        install(&old, &game, &fake(chunks.clone()), &Control::new()).unwrap();
+        fs::write(game.join("Saves/mine.sav"), b"progress").unwrap();
+
+        let (mut new, _) = build();
+        new.links = vec![
+            ("Bin/libgame.so".into(), "libgame.so.1".into()),
+            // A file in the old build.
+            ("Bin/Game.exe".into(), "Game.bin".into()),
+        ];
+        new.folders = vec!["Saves".into(), "Mods".into()];
+        new.files.remove(0);
+        // As the service updates: the changed files, then what's gone.
+        let old_files: HashMap<&str, [u8; 20]> = old
+            .files
+            .iter()
+            .map(|file| (file.path.as_str(), file.sha1))
+            .collect();
+        let changed = new.only(|file| old_files.get(file.path.as_str()) != Some(&file.sha1));
+        install(&changed, &game, &fake(chunks), &Control::new()).unwrap();
+        remove_gone(&old, &new, &game).unwrap();
+
+        assert_eq!(
+            fs::read_link(game.join("Bin/libgame.so")).unwrap(),
+            Path::new("libgame.so.1"),
+            "a link both builds have stays"
+        );
+        assert_eq!(
+            fs::read_link(game.join("Bin/Game.exe")).unwrap(),
+            Path::new("Game.bin"),
+            "a link where the old build had a file stays"
+        );
+        assert!(
+            game.join("Bin/libold.so").symlink_metadata().is_err(),
+            "a link only the old build had goes"
+        );
+        let two = game.join("Data/Deep/two.pak");
+        assert!(two.symlink_metadata().unwrap().is_file());
+        assert_eq!(fs::read(two).unwrap(), vec![b'd'; 10]);
+        assert_eq!(fs::read(game.join("Saves/mine.sav")).unwrap(), b"progress");
+        assert!(game.join("Mods").is_dir());
+        assert!(!game.join("Logs").exists());
+        assert_eq!(verify(&new, &game, &Control::new()).unwrap(), Some(vec![]));
+    }
+
+    /// The empty folders a new build lists are there after an update that
+    /// emptied them.
+    #[test]
+    fn an_update_keeps_a_folder_the_new_build_lists_empty() {
+        let (old, chunks) = build();
+        let folder = tempfile::tempdir().unwrap();
+        install(&old, folder.path(), &fake(chunks), &Control::new()).unwrap();
+        let (mut new, _) = build();
+        new.files.pop();
+        new.folders = vec!["Data/Deep".into()];
+        remove_gone(&old, &new, folder.path()).unwrap();
+        assert!(!folder.path().join("Data/Deep/two.pak").exists());
+        assert!(folder.path().join("Data/Deep").is_dir());
+        assert!(folder.path().join("Data/one.pak").is_file());
+    }
+
+    /// A build's links and folders aren't made past a link already in the
+    /// game's folder, and removing a build deletes nothing past one.
+    #[test]
+    fn links_and_folders_stay_inside_the_game_folder() {
+        let folder = tempfile::tempdir().unwrap();
+        let elsewhere = tempfile::tempdir().unwrap();
+        fs::write(elsewhere.path().join("mine.txt"), b"kept").unwrap();
+        std::os::unix::fs::symlink(elsewhere.path(), folder.path().join("out")).unwrap();
+        let through = |links: &[(&str, &str)], folders: &[&str]| Plan {
+            links: links
+                .iter()
+                .map(|&(path, target)| (path.to_owned(), target.to_owned()))
+                .collect(),
+            folders: folders.iter().map(|&path| path.to_owned()).collect(),
+            ..Plan::default()
+        };
+        assert!(make_links_and_folders(&through(&[("out/link", "x")], &[]), folder.path()).is_err());
+        assert!(make_links_and_folders(&through(&[], &["out/sub"]), folder.path()).is_err());
+        assert!(make_links_and_folders(&through(&[], &["out"]), folder.path()).is_err());
+        assert_eq!(fs::read_dir(elsewhere.path()).unwrap().count(), 1);
+
+        let mut plan = through(&[("out/mine.txt", "x")], &[]);
+        plan.files.push(PlanFile {
+            executable: false,
+            path: "out/mine.txt".into(),
+            sha1: [0; 20],
+            parts: Vec::new(),
+        });
+        remove(&plan, folder.path()).unwrap();
+        assert_eq!(fs::read(elsewhere.path().join("mine.txt")).unwrap(), b"kept");
     }
 
     #[test]

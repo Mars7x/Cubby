@@ -1,6 +1,6 @@
 //! What to install: files, each cut from pieces of chunks.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path, PathBuf};
 
 /// A build to install.
@@ -110,6 +110,41 @@ impl Plan {
             // Made again each run, at no cost: always kept.
             links: self.links.clone(),
             folders: self.folders.clone(),
+            local_files: self.local_files.clone(),
+        }
+    }
+
+    /// What this build has that `new` doesn't, for removing after an
+    /// update: its files and links at paths `new` has neither a file nor a
+    /// link at, and its folders `new` doesn't list. What `new` still has
+    /// was just written or made, and must stay.
+    pub(crate) fn without(&self, new: &Plan) -> Plan {
+        let kept: HashSet<&str> = new
+            .files
+            .iter()
+            .map(|file| file.path.as_str())
+            .chain(new.links.iter().map(|(path, _)| path.as_str()))
+            .collect();
+        Plan {
+            files: self
+                .files
+                .iter()
+                .filter(|file| !kept.contains(file.path.as_str()))
+                .cloned()
+                .collect(),
+            chunks: self.chunks.clone(),
+            links: self
+                .links
+                .iter()
+                .filter(|(path, _)| !kept.contains(path.as_str()))
+                .cloned()
+                .collect(),
+            folders: self
+                .folders
+                .iter()
+                .filter(|folder| !new.folders.contains(folder))
+                .cloned()
+                .collect(),
             local_files: self.local_files.clone(),
         }
     }
