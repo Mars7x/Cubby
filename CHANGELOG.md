@@ -15,6 +15,9 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- On a touchscreen the scrollbar widens as soon as you touch it. You can drag it
+  straight away, with one pulse when you take hold.
+
 - Moving a game to another drive picks up where it stopped. Cubby checks each file before using the copy.
 - Moving a game keeps save dates and stops if Cubby detects a change or the new drive can’t keep every filename.
 - If Steam can’t confirm a cloud sync, Cubby asks before you play. Steam keeps its own record of the saves it downloads.
