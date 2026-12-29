@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::fs;
 use std::io::{self, BufWriter, Read, Write};
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -90,7 +91,8 @@ impl Control {
         self.stop.store(true, Ordering::Relaxed);
     }
 
-    fn stopping(&self) -> bool {
+    /// Whether a stop was requested before committing a finished move.
+    pub fn stopping(&self) -> bool {
         self.stop.load(Ordering::Relaxed)
     }
 
@@ -824,6 +826,58 @@ pub fn copy_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, Ins
 /// Copies into a move's own staging folder, reusing only byte-identical files.
 /// An interrupted copy or a file changed between attempts must be recopied.
 pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, InstallError> {
+    let mut copied = Vec::new();
+    if copy_directory(from, to, control, &mut copied)? == Ended::Stopped {
+        return Ok(Ended::Stopped);
+    }
+    // A save could have changed while the rest of a large game copied.
+    // Check directories too, to catch additions and removals.
+    for entry in copied {
+        if control.stopping() {
+            return Ok(Ended::Stopped);
+        }
+        entry.verify()?;
+    }
+    Ok(Ended::Finished)
+}
+
+#[derive(PartialEq, Eq)]
+struct SourceEntry {
+    path: PathBuf,
+    identity: (u64, u64),
+    changed: (i64, i64),
+    size: u64,
+}
+
+impl SourceEntry {
+    fn read(path: &Path) -> Result<Self, InstallError> {
+        let m = fs::symlink_metadata(path).map_err(|e| io_error("read", path, e))?;
+        Ok(Self {
+            path: path.to_owned(),
+            identity: (m.dev(), m.ino()),
+            changed: (m.ctime(), m.ctime_nsec()),
+            size: m.len(),
+        })
+    }
+
+    fn verify(self) -> Result<(), InstallError> {
+        if self != Self::read(&self.path)? {
+            return Err(InstallError(format!(
+                "{} changed during the move. Try again",
+                self.path.display()
+            )));
+        }
+        Ok(())
+    }
+}
+
+fn copy_directory(
+    from: &Path,
+    to: &Path,
+    control: &Control,
+    copied: &mut Vec<SourceEntry>,
+) -> Result<Ended, InstallError> {
+    copied.push(SourceEntry::read(from)?);
     match fs::create_dir(to) {
         Ok(()) => {}
         Err(err)
@@ -844,6 +898,7 @@ pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, I
         }
         Err(err) => return Err(io_error("create", to, err)),
     }
+    let mut names = BTreeSet::new();
     for entry in fs::read_dir(from).map_err(|e| io_error("read", from, e))? {
         if control.stopping() {
             return Ok(Ended::Stopped);
@@ -851,9 +906,13 @@ pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, I
         let entry = entry.map_err(|e| io_error("read", from, e))?;
         let source = entry.path();
         let target = to.join(entry.file_name());
+        names.insert(entry.file_name());
         let kind = entry
             .file_type()
             .map_err(|e| io_error("read", &source, e))?;
+        if !kind.is_dir() {
+            copied.push(SourceEntry::read(&source)?);
+        }
         if kind.is_symlink() {
             let link = fs::read_link(&source).map_err(|e| io_error("read", &source, e))?;
             if !fs::read_link(&target).is_ok_and(|p| p == link) {
@@ -861,7 +920,7 @@ pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, I
                     .map_err(|e| io_error("link", &target, e))?;
             }
         } else if kind.is_dir() {
-            if resume_tree(&source, &target, control)? == Ended::Stopped {
+            if copy_directory(&source, &target, control, copied)? == Ended::Stopped {
                 return Ok(Ended::Stopped);
             }
         } else if kind.is_file() {
@@ -871,6 +930,23 @@ pub fn resume_tree(from: &Path, to: &Path, control: &Control) -> Result<Ended, I
             return Err(InstallError(format!("Can’t move {}", source.display())));
         }
     }
+    // Case-insensitive drives may silently merge two different names.
+    for entry in fs::read_dir(to).map_err(|e| io_error("read", to, e))? {
+        let entry = entry.map_err(|e| io_error("read", to, e))?;
+        if !names.remove(&entry.file_name()) {
+            return Err(InstallError(format!("Unexpected file in {}", to.display())));
+        }
+    }
+    if !names.is_empty() {
+        return Err(InstallError(format!(
+            "This drive couldn’t keep every file in {}",
+            from.display()
+        )));
+    }
+    // Persist the directory entries as well as the file contents.
+    fs::File::open(to)
+        .and_then(|dir| dir.sync_all())
+        .map_err(|e| io_error("sync", to, e))?;
     Ok(Ended::Finished)
 }
 
@@ -878,7 +954,7 @@ fn resume_file(source: &Path, target: &Path) -> io::Result<u64> {
     let mut input = fs::File::open(source)?;
     let meta = input.metadata()?;
     if let Ok(old) = fs::symlink_metadata(target) {
-        if !old.is_file() {
+        if !old.is_file() || old.nlink() != 1 {
             return Err(io::Error::other("the unfinished copy isn’t a regular file"));
         }
         if old.len() == meta.len() && old.permissions() == meta.permissions() {
@@ -888,6 +964,10 @@ fn resume_file(source: &Path, target: &Path) -> io::Result<u64> {
             loop {
                 let n = input.read(&mut a)?;
                 if n == 0 {
+                    if old.modified()? != meta.modified()? {
+                        previous.set_modified(meta.modified()?)?;
+                    }
+                    previous.sync_all()?;
                     return Ok(meta.len());
                 }
                 previous.read_exact(&mut b[..n])?;
@@ -902,7 +982,11 @@ fn resume_file(source: &Path, target: &Path) -> io::Result<u64> {
     }
     let mut output = fs::File::create_new(target)?;
     let copied = io::copy(&mut input, &mut output)?;
+    if copied != meta.len() {
+        return Err(io::Error::other("the file changed during the move"));
+    }
     output.set_permissions(meta.permissions())?;
+    output.set_modified(meta.modified()?)?;
     output.sync_all()?;
     Ok(copied)
 }
@@ -946,7 +1030,8 @@ mod tests {
         fs::write(dest.join("save"), b"old").unwrap();
         fs::write(dest.join("asset"), b"asset").unwrap();
         let epoch = std::time::UNIX_EPOCH;
-        fs::File::open(dest.join("asset"))
+        let reused = fs::File::open(dest.join("asset")).unwrap();
+        fs::File::open(source.join("asset"))
             .unwrap()
             .set_modified(epoch)
             .unwrap();
@@ -956,6 +1041,17 @@ mod tests {
             Ended::Finished
         );
         assert_eq!(control.done(), 12);
+        assert_eq!(
+            reused.metadata().unwrap().ino(),
+            fs::metadata(dest.join("asset")).unwrap().ino()
+        );
+        assert_eq!(
+            fs::metadata(source.join("save"))
+                .unwrap()
+                .modified()
+                .unwrap(),
+            fs::metadata(dest.join("save")).unwrap().modified().unwrap()
+        );
         assert_eq!(fs::read(dest.join("link")).unwrap(), b"abcd");
         assert_eq!(fs::read(dest.join("save")).unwrap(), b"new");
         assert_eq!(
@@ -967,6 +1063,16 @@ mod tests {
         );
         fs::remove_file(source.join("save")).unwrap();
         assert!(resume_tree(&source, &dest, &Control::new()).is_err());
+    }
+
+    #[test]
+    fn a_save_changed_mid_move_invalidates_the_copy() {
+        let temp = tempfile::tempdir().unwrap();
+        let save = temp.path().join("save");
+        fs::write(&save, b"old").unwrap();
+        let copied = SourceEntry::read(&save).unwrap();
+        fs::write(&save, b"new save").unwrap();
+        assert!(copied.verify().is_err());
     }
 
     /// A build of three files over four chunks of 16 bytes, one shared.

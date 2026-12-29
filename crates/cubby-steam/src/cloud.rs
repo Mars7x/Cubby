@@ -126,11 +126,28 @@ pub fn download(session: &Session, appid: u32, name: &str) -> Result<Vec<u8>> {
         .read_to_vec()
         .map_err(|err| Error::Network(err.to_string()))?;
     // Stored compressed: a ZIP of the one file.
-    let raw = answer.raw_file_size.unwrap_or(0);
-    if raw != 0 && raw != answer.file_size.unwrap_or(raw) && bytes.starts_with(b"PK\x03\x04") {
-        return crate::depot::unzip_one(&bytes);
+    decode_download(bytes, answer.file_size, answer.raw_file_size)
+}
+
+fn decode_download(bytes: Vec<u8>, stored: Option<u32>, raw: Option<u32>) -> Result<Vec<u8>> {
+    let data = if raw.is_some_and(|size| size != 0 && size != stored.unwrap_or(size))
+        && bytes.starts_with(b"PK\x03\x04")
+    {
+        crate::depot::unzip_one(&bytes)?
+    } else {
+        bytes
+    };
+    // Even a file listed without a checksum has a size in the download reply.
+    if raw
+        .filter(|size| *size != 0)
+        .or(stored)
+        .is_some_and(|size| size as usize != data.len())
+    {
+        return Err(Error::Protocol(
+            "Steam sent a save of the wrong size".into(),
+        ));
     }
-    Ok(bytes)
+    Ok(data)
 }
 
 /// Sends `files` (each its name in the cloud and its contents) up as one
@@ -303,7 +320,7 @@ pub struct Location {
 
 /// Where the app's saves are when it runs on Linux (`linux`) or through
 /// Proton: each save rule for that system, in Steam's order, moved by a
-/// root override for Linux if the app has one. None if it has no
+/// root override for this system if the app has one. None if it has no
 /// Auto-Cloud.
 pub fn locations(info: &crate::pics::AppInfo, linux: bool) -> Vec<Location> {
     let Some(ufs) = info.info.block("ufs") else {
@@ -436,6 +453,13 @@ mod tests {
         // The cloud names them as on every system.
         assert_eq!(linux.cloud_prefix, windows.cloud_prefix);
         assert_eq!(linux.pattern, "*.dat");
+    }
+
+    #[test]
+    fn incomplete_downloads_are_rejected_even_without_a_checksum() {
+        assert!(decode_download(vec![1], Some(2), None).is_err());
+        assert!(decode_download(vec![1], Some(1), Some(2)).is_err());
+        assert!(decode_download(vec![1], Some(1), Some(1)).is_ok());
     }
 
     #[test]

@@ -933,11 +933,10 @@ impl Service {
                 format!("couldn’t create {}: {err}", to.display()),
             )
         })?;
-        /// Another drive: a rename can't move it there.
-        const CROSS_DEVICE: i32 = 18;
-        match std::fs::rename(&from, &target) {
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        match renameat_with(CWD, &from, CWD, &target, RenameFlags::NOREPLACE) {
             Ok(()) => {}
-            Err(err) if err.raw_os_error() == Some(CROSS_DEVICE) => {
+            Err(rustix::io::Errno::XDEV) => {
                 let stage = MoveStage::new(to, id, &from);
                 let partial = stage
                     .prepare()
@@ -967,13 +966,16 @@ impl Service {
                         cubby_install::resume_tree(&from, &partial, control)
                     })
                     .map_err(|err| failed(err.0))?;
-                if ended == Ended::Stopped || self.jobs().get(id).is_none() {
+                if ended == Ended::Stopped || control.stopping() || self.jobs().get(id).is_none() {
                     return Ok(Ended::Stopped);
                 }
-                use rustix::fs::{CWD, RenameFlags, renameat_with};
                 renameat_with(CWD, &partial, CWD, &target, RenameFlags::NOREPLACE).map_err(
                     |err| Error::new(ErrorKind::Io, format!("couldn’t finish moving: {err}")),
                 )?;
+                // The new name must reach disk before we remove the original.
+                std::fs::File::open(to)
+                    .and_then(|dir| dir.sync_all())
+                    .map_err(|err| Error::new(ErrorKind::Io, format!("couldn’t sync move: {err}")))?;
                 stage.discard();
                 // The copy is whole: the library follows it first, so a
                 // failure removing the original can't lose the game.

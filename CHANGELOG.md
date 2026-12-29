@@ -16,9 +16,10 @@ What changed in Cubby, newest first.
 ### Fixed
 
 - Moving a game to another drive picks up where it stopped. Cubby checks each file before using the copy.
+- Moving a game keeps save dates and stops if Cubby detects a change or the new drive can’t keep every filename.
 - If Steam can’t confirm a cloud sync, Cubby asks before you play. Steam keeps its own record of the saves it downloads.
 - Cubby finds Steam saves even when it doesn’t recognise the first folder listed. It also follows Steam’s folder mappings for Windows games.
-- Cubby checks downloaded saves against Steam’s checksums when available.
+- Cubby checks downloaded saves against Steam’s sizes and checksums when available.
 - Cubby warns you if Steam reports a sign-in elsewhere while you’re starting a game.
 - Games that look in Steam’s usual Workshop folder can find Cubby’s downloads there when the folder is free.
 - You can scroll a page as soon as you switch tabs, even while it slides into place.
