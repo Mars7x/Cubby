@@ -49,7 +49,7 @@ both files as a release.
 
 | When this changes | Do this |
 | --- | --- |
-| `Cargo.lock` | Run `python3 scripts/sync-cargo-sources.py` |
+| `Cargo.lock` | Run `flatpak-sources`, a tool of Skaera's: `cargo install --git https://github.com/Mars7x/Skaera flatpak-sources` |
 | Skaera has a new release | Change its tag, twice, in `Cargo.toml`, run `cargo check`, then the line above |
 | The SDK's Rust | Set `rust-version` in `Cargo.toml` and `RUST` in `scripts/check-flatpak-rust.sh`, then run that script |
 | The `cef` crate, or a Chrome security release | Update the archive, checksum and `archive.json` in the `cef` module, for both processors. They must match the build the crate names |
