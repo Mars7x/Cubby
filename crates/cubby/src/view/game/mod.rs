@@ -29,7 +29,7 @@ use overview::overview;
 use saves::saves;
 use settings::settings_tab;
 use skaera::prelude::*;
-use skaera::widgets::navigation::breakpoints;
+use skaera::widgets::navigation::{FloatingRoom, breakpoints};
 use skaera::widgets::preferences::{column, column_width};
 use skaera::widgets::{
     Button, ButtonSize, MenuButton, ToolbarView, ViewSwitcher, ViewSwitcherBar, ViewSwitcherItem,
@@ -185,7 +185,8 @@ pub(super) fn page(
                                         .changes_only(),
                                     ),
                             ),
-                    ),
+                    )
+                    .child(FloatingRoom),
             )
             .rise(),
         )
@@ -195,8 +196,8 @@ pub(super) fn page(
                 .overlay(cubby.page_scroll.clone(), "page-scrollbar", theme),
         );
     // As every page: Skaera's toolbar view, its header on top and, narrow,
-    // the tabs along its foot, each casting the standard shadow over the
-    // page scrolled under it. Clear: the window's colour is under it, and
+    // the tabs floating over its foot. The header casts the standard shadow
+    // over the page scrolled under it. Clear: the window's colour is under it, and
     // the art's over that as it fades in (`root.rs`).
     let page = ToolbarView::new("game-page")
         .palette(theme)
@@ -204,7 +205,7 @@ pub(super) fn page(
         .content(body)
         .scroll(&cubby.page_scroll);
     let page = if tabs_at_foot {
-        page.bottom_bar(tabs(cubby, game, true, tab_theme, cx))
+        page.floating_bar(tabs(cubby, game, true, tab_theme, cx))
     } else {
         page
     };

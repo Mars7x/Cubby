@@ -3066,7 +3066,10 @@ fn a_friend_opens_your_chat_and_unread_messages_count(cx: &mut TestAppContext) {
     window.simulate_keystrokes("enter");
     window.run_until_parked();
     assert!(window.debug_bounds("toast").is_some());
-    // Escape in the field leaves the conversation.
+    // Escape takes the notice away, then leaves the conversation.
+    window.simulate_keystrokes("escape");
+    window.run_until_parked();
+    assert!(cubby.update(window, |cubby, _| cubby.chat_open()).is_some());
     window.simulate_keystrokes("escape");
     window.run_until_parked();
     assert_eq!(cubby.update(window, |cubby, _| cubby.chat_open()), None);

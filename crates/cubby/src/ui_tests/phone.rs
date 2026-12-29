@@ -471,7 +471,11 @@ fn about_and_shortcuts_fit_a_phone(cx: &mut TestAppContext) {
     click(window, "main-menu-menu-menu-shortcuts");
     assert!(cubby.update(window, |cubby, _| cubby.shortcuts.is_some()));
     assert_fits(window, "the keyboard shortcuts");
-    click(window, "shortcuts-close");
+    // A sheet has no close button.
+    assert!(window.debug_bounds("shortcuts-close").is_none());
+    window.simulate_keystrokes("escape");
+    window.run_until_parked();
+    assert!(cubby.update(window, |cubby, _| cubby.shortcuts.is_none()));
     go(window, "main-menu");
     click(window, "main-menu-menu-menu-about");
     assert!(cubby.update(window, |cubby, _| cubby.about.is_some()));

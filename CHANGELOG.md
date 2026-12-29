@@ -6,6 +6,8 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- On a phone a game's tabs float over its page in a pill.
+- Sideways swipes no longer scroll a page up or down.
 - The app icon has raised buttons and softer light.
 
 ## 2026.12.27
