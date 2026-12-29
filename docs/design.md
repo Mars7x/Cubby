@@ -140,7 +140,7 @@ checked for contrast, so they work over any art in dark and light:
 - The accent is the art's most colourful part, adjusted until it reads. Grey art
   gets Cubby's teal.
 - On a phone, Back and the tabs float over it in a lighter shade of the page's
-  colour, or in white in the light palette, so they stand out from it.
+  colour, or a deeper one in the light palette, so they stand out from it.
 
 ### Tabs
 

@@ -22,9 +22,8 @@ const TEAL: Rgb = srgb_hex(0x2a95a5);
 /// so rounding to 8 bits never takes a colour under it.
 const TEXT_CONTRAST: f32 = 7.;
 const CONTRAST: f32 = 4.6;
-/// How far what floats stands out from the dark page. The light one's is
-/// white.
-const FLOAT_CONTRAST: f32 = 1.5;
+/// How far what floats stands out from the page, dark and light.
+const FLOAT_CONTRAST: [f32; 2] = [1.5, 1.3];
 
 /// A game page's colours.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -66,9 +65,10 @@ impl GameColours {
     ///    label dark or white, whichever reads.
     /// 5. **The chosen tab:** the accent's tint, its text the accent pushed
     ///    further, or the page's text where that doesn't read.
-    /// 6. **What floats:** in the dark the page's colour, stepped lighter
-    ///    until it stands out from the page; white in the light. Its quiet
-    ///    text and chosen tab are worked out on it as the page's are.
+    /// 6. **What floats:** the page's colour, stepped lighter (dark) or deeper
+    ///    (light) until it stands out from the page. Its quiet text is worked
+    ///    out on it as the page's is, and its chosen tab is near the page's
+    ///    own colour.
     pub(crate) fn of(pixels: impl IntoIterator<Item = [u8; 3]>, light: bool) -> GameColours {
         let dark = !light;
         let mut sum = [0f32; 3];
@@ -181,16 +181,19 @@ impl GameColours {
         let tab_ink = ink_on(tab);
 
         // 6: what floats.
-        let mut float = [1.; 3];
-        if dark {
-            let mut float_l = top_l;
-            for _ in 0..40 {
-                float = colour(float_l, chroma, average.h);
-                if contrast(float, page.top) >= FLOAT_CONTRAST {
-                    break;
-                }
-                float_l += 0.01;
+        let (away, float_chroma) = if dark {
+            (0.01, chroma)
+        } else {
+            (-0.01, chroma * 1.4)
+        };
+        let mut float_l = top_l;
+        let mut float = page.top;
+        for _ in 0..40 {
+            if contrast(float, page.top) >= FLOAT_CONTRAST[usize::from(light)] {
+                break;
             }
+            float_l += away;
+            float = colour(float_l, float_chroma, average.h);
         }
         let mut float_muted = muted;
         for _ in 0..40 {
@@ -200,13 +203,8 @@ impl GameColours {
             muted_l += if dark { 0.01 } else { -0.01 };
             float_muted = colour(muted_l, 0.015, average.h);
         }
-        // Darker than what it's in, in the dark: lighter, no text would read
-        // on it.
-        let float_tab = if dark {
-            over(accent, 0.1, page.foot)
-        } else {
-            over(accent, tint, float)
-        };
+        // Back toward the page, where text reads best.
+        let float_tab = over(accent, 0.1, page.foot);
         let float_tab_ink = ink_on(float_tab);
 
         GameColours {
@@ -520,7 +518,7 @@ mod tests {
                 assert!(chosen >= 1.2, "chosen tab in the bar {chosen} {case}");
                 let stands_out = contrast(float, drawn(colours.top));
                 assert!(
-                    stands_out >= if light { 1.1 } else { 1.45 },
+                    stands_out >= if light { 1.25 } else { 1.45 },
                     "{stands_out} {case}"
                 );
             }
