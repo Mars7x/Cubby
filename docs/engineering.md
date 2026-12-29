@@ -271,7 +271,7 @@ portal first.
 ### Releasing
 
 A pushed tag such as `v2026.12.27` builds both downloads on GitHub and publishes them.
-Skaera's `scripts/release-notes.py` writes the page, from the release's entry in
+Skaera's `tools/release-notes` writes the page, from the release's entry in
 `CHANGELOG.md`: a first paragraph that sums it up, then `### Added`, `### Changed`,
 `### Removed` and `### Fixed`, `### Moving to this release` and `### Known problems`.
 Anything under another heading stays in the changelog. There's no release if the entry has
