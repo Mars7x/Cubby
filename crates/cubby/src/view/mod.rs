@@ -36,6 +36,8 @@ mod library;
 mod menu;
 pub(crate) mod motion;
 mod navigation;
+#[cfg(test)]
+mod nothing_custom;
 mod pages;
 mod parts;
 mod password_sign_in;
@@ -97,23 +99,5 @@ mod tests {
             }
         }
         assert!(found.is_empty(), "{found:#?}");
-    }
-
-    /// The views compose Skaera's widgets and draw no controls of their
-    /// own: `scripts/check-nothing-custom.sh` passes (it says what it
-    /// looks for, and the few kinds of drawing that are Cubby's own).
-    #[test]
-    fn views_draw_no_controls_of_their_own() {
-        let script = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../scripts/check-nothing-custom.sh");
-        let output = std::process::Command::new("sh")
-            .arg(&script)
-            .output()
-            .expect("the check runs");
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stdout)
-        );
     }
 }

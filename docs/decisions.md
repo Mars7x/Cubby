@@ -315,7 +315,7 @@ An install must never break a game:
 - A move points the library at the finished copy before deleting the original.
 - Removing a game deletes only the files its record lists.
 
-Cubby was called Skiff until December 2026. `scripts/move-from-skiff.sh` moves
+Cubby was called Skiff until December 2026. [A script](https://github.com/Mars7x/Cubby/blob/v2026.12.29/scripts/move-from-skiff.sh) moves
 Skiff's folders to Cubby's and leaves links under the old names, because the
 library, Wine and Steam remember full paths. Sign-ins can't move: the Secret
 portal gives each app its own key.

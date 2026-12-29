@@ -45,7 +45,7 @@ footer shadows come from `ToolbarView`.
 
 Only Cubby's own content is drawn by hand, and marked where it's drawn: the
 sign-in QR code, game art, the shop's web view and chat bubbles.
-`scripts/check-nothing-custom.sh`, run by `cargo test`, fails on anything else.
+A test, `crates/cubby/src/view/nothing_custom.rs`, fails on anything else.
 
 ## The window
 

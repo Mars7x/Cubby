@@ -44,23 +44,25 @@ To update, do the same with the new release.
 
 ### Build it yourself
 
-You also need `git`. Run:
+You also need `git`. Get Flathub's builder and the code:
 
 ```sh
+flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+flatpak install --user flathub org.flatpak.Builder
 git clone https://github.com/Mars7x/Cubby
 cd Cubby
-scripts/install-flatpak.sh
 ```
 
-This builds Cubby and adds it to your app grid, for your user only. The first
-time, it also downloads the build tools, so it takes a while.
-
-To update, get the new code and install again:
+Then build Cubby and add it to your app grid, for your user only:
 
 ```sh
-git pull
-scripts/install-flatpak.sh
+flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
+  --state-dir=target/flatpak-state --install-deps-from=flathub \
+  target/flatpak-build packaging/flatpak/io.github.Mars7x.Cubby.yml
 ```
+
+The first time, it also downloads the rest of the build tools, so it takes a while. To
+update, run `git pull`, then build it again.
 
 To uninstall:
 
@@ -70,13 +72,10 @@ flatpak uninstall io.github.Mars7x.Cubby
 
 ## Coming from Skiff
 
-Cubby used to be called Skiff. To bring over your games, saves and settings,
-install Cubby, close Skiff, then run:
-
-```sh
-scripts/move-from-skiff.sh
-flatpak uninstall io.github.Mars7x.Skiff
-```
+Cubby used to be called Skiff.
+[This script](https://github.com/Mars7x/Cubby/blob/v2026.12.29/scripts/move-from-skiff.sh)
+brings over your games, saves and settings. Install Cubby, close Skiff, then run it.
+Afterwards, remove Skiff with `flatpak uninstall io.github.Mars7x.Skiff`.
 
 Nothing is downloaded again. You sign in to Epic and Steam again once.
 

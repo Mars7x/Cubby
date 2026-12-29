@@ -18,11 +18,13 @@ it. The reasons behind the larger choices are in [Decisions](decisions.md).
 Cubby runs only as a Flatpak. Build and install it with:
 
 ```sh
-scripts/install-flatpak.sh
+flatpak run org.flatpak.Builder --user --install --force-clean --disable-rofiles-fuse \
+  --state-dir=target/flatpak-state --install-deps-from=flathub \
+  target/flatpak-build packaging/flatpak/io.github.Mars7x.Cubby.yml
 flatpak run io.github.Mars7x.Cubby
 ```
 
-[The packaging page](../packaging/flatpak/README.md) has the steps by hand, and
+[The packaging page](../packaging/flatpak/README.md) says how to get the builder, and
 what to update when.
 
 To run the tests outside the Flatpak you need:
@@ -52,7 +54,7 @@ skaera-decode = { path = "../skaera/crates/skaera-decode" }
 | `cargo test --locked -p cubby --features ui-tests` | The real window, on Skaera's test platform |
 | `cargo test -p cubbyd --no-default-features` | The service with no Epic or Steam |
 | `cargo test -p cubby-epic -- --ignored` | Reaches Epic, which refuses a made-up code |
-| `scripts/check-flatpak-rust.sh` | The code builds with the Flatpak SDK's Rust |
+| `CARGO_TARGET_DIR=target/flatpak-rust cargo +1.98.0 check --workspace --all-targets --locked` | The code builds with the Flatpak SDK's Rust |
 
 Signing in, installing and playing are checked by hand in the installed Flatpak.
 
@@ -90,7 +92,6 @@ After `flatpak run io.github.Mars7x.Cubby`:
 | `crates/` | The code, one crate per part |
 | `data/` | The desktop file, app store description and icon |
 | `packaging/flatpak/` | The Flatpak manifest |
-| `scripts/` | Building the Flatpak, and checks |
 
 ### Processes
 
