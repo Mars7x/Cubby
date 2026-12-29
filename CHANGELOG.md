@@ -6,7 +6,7 @@ What changed in Cubby, newest first.
 
 ### Changed
 
-- On a phone a game's tabs float over its page in a pill.
+- On a phone a game’s tabs float over its page in a pill.
 - Sideways swipes no longer scroll a page up or down.
 - The app icon has raised buttons and softer light.
 
@@ -14,10 +14,10 @@ What changed in Cubby, newest first.
 
 - Cubby fits a screen 360 points wide. It ran off the edge.
 - Adding a Flatpak game says in the dialog what Cubby needs to be allowed first. It said there were none, and why only for a moment.
-- A game's store shows under its cover only when your games are from more than one.
-- On a phone a banner's button goes under its words, which had almost no room beside it.
-- On a phone the foot of a game's page fades to the game's colour. It faded to black.
-- A game's page opens in its game's colours. It opened grey and turned to them later.
+- A game’s store shows under its cover only when your games are from more than one.
+- On a phone a banner’s button goes under its words, which had almost no room beside it.
+- On a phone the foot of a game’s page fades to the game’s colour. It faded to black.
+- A game’s page opens in its game’s colours. It opened grey and turned to them later.
 - Going back to the tab just left always slides the highlight there. It could jump.
 
 ## 2026.12.27
