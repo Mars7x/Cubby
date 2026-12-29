@@ -6,6 +6,8 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- Floating tabs pick up a little colour from the page. A pale highlight follows the tab you choose.
+
 - Search and banners open without slowing the rest of the window.
 - On a phone the buttons at the top are round: Back and the menu are circles, and those side by side share a pill.
 - On a phone a game’s Back button and tabs stand out from its page, in another shade of its colour.
