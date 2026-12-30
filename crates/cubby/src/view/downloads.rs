@@ -243,14 +243,13 @@ pub(super) fn header_actions(
         .map(|preferences| preferences.speed_limit);
     let handle = cubby.store.clone();
     let phone = cubby.phone();
-    let palette = super::parts::header_palette(phone, theme);
     let check = check_updates(
         &handle,
         store.updates_check(),
         narrow,
         phone,
         "check-updates",
-        &palette,
+        theme,
     )
     .into_any_element();
     let limit = limit.map(|limit| {
@@ -264,14 +263,14 @@ pub(super) fn header_actions(
             .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
             .menu_label("Download speed limit")
             .min_width(220.)
-            .palette(&palette)
+            .palette(theme)
             .open(cubby.menu_open_from("downloads-limit"))
             .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
                 cubby.toggle_menu_button("downloads-limit", *open, cx)
             }));
         if narrow {
             let button = button.icon("gauge").label("Download speed limit");
-            if phone { button.in_pill() } else { button }
+            if phone { button.mobile_header() } else { button }
         } else {
             button
                 .label(label)
@@ -283,14 +282,14 @@ pub(super) fn header_actions(
         let button = if narrow {
             let button = Button::new("pause-all");
             if phone {
-                button.in_pill()
+                button.mobile_header()
             } else {
                 button.flat()
             }
             .size(ButtonSize::Icon)
             .icon("pause")
             .label("Pause all")
-            .build(&palette)
+            .build(theme)
         } else {
             Button::new("pause-all")
                 .size(ButtonSize::Small)
@@ -310,13 +309,13 @@ pub(super) fn header_actions(
             .into_any_element()
     });
     let buttons = [check].into_iter().chain(limit).chain(pause);
-    super::parts::side_by_side("downloads-buttons", phone, theme, buttons)
+    super::parts::side_by_side("downloads-buttons", phone, buttons)
 }
 
 /// "Check for updates": asks every store now, rather than at its hourly
 /// check, saying "Checking…" until they've answered and "Up to date" for a
-/// moment if nothing has an update. As an icon when `narrow`, in a header's
-/// pill on a `phone`.
+/// moment if nothing has an update. As an icon when `narrow`, with press
+/// feedback on a `phone`.
 fn check_updates(
     handle: &Entity<Store>,
     check: UpdatesCheck,
@@ -333,7 +332,7 @@ fn check_updates(
     let button = if narrow {
         let button = Button::new(id);
         if phone {
-            button.in_pill()
+            button.mobile_header()
         } else {
             button.flat()
         }

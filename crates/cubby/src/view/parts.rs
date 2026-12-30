@@ -4,7 +4,7 @@
 
 use crate::theme::Theme;
 use skaera::prelude::*;
-use skaera::widgets::{Button, ButtonPill, ButtonSize, StatusPage};
+use skaera::widgets::{Button, ButtonSize, HeaderBar, StatusPage};
 use skaera::{AnyElement, Hsla, SharedString};
 
 /// An icon from `assets/icons` (or the widgets' own), `size` points square,
@@ -13,11 +13,10 @@ pub(crate) fn icon(name: impl Into<SharedString>, size: f32, colour: Hsla) -> im
     skaera::widgets::icon(name, size).text_color(colour)
 }
 
-/// Back at a header's start: on a phone a circle over the page
-/// (`Button::floating`), as every button alone at its side there.
+/// Back at the start of a page header.
 pub(crate) fn back(id: &'static str, phone: bool, theme: &Theme) -> skaera::Stateful<skaera::Div> {
     let back = Button::new(id);
-    if phone { back.floating() } else { back.flat() }
+    if phone { back.mobile_header() } else { back.flat() }
         .size(ButtonSize::Icon)
         .icon("back")
         .label("Back")
@@ -26,30 +25,14 @@ pub(crate) fn back(id: &'static str, phone: bool, theme: &Theme) -> skaera::Stat
         .debug_selector(move || id.into())
 }
 
-/// The palette of a header's buttons that sit side by side, which on a phone
-/// share a pill ([`side_by_side`]).
-pub(crate) fn header_palette(phone: bool, theme: &Theme) -> Theme {
-    if phone {
-        skaera::widgets::navigation::floating_palette(theme)
-    } else {
-        theme.clone()
-    }
-}
-
-/// Buttons side by side in a header, built in [`header_palette`]: in one pill
-/// on a phone.
+/// Actions at the end of a page header.
 pub(crate) fn side_by_side(
     id: &'static str,
     phone: bool,
-    theme: &Theme,
     buttons: impl IntoIterator<Item = AnyElement>,
 ) -> AnyElement {
     if phone {
-        return buttons
-            .into_iter()
-            .fold(ButtonPill::new(id), ButtonPill::button)
-            .build(theme)
-            .into_any_element();
+        return HeaderBar::actions(id, buttons).into_any_element();
     }
     skaera::div()
         .flex()

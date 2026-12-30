@@ -451,7 +451,7 @@ fn main_menu(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEl
             cubby.toggle_menu_button("main-menu", *open, cx)
         }));
     if cubby.phone() {
-        return button.floating().into_any_element();
+        return button.mobile_header().into_any_element();
     }
     button.into_any_element()
 }

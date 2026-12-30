@@ -236,15 +236,13 @@ fn header(
             }
         })
         .when(library, |header| {
-            let palette = super::parts::header_palette(phone, theme);
             let round = |button: Button| match phone {
-                true => button.in_pill(),
+                true => button.mobile_header(),
                 false => button.flat(),
             };
             header.end(super::parts::side_by_side(
                 "library-buttons",
                 phone,
-                theme,
                 [
                     // Lit while the search row is open, as Jellyfiche's; a second
                     // press closes it.
@@ -254,7 +252,7 @@ fn header(
                         .label("Search")
                         .shortcut("ctrl-f")
                         .chosen(searching)
-                        .build(&palette)
+                        .build(theme)
                         .debug_selector(|| "search".into())
                         .aria_toggled(if searching {
                             skaera::Toggled::True
@@ -284,18 +282,18 @@ fn header(
                             .label("Sort")
                             .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
                             .min_width(220.)
-                            .palette(&palette)
+                            .palette(theme)
                             .open(cubby.menu_open_from("sort"))
                             .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
                                 cubby.toggle_menu_button("sort", *open, cx)
                             }));
-                        if phone { sort.in_pill() } else { sort }.into_any_element()
+                        if phone { sort.mobile_header() } else { sort }.into_any_element()
                     },
                     round(Button::new("add-game"))
                         .size(ButtonSize::Icon)
                         .icon("plus")
                         .label("Add game")
-                        .build(&palette)
+                        .build(theme)
                         .debug_selector(|| "add-game".into())
                         .on_click(cx.listener(|cubby, _, window, cx| cubby.add_game(window, cx)))
                         .into_any_element(),

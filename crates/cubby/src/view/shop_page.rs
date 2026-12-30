@@ -956,7 +956,6 @@ pub(super) fn navigation(
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> impl IntoElement {
-    let palette = super::parts::header_palette(phone, theme);
     let page = web.map(|web| web.read(cx).page.clone()).unwrap_or_default();
     let button = |id: &'static str,
                   icon: &'static str,
@@ -965,7 +964,7 @@ pub(super) fn navigation(
                   can: bool| {
         let button = skaera::widgets::Button::new(id);
         if phone {
-            button.in_pill()
+            button.mobile_header()
         } else {
             button.flat()
         }
@@ -974,7 +973,7 @@ pub(super) fn navigation(
         .label(label)
         .when_some(keys, skaera::widgets::Button::shortcut)
         .disabled(!can)
-        .build(&palette)
+        .build(theme)
         .debug_selector(move || id.into())
     };
     let header_stop = cubby.stops.get(HEADER, cx);
@@ -1007,7 +1006,7 @@ pub(super) fn navigation(
         .into_iter()
         .chain([forward, reload])
         .map(IntoElement::into_any_element);
-    super::parts::side_by_side("store-buttons", phone, theme, buttons)
+    super::parts::side_by_side("store-buttons", phone, buttons)
 }
 
 #[cfg(test)]

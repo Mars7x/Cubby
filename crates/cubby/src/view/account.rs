@@ -135,7 +135,7 @@ pub(super) fn account_button(
     let dot = connected.then(|| super::status::presence(status));
     let button = MenuButton::new("account");
     let button = match cubby.phone() {
-        true => button.floating(),
+        true => button.mobile_header(),
         false => button,
     };
     Some(

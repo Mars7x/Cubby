@@ -6,13 +6,12 @@ What changed in Cubby, newest first.
 
 ### Changed
 
-- Floating controls and menus pick up colour from the page. Switches stretch as they slide.
+- At phone width the top buttons sit directly on the page and light up when pressed. Menus pick up colour from the page. Switches stretch as they slide.
 
 - Floating tabs pick up a little colour from the page. The highlight stays translucent as the pointer moves over the tabs.
 
 - Search and banners open without slowing the rest of the window.
-- On a phone the buttons at the top are round: Back and the menu are circles, and those side by side share a pill.
-- On a phone a game’s Back button and tabs stand out from its page, in another shade of its colour.
+- On a phone a game’s tabs stand out from its page, in another shade of its colour.
 - On a phone a game’s tabs float over its page in a pill.
 - Sideways swipes no longer scroll a page up or down.
 - The app icon has raised buttons and softer light.
