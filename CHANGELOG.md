@@ -2,6 +2,12 @@
 
 What changed in Cubby, newest first.
 
+## 2026.12.30
+
+### Fixed
+
+- On phones, content behind floating tabs can extend to the bottom of the screen.
+
 ## 2026.12.29
 
 ### Changed
