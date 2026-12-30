@@ -10,6 +10,7 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- Switching back to a tab quickly keeps rows and tiles moving individually.
 - On phones, content behind floating tabs can extend to the bottom of the screen.
 
 ## 2026.12.29
