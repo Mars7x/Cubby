@@ -6,7 +6,7 @@ What changed in Cubby, newest first.
 
 ### Changed
 
-- Floating tabs pick up a little colour from the page. A pale highlight follows the tab you choose.
+- Floating tabs pick up a little colour from the page. The highlight stays translucent as the pointer moves over the tabs.
 
 - Search and banners open without slowing the rest of the window.
 - On a phone the buttons at the top are round: Back and the menu are circles, and those side by side share a pill.
