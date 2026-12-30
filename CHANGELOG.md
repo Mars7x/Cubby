@@ -4,6 +4,10 @@ What changed in Cubby, newest first.
 
 ## 2026.12.30
 
+### Changed
+
+- Settings tabs sit in the title bar on desktop and stay at the bottom on phones.
+
 ### Fixed
 
 - On phones, content behind floating tabs can extend to the bottom of the screen.
