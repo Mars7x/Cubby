@@ -10,6 +10,7 @@ What changed in Cubby, newest first.
 
 ### Fixed
 
+- Flat mobile toolbar buttons show a rounded rectangle under the pointer and keep their separate press feedback.
 - Switching back to a tab quickly keeps rows and tiles moving individually.
 - On phones, content behind floating tabs can extend to the bottom of the screen.
 
