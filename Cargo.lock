@@ -496,7 +496,7 @@ checksum = "3ded4057c258ba199e2d26386d3af3780957ecaee6c4ef4041c6b4b8b97c0b06"
 [[package]]
 name = "blade-graphics"
 version = "0.7.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "ash",
  "ash-window",
@@ -519,7 +519,7 @@ dependencies = [
 [[package]]
 name = "blade-macros"
 version = "0.3.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -529,7 +529,7 @@ dependencies = [
 [[package]]
 name = "blade-util"
 version = "0.3.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "blade-graphics",
  "bytemuck",
@@ -981,7 +981,7 @@ dependencies = [
 [[package]]
 name = "cosmic-text"
 version = "0.19.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "bitflags 2.13.2",
  "fontdb",
@@ -2209,7 +2209,7 @@ dependencies = [
 [[package]]
 name = "kbvm"
 version = "0.2.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "arrayvec",
  "bstr",
@@ -3573,8 +3573,8 @@ checksum = "33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256"
 
 [[package]]
 name = "skaera"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "skaera-core",
  "skaera-ios",
@@ -3585,8 +3585,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-core"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "accesskit",
  "anyhow",
@@ -3626,8 +3626,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-decode"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "bytemuck",
  "half",
@@ -3649,8 +3649,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-ios"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "anyhow",
  "async-task",
@@ -3667,8 +3667,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-macros"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -3677,8 +3677,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-portal"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "futures-lite",
  "zbus 5.19.1",
@@ -3686,8 +3686,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-render"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "anyhow",
  "blade-graphics",
@@ -3704,8 +3704,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-wayland"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -3735,8 +3735,8 @@ dependencies = [
 
 [[package]]
 name = "skaera-widgets"
-version = "0.2.24"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+version = "0.2.25"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "futures-lite",
  "jiff",
@@ -3932,7 +3932,7 @@ dependencies = [
 [[package]]
 name = "taffy"
 version = "0.9.0"
-source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.24#ded945068056453555eb80f3032f7a0ca038cba1"
+source = "git+https://github.com/Mars7x/Skaera?tag=v0.2.25#d6b47f3773578969bf37e3aa93a9551ad80e7d6a"
 dependencies = [
  "arrayvec",
  "grid",
