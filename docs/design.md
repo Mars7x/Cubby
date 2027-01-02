@@ -25,7 +25,7 @@ This page covers only what is Cubby's own.
 
 ## Highlights and labels
 
-Use Skaera’s translucent highlights over store colours, artwork and the glass
+Use Skaera’s translucent highlights over store colours, artwork and the solid
 account menu. Keep game source labels and discounts in pill-shaped tags.
 
 ## Principles
@@ -304,7 +304,7 @@ asks.
 | A "Continue playing" shelf | The grid stays clean |
 | Counts beside sidebar places | Noise when nothing needs doing |
 | Filter buttons over the library | Installed games come first instead |
-| Frosted glass, and art blurred behind a page | The flat colour reads cleaner, and blur is slow on some computers |
+| Backdrop blur outside floating tab pills | Solid surfaces keep menus and controls legible over artwork |
 | Friends as a panel from a header button | Chat needs room |
 | Shops as links to the browser | The store shows inside Cubby |
 | A sidebar floating over the page | It's flush, or a page of its own |

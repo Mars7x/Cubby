@@ -145,7 +145,12 @@ pub(super) fn account_button(
             .palette(theme)
             .open(cubby.account_open)
             .on_toggle(cx.listener(|cubby, open: &bool, _, cx| cubby.toggle_account(*open, cx)))
-            .popover(card(cubby, &accounts, &theme.on_glass(), cx)),
+            .popover(card(
+                cubby,
+                &accounts,
+                &theme.raised().translucent_highlights(),
+                cx,
+            )),
     )
 }
 
@@ -248,7 +253,6 @@ fn card(
                 Some(crate::store::ProfileState::Known(profile)) => profile.picture.clone(),
                 _ => None,
             };
-            // Let the glass show through the row highlight.
             ActionRow::new(format!("Your {short} profile"))
                 .id(key)
                 .inset(true)

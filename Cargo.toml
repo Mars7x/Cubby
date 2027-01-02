@@ -3,7 +3,7 @@ members = ["crates/cubby-core", "crates/cubby-proto", "crates/cubby-epic", "crat
 resolver = "3"
 
 [workspace.package]
-version = "2027.1.1"
+version = "2027.1.2"
 edition = "2024"
 rust-version = "1.98"
 license = "MIT OR Apache-2.0"
@@ -28,10 +28,10 @@ tempfile = "3"
 # docs/decisions.md, 0003. Its widgets (`skaera::widgets`)
 # hold the design tokens (Cubby's `Theme`), motion, press fills, icons and
 # the typeface.
-skaera = { git = "https://github.com/Mars7x/Skaera", tag = "v0.3.11" }
+skaera = { git = "https://github.com/Mars7x/Skaera", tag = "v0.3.12" }
 # Skaera's picture decoders and their sandboxed workers, with no UI: the
 # daemon decodes the icons and covers it puts in the app grid through them.
-skaera-decode = { git = "https://github.com/Mars7x/Skaera", tag = "v0.3.11" }
+skaera-decode = { git = "https://github.com/Mars7x/Skaera", tag = "v0.3.12" }
 async-channel = "2"
 # The portal crate Skaera itself uses, for the window's portals (background,
 # app grid, documents, restarting the Flatpak).
