@@ -6,6 +6,7 @@ dialogs, switches, type, motion timings) are in
 [Skaera's design guidelines](https://github.com/Mars7x/Skaera/blob/main/docs/hig.md).
 This page covers only what is Cubby's own.
 
+- [Highlights and labels](#highlights-and-labels)
 - [Principles](#principles)
 - [The window](#the-window)
 - [The library](#the-library)
@@ -21,6 +22,11 @@ This page covers only what is Cubby's own.
 - [Keyboard and touch](#keyboard-and-touch)
 - [Accessibility](#accessibility)
 - [Ruled out](#ruled-out)
+
+## Highlights and labels
+
+Use Skaera’s translucent highlights over store colours, artwork and the glass
+account menu. Keep game source labels and discounts in pill-shaped tags.
 
 ## Principles
 
@@ -71,7 +77,7 @@ The smallest window is 360 by 294 points.
 | --- | --- |
 | 600 points | The sidebar becomes a page of its own, and a place opens over it with Back |
 | 550 points of page | A game's tabs move to a bar at the foot |
-| A phone's width | The buttons at the top become circles and pills, covers go two across, a game's cover shrinks to 112 by 168, dialogs become sheets |
+| A phone's width | Toolbar highlights keep their desktop corners, covers go two across, a game's cover shrinks to 112 by 168, dialogs become sheets |
 
 A conversation opens over the friends list when the two don't fit side by side.
 
