@@ -570,7 +570,6 @@ fn title_row(
         // While it runs, Play becomes Stop (option AG), in plain fill.
         let (id, store) = (game.id.clone(), cubby.store.clone());
         Button::new("stop")
-            .pill()
             .icon("stop")
             .label("Stop")
             .build(theme)
@@ -582,7 +581,6 @@ fn title_row(
         // its job takes this place (`job_action`), then Play comes back.
         let (id, store) = (game.id.clone(), cubby.store.clone());
         Button::new("update")
-            .pill()
             .primary()
             .icon("download")
             .label("Update")
@@ -608,7 +606,6 @@ fn title_row(
             .on_click(cx.listener(|cubby, _, _, cx| cubby.play(cx)))
     } else {
         Button::new("install")
-            .pill()
             .primary()
             .icon("download")
             .label("Install")
