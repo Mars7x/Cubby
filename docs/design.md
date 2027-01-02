@@ -57,6 +57,9 @@ owns the hit target, focus and press feedback around each picture.
 
 - Library covers use `PictureCard`. Cubby supplies artwork, job progress and
   the status line. Compact thumbnails share one size-based crop.
+- The line between local and cloud saves is part of a sync diagram. Its colour
+  conveys sync status. Keep that treatment local to the diagram and use
+  Skaera separators between ordinary rows.
 - Use `ScrolledWindow` for the sidebar, profile, game, drive picker and
   Flatpak list. The library's virtual grid, Wishlist and Downloads share the
   page overlay so switching between them keeps a single scroll indicator.
