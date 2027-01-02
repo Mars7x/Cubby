@@ -523,8 +523,8 @@ fn title_row(
             .install
             .installation()
             .is_some_and(|installation| installation.update.is_some());
-    // The page's main action, in whichever of its forms, is a capsule. The
-    // keyboard stays on it as it changes.
+    // Only Play and Starting use the launch pill. Keep keyboard focus on
+    // the same action as its label and shape change.
     let main = cubby.stops.get(super::pages::MAIN_ACTION, cx);
     let action = if installed && running {
         // While it runs, Play becomes Stop (option AG), in plain fill.
