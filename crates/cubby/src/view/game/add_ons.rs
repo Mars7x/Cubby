@@ -137,7 +137,7 @@ pub(super) fn add_ons(
                     ))
                     .size(ButtonSize::Small)
                     .label(if has { "Remove" } else { "Install" })
-                    .build(theme)
+                    .build(&theme.on_card_button())
                     .debug_selector(move || format!("add-on-{index}"))
                     .on_click(move |_, _, cx| {
                         let request = request.clone();

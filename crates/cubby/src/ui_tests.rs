@@ -1299,6 +1299,37 @@ fn add_game_offers_a_flatpak_or_a_program(cx: &mut TestAppContext) {
 }
 
 #[skaera::test]
+fn flatpak_picker_scrolls_only_when_it_needs_to(cx: &mut TestAppContext) {
+    let (cubby, window) = open(cx, library());
+    let mut present = |count| {
+        let list = (0..count)
+            .map(|i| cubby_proto::Flatpak {
+                app: format!("games.Game{i}"),
+                name: format!("Game {i}"),
+                icon: None,
+                added: false,
+            })
+            .collect();
+        cubby.update(window, |cubby, cx| cubby.test_flatpak_list(list, cx));
+        window.run_until_parked();
+        // The overlay uses the range measured at the preceding layout.
+        window.update(|window, _| window.refresh());
+        window.run_until_parked();
+        (
+            window.debug_bounds("flatpak-list").unwrap().size.height,
+            window.debug_bounds("flatpak-list-scrollbar").is_some(),
+        )
+    };
+    let (short, bar) = present(1);
+    assert!(short > skaera::px(0.) && short < skaera::px(360.) && !bar);
+    let (long, bar) = present(20);
+    assert!(
+        long > short && long <= skaera::px(360.) && bar,
+        "{long:?} {bar}"
+    );
+}
+
+#[skaera::test]
 fn local_shows_only_once_there_are_local_games(cx: &mut TestAppContext) {
     let (_cubby, window) = open(cx, vec![game(Source::Epic, "alpha", true)]);
     assert!(window.debug_bounds("place-Local").is_none());
@@ -1711,6 +1742,10 @@ fn signing_in_with_a_password_or_qr_code_follows_what_the_service_asks(cx: &mut 
     assert_eq!(shows(window), Some("form"));
     assert!(window.debug_bounds("sign-in-name").is_some());
     assert!(window.debug_bounds("sign-in-password").is_some());
+    let submit = window.debug_bounds("send-password").unwrap();
+    let cancel = window.debug_bounds("password-sign-in-cancel").unwrap();
+    assert_eq!(submit.top(), cancel.top());
+    assert!(submit.bottom() <= window.debug_bounds("sign-in-name").unwrap().top());
     // The QR code the service gives is drawn; the form stays.
     sign_in_event(
         &cubby,
@@ -1721,6 +1756,7 @@ fn signing_in_with_a_password_or_qr_code_follows_what_the_service_asks(cx: &mut 
     // Steam Guard: approval in the app, or a code instead.
     sign_in_event(&cubby, window, SignInStep::NeedsApproval { or_code: true });
     assert_eq!(shows(window), Some("approval"));
+    assert!(window.debug_bounds("send-password").is_none());
     click(window, "use-a-code");
     assert_eq!(shows(window), Some("code"));
     assert!(window.debug_bounds("sign-in-code").is_some());
@@ -2296,7 +2332,7 @@ fn install_asks_where_with_each_drives_room(cx: &mut TestAppContext) {
         "install-drive-0",
         "install-drive-1",
         "confirm-install",
-        "install-close",
+        "install-cancel",
     ] {
         assert!(window.debug_bounds(part).is_some(), "{part}");
     }
@@ -2670,7 +2706,7 @@ fn the_install_dialog_fits_a_short_window(cx: &mut TestAppContext) {
     window.update(|window, _| window.refresh());
     window.run_until_parked();
     let height = skaera::px(560.);
-    for part in ["install", "confirm-install", "install-close"] {
+    for part in ["install", "confirm-install", "install-cancel"] {
         let bounds = window
             .debug_bounds(part)
             .unwrap_or_else(|| panic!("{part}"));
@@ -3449,14 +3485,14 @@ fn the_install_dialog_is_centred_as_it_opens_grows_and_resizes(cx: &mut TestAppC
     window.simulate_resize(skaera::size(skaera::px(1000.), skaera::px(700.)));
     window.run_until_parked();
     centred(window);
-    // The middle lies between the heading and Install, the dialog's toolbar
-    // view's bars, and in a short window scrolls between them.
+    // The drive list scrolls below the fixed header actions.
     let fits = |window: &mut VisualTestContext| {
         let dialog = window.debug_bounds("install").unwrap();
         let body = window.debug_bounds("install-body").unwrap();
         let install = window.debug_bounds("confirm-install").unwrap();
         assert!(body.size.height > skaera::px(40.), "{body:?}");
-        assert!(body.bottom() <= install.top());
+        assert!(install.bottom() <= body.top());
+        assert!(body.bottom() <= dialog.bottom());
         assert!(install.bottom() <= dialog.bottom());
     };
     fits(window);

@@ -17,11 +17,9 @@ use cubby_core::{
 };
 use skaera::prelude::*;
 use skaera::widgets::collections::drop_glow;
-use skaera::widgets::preferences::column_width;
+
 use skaera::widgets::{ActionRow, StatusPage};
-use skaera::widgets::{
-    Button, ButtonSize, MenuButton, PreferencesGroup, ProgressRow, ProgressState,
-};
+use skaera::widgets::{Button, ButtonSize, PreferencesGroup, ProgressRow, ProgressState};
 use skaera::{
     AnyElement, Context, Entity, FontWeight, ImageSource, ObjectFit, SharedString, div, img, px,
 };
@@ -180,45 +178,30 @@ pub(super) fn body(
         queue_sections.rows().next(),
         finished_sections.rows().next(),
     );
-    div()
-        .id("downloads")
-        .debug_selector(|| "downloads".into())
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&cubby.page_scroll)
-        // The pages' centred content column, with the header's title lined
-        // up with it.
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(
-            div()
-                .w(px(column_width(page_width)))
-                .pt(px(size::PAGE_TOP))
-                .pb(px(size::PAGE_BOTTOM))
-                .flex()
-                .flex_col()
-                .gap(px(size::SECTION_GAP))
-                .children(banner)
-                .children(updates_section(&updates, &handle, theme))
-                .children(queue_section.map(|row| {
-                    let count = games(queued.len().max(1));
-                    super::motion::gap(&row, section("Up next", count, None, queued, theme))
-                }))
-                .children(finished_section.map(|row| {
-                    super::motion::gap(
-                        &row,
-                        section(
-                            "Finished",
-                            String::new(),
-                            Some(clear.into_any_element()),
-                            finished,
-                            theme,
-                        ),
-                    )
-                })),
-        )
-        .into_any_element()
+    super::parts::page(
+        "downloads",
+        &cubby.page_scroll,
+        super::parts::column(page_width)
+            .children(banner)
+            .children(updates_section(&updates, &handle, theme))
+            .children(queue_section.map(|row| {
+                let count = games(queued.len().max(1));
+                super::motion::gap(&row, section("Up next", count, None, queued, theme))
+            }))
+            .children(finished_section.map(|row| {
+                super::motion::gap(
+                    &row,
+                    section(
+                        "Finished",
+                        String::new(),
+                        Some(clear.into_any_element()),
+                        finished,
+                        theme,
+                    ),
+                )
+            })),
+    )
+    .into_any_element()
 }
 
 /// The header's right-hand side on this page: the speed limit and Pause all,
@@ -259,18 +242,18 @@ pub(super) fn header_actions(
             None => "Limit: none".to_owned(),
             Some(_) => format!("Limit: {}", speed_limit_label(limit)),
         };
-        let button = MenuButton::new("downloads-limit")
+        let button = super::menu::button("downloads-limit", cubby, cx)
             .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
             .menu_label("Download speed limit")
             .min_width(220.)
-            .palette(theme)
-            .open(cubby.menu_open_from("downloads-limit"))
-            .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-                cubby.toggle_menu_button("downloads-limit", *open, cx)
-            }));
+            .palette(theme);
         if narrow {
             let button = button.icon("gauge").label("Download speed limit");
-            if phone { button.mobile_header() } else { button }
+            if phone {
+                button.mobile_header()
+            } else {
+                button
+            }
         } else {
             button
                 .label(label)

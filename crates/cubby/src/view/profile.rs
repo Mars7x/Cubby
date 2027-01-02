@@ -105,7 +105,7 @@ fn header(cubby: &Cubby, first: bool, theme: &Theme, cx: &mut Context<'_, Cubby>
         .start_buttons(false)
         .gap(px(8.))
         .back(
-            super::parts::back("profile-back", cubby.phone(), theme)
+            super::parts::back("profile-back", cubby.phone(), theme, cx)
                 .when(first, |back| {
                     back.track_focus(&cubby.stops.get(super::pages::PROFILE_FIRST, cx))
                 })
@@ -130,42 +130,31 @@ fn page(
     theme: &Theme,
 ) -> AnyElement {
     // The scrolling column, with the overlay scrollbar, as every page has.
-    let body = div()
-        .flex_1()
-        .min_h_0()
-        .relative()
-        .child(
-            super::motion::appear(
-                // Another profile, or a game on one, comes in rising.
-                SharedString::from(format!("{id}-page")),
-                (id, cubby.profile.as_ref().map(|person| person.id.clone())),
-                div()
-                    .id(SharedString::from(format!("{id}-scroll")))
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&cubby.page_scroll)
-                    .child(
-                        div()
-                            .w(px(page_width))
-                            .pt(px(8.))
-                            .pb(px(size::PAGE_BOTTOM))
-                            .flex()
-                            .flex_col()
-                            .items_center()
-                            .child(
-                                skaera::widgets::preferences::column(column)
-                                    .gap(px(24.))
-                                    .children(children),
-                            ),
-                    ),
-            )
-            .rise(),
+    let body = div().flex_1().min_h_0().relative().child(
+        super::motion::appear(
+            // Another profile, or a game on one, comes in rising.
+            SharedString::from(format!("{id}-page")),
+            (id, cubby.profile.as_ref().map(|person| person.id.clone())),
+            skaera::widgets::ScrolledWindow::new("profile", &cubby.page_scroll, &cubby.page_bar)
+                .shadows(false, false)
+                .child(
+                    div()
+                        .w(px(page_width))
+                        .pt(px(8.))
+                        .pb(px(size::PAGE_BOTTOM))
+                        .flex()
+                        .flex_col()
+                        .items_center()
+                        .child(
+                            skaera::widgets::preferences::column(column)
+                                .gap(px(24.))
+                                .children(children),
+                        ),
+                )
+                .build(theme),
         )
-        .children(
-            cubby
-                .page_bar
-                .overlay(cubby.page_scroll.clone(), "profile-scrollbar", theme),
-        );
+        .rise(),
+    );
     // As every page: Skaera's toolbar view, its header on top casting the
     // standard shadow over the column once it has scrolled. Clear, over the
     // window's colour, as the library is.
@@ -553,7 +542,7 @@ fn game_row(
         )
         .w(px(44.))
         .h(px(58.))
-        .rounded(px(8.))
+        .rounded(crate::view::parts::artwork_radius(44.))
         .flex_none()
         .object_fit(skaera::ObjectFit::Cover)
         .into_any_element(),
@@ -868,7 +857,7 @@ fn game_page(
                 44.,
             )
             .size(px(44.))
-            .rounded(px(9.))
+            .rounded(crate::view::parts::artwork_radius(44.))
             .flex_none()
             .when(!either, |picture| picture.opacity(0.45))
             .into_any_element(),

@@ -51,7 +51,21 @@ footer shadows come from `ToolbarView`.
 
 Only Cubby's own content is drawn by hand, and marked where it's drawn: the
 sign-in QR code, game art, the shop's web view and chat bubbles.
-A test, `crates/cubby/src/view/nothing_custom.rs`, fails on anything else.
+The check in `crates/cubby/src/view/nothing_custom.rs` flags hand-drawn
+controls and cursor overrides. These exceptions cover content only. Skaera
+owns the hit target, focus and press feedback around each picture.
+
+- Library covers use `PictureCard`. Cubby supplies artwork, job progress and
+  the status line. Compact thumbnails share one size-based crop.
+- Use `ScrolledWindow` for the sidebar, profile, game, drive picker and
+  Flatpak list. The library's virtual grid, Wishlist and Downloads share the
+  page overlay so switching between them keeps a single scroll indicator.
+- Keep named focus handles across navigation. A virtualized row can be
+  unmounted for many frames before Back needs its focus again.
+- Submit and Cancel belong in the header for Install, Move and password
+  sign-in. Approval and one-time code steps keep a Close button.
+- Neutral controls on settings cards use Skaera's card palette. The account
+  status selector uses standard segments and the same options as the menu.
 
 ## The window
 
@@ -149,6 +163,9 @@ checked for contrast, so they work over any art in dark and light:
   colour, or a deeper one in the light palette, so they stand out from it.
 
 ### Tabs
+
+Skaera draws the selected highlight and floating surface. Game artwork
+provides the surrounding palette and the checked contrast for secondary text.
 
 - The tabs are settled when the page opens, so none arrives late. A tab with
   nothing in it says so.
@@ -278,8 +295,8 @@ Every shortcut is listed in Keyboard shortcuts (Ctrl+?) and in
   where it was opened. Changing a tab isn't a step.
 - A swipe right goes back and a swipe left goes forward, the page following the
   fingers. Not on a shop's page, which scrolls sideways itself.
-- Only links show the hand cursor. A shop's page shows the cursor its site asks
-  for.
+- Links, controls and shop links use the ordinary arrow. Text uses the I-beam.
+  Keep specialized cursors for resizing and dragging.
 
 ## Accessibility
 

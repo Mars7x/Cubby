@@ -460,7 +460,7 @@ pub(super) fn dialog(
                 .flatten(),
         );
 
-    let (body, footer): (Vec<AnyElement>, Option<AnyElement>) = match &prep.options {
+    let (body, action) = match &prep.options {
         // The drives come from this computer in a moment.
         None => (
             vec![
@@ -479,29 +479,34 @@ pub(super) fn dialog(
             None,
         ),
         Some(options) => {
-            let (body, footer) = ready(installing, options, &prep, theme, cx);
-            (body, Some(footer))
+            let (body, action) = ready(installing, options, &prep, theme, cx);
+            (body, Some(action))
         }
     };
 
     let (close, enter) = (cx.entity().downgrade(), cx.entity().downgrade());
-    // On the shared dialog's surface, centred in the window as it's laid
-    // out, on whole device pixels: its title and × in its header.
     Dialog::new("install")
         .title(if installing.moving.is_some() {
             format!("Move {}", installing.title)
         } else {
             format!("Install {}", installing.title)
         })
-        .close_button(true)
+        .cancel("Cancel")
         .palette(palette)
         .phase(phase)
         .on_close(move |_, cx| {
             let _ = close.update(cx, |cubby, cx| cubby.close_install(cx));
         })
-        // Enter, until the keyboard is on something of its own.
-        .on_enter(move |_, cx| {
-            let _ = enter.update(cx, |cubby, cx| cubby.confirm_install(cx));
+        .when_some(action, |form, (label, enabled)| {
+            form.action(
+                "confirm-install",
+                label,
+                skaera::widgets::ResponseAppearance::Suggested,
+            )
+            .action_enabled(enabled)
+            .on_action(move |_, cx| {
+                let _ = enter.update(cx, |cubby, cx| cubby.confirm_install(cx));
+            })
         })
         .content_width(560.)
         // In a short window the middle scrolls; the heading and Install stay.
@@ -510,39 +515,33 @@ pub(super) fn dialog(
         // width, its own room inside.
         .flush(true)
         .child({
-            // As every page: Skaera's toolbar view. The heading on top and
-            // Install along the foot stay; the middle scrolls between them,
-            // with the standard shadow under the heading once scrolled and
-            // over Install while there's more beneath, both the dialog's
-            // full width.
-            let view = ToolbarView::new("install-view")
+            ToolbarView::new("install-view")
                 .top_bar(heading.flex_none().px(px(28.)).pb(px(20.)))
                 .content(
-                    div()
-                        .id("install-body")
-                        .debug_selector(|| "install-body".into())
-                        .flex_shrink()
-                        .min_h_0()
-                        .overflow_y_scroll()
-                        .track_scroll(&cubby.install_scroll)
-                        .px(px(28.))
-                        .py(px(4.))
-                        .flex()
-                        .flex_col()
-                        .gap(px(24.))
-                        .children(body),
+                    skaera::widgets::ScrolledWindow::new(
+                        "install-body",
+                        &cubby.install_scroll,
+                        &cubby.install_bar,
+                    )
+                    .shadows(false, false)
+                    .child(
+                        div()
+                            .px(px(28.))
+                            .py(px(4.))
+                            .flex()
+                            .flex_col()
+                            .gap(px(24.))
+                            .children(body),
+                    )
+                    .build(theme)
+                    .flex_shrink()
+                    .min_h_0(),
                 )
-                .scroll(&cubby.install_scroll);
-            match footer {
-                Some(footer) => {
-                    view.bottom_bar(div().flex_none().px(px(28.)).pt(px(20.)).child(footer))
-                }
-                None => view,
-            }
-            .build(theme)
-            .flex_1()
-            .min_h_0()
-            .pb(px(28.))
+                .scroll(&cubby.install_scroll)
+                .build(theme)
+                .flex_1()
+                .min_h_0()
+                .pb(px(28.))
         })
         .into_any_element()
 }
@@ -555,7 +554,7 @@ fn ready(
     prep: &InstallPrep,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
-) -> (Vec<AnyElement>, AnyElement) {
+) -> (Vec<AnyElement>, (&'static str, bool)) {
     let drive = installing.drive(options);
     // With the optional parts ticked.
     let (download, total) = installing.totals(options);
@@ -688,36 +687,13 @@ fn ready(
     } else {
         "Install"
     };
-    let footer = div()
-        .flex()
-        .items_center()
-        .gap(px(12.))
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .text_color(theme.muted)
-                .font_weight(FontWeight::NORMAL)
-                .children(
-                    options
-                        .after
-                        .as_ref()
-                        .filter(|_| !moving)
-                        .map(|title| format!("Starts after {title} finishes")),
-                ),
-        )
-        .child(
-            Button::new("confirm-install")
-                .primary()
-                .icon(if moving { "folder" } else { "download" })
-                .label(label)
-                .disabled(!can)
-                .build(theme)
-                .debug_selector(|| "confirm-install".into())
-                .when(can, |button| {
-                    button.on_click(cx.listener(|cubby, _, _, cx| cubby.confirm_install(cx)))
-                }),
-        );
+    let queued = options.after.as_ref().filter(|_| !moving).map(|title| {
+        div()
+            .text_color(theme.muted)
+            .font_weight(FontWeight::NORMAL)
+            .child(format!("Starts after {title} finishes"))
+            .into_any_element()
+    });
 
     // The build's optional parts, ticked as chosen.
     let ticked = installing.parts(options);
@@ -773,8 +749,9 @@ fn ready(
     ]
     .into_iter()
     .chain(add_ons)
+    .chain(queued)
     .collect();
-    (body, footer.into_any_element())
+    (body, (label, can))
 }
 
 /// One drive: its icon, name and where it is, its room (or why it has

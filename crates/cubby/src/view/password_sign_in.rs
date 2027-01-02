@@ -16,7 +16,7 @@ use crate::theme::Theme;
 use cubby_core::Source;
 use cubby_proto::{Request, SignInStep, SignInWith};
 use skaera::prelude::*;
-use skaera::widgets::{Button, Dialog, Entry, LinkButton, PasswordEntry};
+use skaera::widgets::{Dialog, Entry, LinkButton, PasswordEntry, ResponseAppearance};
 use skaera::widgets::{TextInput, TextInputEvent};
 use skaera::{
     AnyElement, Bounds, Context, Entity, Focusable, FontWeight, SharedString, Subscription, Window,
@@ -345,18 +345,23 @@ pub(super) fn dialog(
         Step::Code { email } => code_step(dialog, email.as_deref(), name, theme, cx),
         Step::Approval { or_code } => approval_step(cubby, *or_code, name, theme, cx),
     };
-    let error = dialog.error.clone().map(|error| {
-        super::parts::spoken_error("password-sign-in-error", &error)
-            .text_size(skaera::widgets::text::SECONDARY.px())
-            .font_weight(FontWeight::NORMAL)
-            .text_color(theme.error)
-            .child(error)
-    });
+    let error = dialog
+        .error
+        .clone()
+        .map(|error| skaera::widgets::inline_error("password-sign-in-error", error, theme));
     let close = cx.entity().downgrade();
-    // Its title and × in its header, as libadwaita's dialogs have them.
+    let submit = cx.entity().downgrade();
     Dialog::new("password-sign-in")
         .title(title)
-        .close_button(true)
+        .when(dialog.step == Step::Form, |form| {
+            form.cancel("Cancel")
+                .action("send-password", "Sign in", ResponseAppearance::Suggested)
+                .action_busy(dialog.busy)
+                .on_action(move |_, cx| {
+                    let _ = submit.update(cx, |cubby, cx| cubby.send_password(cx));
+                })
+        })
+        .close_button(dialog.step != Step::Form)
         .palette(palette)
         .phase(phase)
         .on_close(move |_, cx| {
@@ -379,11 +384,6 @@ fn form(
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
-    let label = if dialog.busy {
-        "Signing in…"
-    } else {
-        "Sign in"
-    };
     let left = div()
         .flex_1()
         .min_w_0()
@@ -399,16 +399,6 @@ fn form(
             PasswordEntry::new("sign-in-password", dialog.password.clone())
                 .label("Password")
                 .palette(theme),
-        )
-        .child(
-            div().mt(px(6.)).flex().child(
-                Button::new("send-password")
-                    .primary()
-                    .label(label)
-                    .build(theme)
-                    .debug_selector(|| "send-password".into())
-                    .on_click(cx.listener(|cubby, _, _, cx| cubby.send_password(cx))),
-            ),
         );
     let qr = match &dialog.qr {
         Some(qr) => qr_code(qr.clone(), 160.).into_any_element(),
@@ -439,7 +429,7 @@ fn form(
         .flex()
         .gap(px(24.))
         .child(left)
-        .child(div().w(px(1.)).bg(theme.rule))
+        .child(div().w(px(1.)).bg(theme.separator()))
         .child(right)
         .into_any_element()
 }

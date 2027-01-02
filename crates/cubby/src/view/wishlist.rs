@@ -6,12 +6,12 @@
 
 use super::format::day;
 use super::root::Cubby;
-use crate::theme::{Theme, size};
+use crate::theme::Theme;
 use cubby_core::{Source, UnixTime};
 use cubby_proto::Wished;
 use skaera::prelude::*;
 use skaera::widgets::navigation::breakpoints::Layout;
-use skaera::widgets::preferences::{column_width, parted};
+use skaera::widgets::preferences::parted;
 use skaera::widgets::{ActionRow, PreferencesGroup};
 use skaera::widgets::{StatusPage, Tag};
 use skaera::{AnyElement, Context, FontWeight, ObjectFit, div, px};
@@ -56,45 +56,32 @@ pub(super) fn body(
     };
     let sale_rows = rows("sale", &on_sale, cx);
     let other_rows = rows("rest", &rest, cx);
-    div()
-        .id("wishlist")
-        .debug_selector(|| "wishlist".into())
-        .size_full()
-        .overflow_y_scroll()
-        .track_scroll(&cubby.page_scroll)
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(
-            div()
-                .w(px(column_width(page_width)))
-                .pt(px(size::PAGE_TOP))
-                .pb(px(size::PAGE_BOTTOM))
-                .flex()
-                .flex_col()
-                .gap(px(size::SECTION_GAP))
-                .when(!sale_rows.is_empty(), |page| {
-                    page.child(
-                        PreferencesGroup::new()
-                            .heading("On sale")
-                            .parted(sale_rows)
-                            .build(theme),
-                    )
-                })
-                .when(!other_rows.is_empty(), |page| {
-                    page.child(
-                        PreferencesGroup::new()
-                            .heading(if on_sale.is_empty() {
-                                "Your wishlist"
-                            } else {
-                                "Everything else"
-                            })
-                            .parted(other_rows)
-                            .build(theme),
-                    )
-                }),
-        )
-        .into_any_element()
+    super::parts::page(
+        "wishlist",
+        &cubby.page_scroll,
+        super::parts::column(page_width)
+            .when(!sale_rows.is_empty(), |page| {
+                page.child(
+                    PreferencesGroup::new()
+                        .heading("On sale")
+                        .parted(sale_rows)
+                        .build(theme),
+                )
+            })
+            .when(!other_rows.is_empty(), |page| {
+                page.child(
+                    PreferencesGroup::new()
+                        .heading(if on_sale.is_empty() {
+                            "Your wishlist"
+                        } else {
+                            "Everything else"
+                        })
+                        .parted(other_rows)
+                        .build(theme),
+                )
+            }),
+    )
+    .into_any_element()
 }
 
 /// One game, as a row that opens it in Cubby's store: its picture, name
@@ -122,7 +109,7 @@ fn row(
         .flex_none()
         .w(px(if narrow { 64. } else { 92. }))
         .h(px(34.))
-        .rounded(px(6.))
+        .rounded(crate::view::parts::artwork_radius(34.))
         .overflow_hidden()
         .bg(theme.fill)
         .children(item.picture.clone().map(|path| {

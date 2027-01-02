@@ -28,14 +28,11 @@ pub(super) fn workshop(
     let workshop = match cubby.store.read(cx).workshop(&game.id).cloned() {
         None | Some(WorkshopShown::Checking) => {
             return column
-                .child(status_card(
+                .child(crate::view::parts::loading(
+                    "workshop-checking",
                     "package",
                     "Checking the Workshop",
                     "Asking Steam which items you subscribe to.".to_owned(),
-                    Some(
-                        skaera::widgets::Spinner::new("workshop-checking", 18., theme.muted)
-                            .into_any_element(),
-                    ),
                     theme,
                 ))
                 .into_any_element();

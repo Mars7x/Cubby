@@ -33,14 +33,9 @@ pub(super) fn achievements(
     let list = match state {
         None | Some(AchievementsState::Checking) => {
             return column
-                .child(status_card(
-                    "trophy",
+                .child(crate::view::parts::loading("achievements-checking","trophy",
                     "Checking achievements",
                     format!("Asking {service} which achievements this game has, and which you’ve unlocked."),
-                    Some(
-                        skaera::widgets::Spinner::new("achievements-checking", 18., theme.muted)
-                            .into_any_element(),
-                    ),
                     theme,
                 ))
                 .into_any_element();
@@ -148,7 +143,7 @@ pub(super) fn achievements(
             )
             .size(px(44.))
             .flex_none()
-            .rounded(px(9.))
+            .rounded(crate::view::parts::artwork_radius(44.))
             .object_fit(ObjectFit::Cover)
             .into_any_element(),
             // Without its picture, or hidden: a mark in its place.

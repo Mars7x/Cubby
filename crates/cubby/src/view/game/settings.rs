@@ -7,7 +7,7 @@ use crate::view::root::Cubby;
 use cubby_core::{Game, GameSettings, Gamescope, Runner};
 use skaera::prelude::*;
 use skaera::widgets::{ActionRow, ComboRow, EntryRow, PreferencesGroup, SwitchRow};
-use skaera::{AnyElement, Bounds, Context, FontWeight, Pixels, div};
+use skaera::{AnyElement, Context, FontWeight, div};
 
 /// The Settings tab, in the same sections as the Settings page: how the game
 /// runs, its launch options, and what runs alongside it. Plain words first,
@@ -223,13 +223,7 @@ fn chooser(
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
 ) -> AnyElement {
-    ComboRow::new(id, title, value)
-        .subtitle(detail)
-        .on_open(
-            cx.listener(move |cubby, button: &Bounds<Pixels>, window, cx| {
-                cubby.open_menu_at(*button, rows.clone(), window, cx);
-            }),
-        )
+    crate::view::menu::chooser(ComboRow::new(id, title, value).subtitle(detail), rows, cx)
         .build(theme)
         .into_any_element()
 }

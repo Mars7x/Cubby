@@ -70,6 +70,7 @@ impl Cubby {
         self.adding = Some(AddGame::Flatpaks(None));
         window.focus(&self.stops.get("add-back", cx));
         cx.notify();
+        self.flatpak_scroll.set_offset(Default::default());
         self.refresh_flatpaks(cx);
     }
 
@@ -284,7 +285,7 @@ pub(super) fn dialog(
     let theme = &skaera::widgets::dialog::content_palette(palette);
     let (title, back, body): (&str, bool, AnyElement) = match adding {
         AddGame::Choose => ("Add game", false, choose(cubby, theme, cx)),
-        AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(list.as_ref(), theme, cx)),
+        AddGame::Flatpaks(list) => ("Flatpak", true, flatpaks(cubby, list.as_ref(), theme, cx)),
         AddGame::Program(program) => ("Program", true, program_step(program, theme, cx)),
     };
     let close = cx.entity().downgrade();
@@ -355,6 +356,7 @@ fn choose(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEleme
 
 /// The Flatpak games, each with + (or a tick once added).
 fn flatpaks(
+    cubby: &Cubby,
     list: Option<&Result<Vec<Flatpak>, SharedString>>,
     theme: &Theme,
     cx: &mut Context<'_, Cubby>,
@@ -429,11 +431,10 @@ fn flatpaks(
             .suffix(button)
             .build(theme)
     });
-    div()
-        .id("flatpak-list")
-        .max_h(px(360.))
-        .overflow_y_scroll()
+    skaera::widgets::ScrolledWindow::new("flatpak-list", &cubby.flatpak_scroll, &cubby.flatpak_bar)
+        .max_height(360.)
         .child(PreferencesGroup::new().rows(rows).build(theme))
+        .build(theme)
         .into_any_element()
 }
 

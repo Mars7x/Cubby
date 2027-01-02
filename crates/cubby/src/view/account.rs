@@ -19,13 +19,7 @@ use skaera::{AnyElement, Context, FontWeight, Window, div, px};
 /// The card's width.
 const WIDTH: f32 = 272.;
 
-/// The statuses on the card's switch, with the switch's short words.
-const STATUSES: [(Status, &str); 4] = [
-    (Status::Online, "Online"),
-    (Status::Away, "Away"),
-    (Status::DoNotDisturb, "Busy"),
-    (Status::Offline, "Offline"),
-];
+use super::status::STATUSES;
 
 impl Cubby {
     /// Opens the profile card (`open`), or closes it.
@@ -210,10 +204,8 @@ fn card(
     let choices = STATUSES
         .into_iter()
         .fold(
-            skaera::widgets::ToggleGroup::new("account-status")
-                .label("Status")
-                .round(),
-            |group, (_, word)| {
+            skaera::widgets::ToggleGroup::new("account-status").label("Status"),
+            |group, (_, word, _)| {
                 group.toggle(skaera::widgets::Toggle::new(
                     format!("account-status-{}", word.to_lowercase()),
                     word,
@@ -223,7 +215,7 @@ fn card(
         .active(
             STATUSES
                 .iter()
-                .position(|(choice, _)| *choice == status)
+                .position(|(choice, _, _)| *choice == status)
                 .unwrap_or(usize::MAX),
         )
         .on_activate(cx.listener(|cubby, index: &usize, _, cx| {
@@ -233,7 +225,7 @@ fn card(
                 .update(cx, |store, cx| store.set_status(choice, cx));
         }));
     let switch = choices.build_with(theme, |index, segment| {
-        let (choice, word) = STATUSES[index];
+        let (choice, word, _) = STATUSES[index];
         let key = format!("account-status-{}", word.to_lowercase());
         segment
             .debug_selector(move || key.clone())

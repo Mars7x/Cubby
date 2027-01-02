@@ -191,7 +191,7 @@ impl Render for LaunchWindow {
                         div()
                             .size(px(48.))
                             .flex_none()
-                            .rounded(px(11.))
+                            .rounded(crate::view::parts::artwork_radius(48.))
                             .overflow_hidden()
                             .bg(theme.fill)
                             .children(

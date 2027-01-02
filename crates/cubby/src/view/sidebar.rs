@@ -3,8 +3,8 @@ use super::root::Cubby;
 use crate::theme::Theme;
 use skaera::prelude::*;
 use skaera::widgets::{
-    Menu, MenuButton, MenuItem, NavigationPage, PreferencesGroup, ProgressRow, ProgressState,
-    Sidebar, SidebarItem, SidebarSection, Tag, TagTone,
+    Menu, MenuItem, NavigationPage, PreferencesGroup, ProgressRow, ProgressState, Sidebar,
+    SidebarItem, SidebarSection, Tag, TagTone,
 };
 use skaera::{AnyElement, Context, ElementId, SharedString, div, px};
 
@@ -305,29 +305,24 @@ pub(super) fn sidebar(
         .header(header)
         .scroll(&cubby.sidebar_scroll)
         .content(
-            div()
-                .flex_1()
-                .min_h_0()
-                .relative()
-                .child(
-                    div()
-                        .id("places")
-                        .debug_selector(|| "places".into())
-                        .size_full()
-                        .overflow_y_scroll()
-                        .track_scroll(&cubby.sidebar_scroll)
-                        .px(px(8.))
-                        .pt(px(2.))
-                        .pb(px(20.))
-                        .flex()
-                        .flex_col()
-                        .child(places),
-                )
-                .children(cubby.sidebar_bar.overlay(
-                    cubby.sidebar_scroll.clone(),
-                    "sidebar-scrollbar",
-                    theme,
-                )),
+            skaera::widgets::ScrolledWindow::new(
+                "sidebar",
+                &cubby.sidebar_scroll,
+                &cubby.sidebar_bar,
+            )
+            .shadows(false, false)
+            .child(
+                div()
+                    .px(px(8.))
+                    .pt(px(2.))
+                    .pb(px(20.))
+                    .flex()
+                    .flex_col()
+                    .child(places),
+            )
+            .build(theme)
+            .flex_1()
+            .debug_selector(|| "places".into()),
         )
 }
 
@@ -440,16 +435,12 @@ fn main_menu(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) -> AnyEl
             Some("ctrl-,"),
             |cubby, _, cx| cubby.open_settings(super::settings_page::SettingsPage::General, cx),
         ));
-    let button = MenuButton::new("main-menu")
+    let button = super::menu::button("main-menu", cubby, cx)
         .icon("open-menu")
         .label("Menu")
         .menu(menu)
         .min_width(220.)
-        .palette(theme)
-        .open(cubby.menu_open_from("main-menu"))
-        .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-            cubby.toggle_menu_button("main-menu", *open, cx)
-        }));
+        .palette(theme);
     if cubby.phone() {
         return button.mobile_header().into_any_element();
     }

@@ -4,7 +4,7 @@
 
 use crate::theme::Theme;
 use skaera::prelude::*;
-use skaera::widgets::{Button, ButtonSize, HeaderBar, StatusPage};
+use skaera::widgets::{HeaderBar, StatusPage};
 use skaera::{AnyElement, Hsla, SharedString};
 
 /// An icon from `assets/icons` (or the widgets' own), `size` points square,
@@ -14,15 +14,13 @@ pub(crate) fn icon(name: impl Into<SharedString>, size: f32, colour: Hsla) -> im
 }
 
 /// Back at the start of a page header.
-pub(crate) fn back(id: &'static str, phone: bool, theme: &Theme) -> skaera::Stateful<skaera::Div> {
-    let back = Button::new(id);
-    if phone { back.mobile_header() } else { back.flat() }
-        .size(ButtonSize::Icon)
-        .icon("back")
-        .label("Back")
-        .shortcut("alt-left")
-        .build(theme)
-        .debug_selector(move || id.into())
+pub(crate) fn back(
+    id: &'static str,
+    phone: bool,
+    theme: &Theme,
+    cx: &skaera::App,
+) -> skaera::Stateful<skaera::Div> {
+    skaera::widgets::navigation::back_button(id, None, "back", phone, theme, cx)
 }
 
 /// Actions at the end of a page header.
@@ -37,7 +35,7 @@ pub(crate) fn side_by_side(
     skaera::div()
         .flex()
         .items_center()
-        .gap(skaera::px(6.))
+        .gap(skaera::px(HeaderBar::SIDE_GAP))
         .children(buttons)
         .into_any_element()
 }
@@ -98,4 +96,64 @@ pub(crate) fn status_card(
         .compact(true)
         .children(action)
         .build(theme)
+}
+
+/// Pages whose header and scroll indicator live in the library shell.
+pub(super) fn page(
+    id: &'static str,
+    scroll: &skaera::ScrollHandle,
+    column: skaera::Div,
+) -> skaera::Stateful<skaera::Div> {
+    skaera::div()
+        .id(id)
+        .debug_selector(move || id.into())
+        .size_full()
+        .overflow_y_scroll()
+        .track_scroll(scroll)
+        .flex()
+        .flex_col()
+        .items_center()
+        .child(column)
+}
+pub(super) fn column(width: f32) -> skaera::Div {
+    use crate::theme::size;
+    use skaera::px;
+    skaera::div()
+        .w(px(skaera::widgets::preferences::column_width(width)))
+        .pt(px(size::PAGE_TOP))
+        .pb(px(size::PAGE_BOTTOM))
+        .flex()
+        .flex_col()
+        .gap(px(size::SECTION_GAP))
+}
+pub(super) fn loading(
+    id: &'static str,
+    icon: &'static str,
+    title: &'static str,
+    detail: String,
+    theme: &Theme,
+) -> impl IntoElement {
+    status_card(
+        icon,
+        title,
+        detail,
+        Some(skaera::widgets::Spinner::new(id, 18., theme.muted).into_any_element()),
+        theme,
+    )
+}
+
+/// Artwork crops follow the shorter side, independently of the control around them.
+pub(super) fn artwork_radius(side: f32) -> skaera::Pixels {
+    skaera::px((side * 0.2).round().min(14.))
+}
+
+/// Only the raised hero cover casts a shadow.
+pub(super) fn cover_shadow(theme: &Theme) -> skaera::BoxShadow {
+    use skaera::px;
+    skaera::BoxShadow {
+        color: skaera::black().opacity(if theme.light { 0.18 } else { 0.4 }),
+        offset: skaera::point(px(0.), px(16.)),
+        blur_radius: px(20.),
+        spread_radius: px(-6.),
+    }
 }

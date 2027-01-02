@@ -1,6 +1,6 @@
 //! A game page's colours, worked out from its art (option K, chosen from
 //! mockups; docs/design.md, "The game page's colours"): the page, its
-//! text, its quiet text, its accent and its chosen tab, each checked for
+//! text, its quiet text and its accent, each checked for
 //! contrast as it's chosen, so they read over any art, white, black, grey
 //! or neon, in the dark palette and the light.
 //!
@@ -37,15 +37,9 @@ pub(crate) struct GameColours {
     /// The accent (Play, the playtime, progress), and text on it.
     pub(crate) accent: Rgb,
     pub(crate) on_accent: Rgb,
-    /// The chosen tab: a tint of the accent, and its text.
-    pub(crate) tab: Rgb,
-    pub(crate) tab_ink: Rgb,
-    /// What floats over the page on a phone (Back, the tabs), quiet text on
-    /// it, and the chosen tab there.
+    /// The background for floating controls and their secondary text.
     pub(crate) float: Rgb,
     pub(crate) float_muted: Rgb,
-    pub(crate) float_tab: Rgb,
-    pub(crate) float_tab_ink: Rgb,
 }
 
 impl GameColours {
@@ -63,12 +57,8 @@ impl GameColours {
     ///    grey art), kept to a sensible colourfulness and stepped lighter
     ///    (dark) or darker (light) until it's 4.5:1 everywhere, with its
     ///    label dark or white, whichever reads.
-    /// 5. **The chosen tab:** the accent's tint, its text the accent pushed
-    ///    further, or the page's text where that doesn't read.
-    /// 6. **What floats:** the page's colour, stepped lighter (dark) or deeper
-    ///    (light) until it stands out from the page. Its quiet text is worked
-    ///    out on it as the page's is, and its chosen tab is near the page's
-    ///    own colour.
+    /// 5. The floating surface and its quiet text are adjusted for contrast.
+    ///    The shared tab switcher draws its own selection over this surface.
     pub(crate) fn of(pixels: impl IntoIterator<Item = [u8; 3]>, light: bool) -> GameColours {
         let dark = !light;
         let mut sum = [0f32; 3];
@@ -159,28 +149,6 @@ impl GameColours {
             on_accent = label_for(accent);
         }
 
-        // 5: the chosen tab.
-        let tint = if dark { 0.2 } else { 0.16 };
-        let tab = over(accent, tint, page.top);
-        let deeper = colour(
-            if dark {
-                (accent_l + 0.1).min(0.96)
-            } else {
-                (accent_l - 0.12).max(0.2)
-            },
-            accent_c * 0.8,
-            seed.h,
-        );
-        let ink_on = |tab: Rgb| {
-            if contrast(deeper, tab) >= CONTRAST {
-                deeper
-            } else {
-                ink
-            }
-        };
-        let tab_ink = ink_on(tab);
-
-        // 6: what floats.
         let (away, float_chroma) = if dark {
             (0.01, chroma)
         } else {
@@ -203,10 +171,6 @@ impl GameColours {
             muted_l += if dark { 0.01 } else { -0.01 };
             float_muted = colour(muted_l, 0.015, average.h);
         }
-        // Back toward the page, where text reads best.
-        let float_tab = over(accent, 0.1, page.foot);
-        let float_tab_ink = ink_on(float_tab);
-
         GameColours {
             top: page.top,
             foot: page.foot,
@@ -214,12 +178,8 @@ impl GameColours {
             muted,
             accent,
             on_accent,
-            tab,
-            tab_ink,
             float,
             float_muted,
-            float_tab,
-            float_tab_ink,
         }
     }
 
@@ -249,14 +209,9 @@ pub(crate) fn palette(theme: &crate::theme::Theme, colours: &GameColours) -> cra
     page.main = colour(colours.foot);
     page.muted = colour(colours.muted);
     page.settings_description = colour(colours.muted);
-    page.accent = colour(colours.accent);
-    // As the widgets' own accent: 12% toward white under the pointer, and a
-    // switch's knob white with a little of it.
-    page.accent_hover = colour(over([1.; 3], 0.12, colours.accent));
-    page.knob_on = colour(over(colours.accent, 0.14, [1.; 3]));
+    page = page.with_resolved_accent(hex(colours.accent));
+    // Preserve the foreground verified against the game artwork.
     page.on_accent = colour(colours.on_accent);
-    page.text_selection = page.selection_of(page.accent);
-    page.selected_text = page.selected_text_of(page.accent);
     page
 }
 
@@ -314,7 +269,6 @@ pub(crate) fn floating(theme: &crate::theme::Theme, colours: &GameColours) -> cr
         let colour = |c: Rgb| -> skaera::Hsla { skaera::rgb(hex(c)).into() };
         floating.menu_over_dialog = colour(colours.float);
         floating.muted = colour(colours.float_muted);
-        floating.selected = colour(colours.float_tab);
     }
     floating
 }
@@ -502,20 +456,30 @@ mod tests {
                     contrast(drawn(colours.on_accent), drawn(colours.accent)) >= 4.5,
                     "Play’s label {case}"
                 );
-                assert!(
-                    contrast(drawn(colours.tab_ink), drawn(colours.tab)) >= 4.5,
-                    "chosen tab {case}"
+                let appearance = if light {
+                    skaera::WindowAppearance::Light
+                } else {
+                    skaera::WindowAppearance::Dark
+                };
+                let base = crate::theme::Theme::new(
+                    "Sans".into(),
+                    appearance,
+                    crate::theme::DEFAULT_ACCENT,
                 );
+                let page = palette(&base, &colours);
+                let floats = floating(&page, &colours);
+                for (theme, under) in [(&page, colours.top), (&floats, colours.float)] {
+                    let fill = skaera::Rgba::from(theme.selected);
+                    let selected = over([fill.r, fill.g, fill.b], fill.a, under);
+                    assert!(
+                        contrast(drawn(colours.ink), drawn(selected)) >= 4.5,
+                        "shared tab {case}"
+                    );
+                }
                 let float = drawn(colours.float);
                 for on_it in [colours.ink, colours.float_muted] {
                     assert!(contrast(drawn(on_it), float) >= 4.5, "what floats {case}");
                 }
-                assert!(
-                    contrast(drawn(colours.float_tab_ink), drawn(colours.float_tab)) >= 4.5,
-                    "chosen tab there {case}"
-                );
-                let chosen = contrast(drawn(colours.float_tab), float);
-                assert!(chosen >= 1.2, "chosen tab in the bar {chosen} {case}");
                 let stands_out = contrast(float, drawn(colours.top));
                 assert!(
                     stands_out >= if light { 1.25 } else { 1.45 },

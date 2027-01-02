@@ -6,6 +6,7 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- Game covers, installation forms, lists and keyboard navigation now use shared Skaera controls. The pointer stays an arrow over store links.
 - Menus and floating actions use solid backgrounds. Floating view tabs keep their blur.
 
 ### Fixed

@@ -28,14 +28,11 @@ pub(super) fn news(
     let posts = match cubby.store.read(cx).news(&game.id).cloned() {
         None | Some(NewsState::Checking) => {
             return column
-                .child(status_card(
+                .child(crate::view::parts::loading(
+                    "news-checking",
                     "news",
                     "Checking the news",
                     "Asking Steam for this game’s posts.".to_owned(),
-                    Some(
-                        skaera::widgets::Spinner::new("news-checking", 18., theme.muted)
-                            .into_any_element(),
-                    ),
                     theme,
                 ))
                 .into_any_element();
@@ -81,7 +78,7 @@ pub(super) fn news(
                 .child(text.clone())
                 .into_any_element(),
             NewsBlock::Paragraph(text) => readable(format!("news-{index}-{at}"), text.clone())
-                .text_color(theme.text.opacity(0.85))
+                .text_color(theme.text)
                 .font_weight(FontWeight::NORMAL)
                 .line_height(skaera::relative(1.5))
                 .child(text.clone())
@@ -89,7 +86,7 @@ pub(super) fn news(
             NewsBlock::Item(text) => readable(format!("news-{index}-{at}"), text.clone())
                 .flex()
                 .gap(px(10.))
-                .text_color(theme.text.opacity(0.85))
+                .text_color(theme.text)
                 .font_weight(FontWeight::NORMAL)
                 .line_height(skaera::relative(1.5))
                 // A list's bullet, in the muted colour.

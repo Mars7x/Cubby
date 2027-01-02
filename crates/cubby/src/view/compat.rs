@@ -15,7 +15,7 @@ use skaera::widgets::{
     ActionRow, Banner, Button, ButtonSize, ComboRow, Footnote, LinkButton, PreferencesGroup,
     PreferencesPage,
 };
-use skaera::{AnyElement, Bounds, Context, Pixels, SharedString, div, px};
+use skaera::{AnyElement, Context, SharedString, div, px};
 
 /// How a missing tool is installed.
 enum Install {
@@ -171,7 +171,7 @@ fn proton_card(
         Button::new("set-up-proton")
             .size(ButtonSize::Small)
             .label("Set up now")
-            .build(theme)
+            .build(&theme.on_card_button())
             .debug_selector(|| "set-up-proton".into())
             .on_click(cx.listener(|cubby, _, _, cx| {
                 cubby.store.update(cx, |store, cx| store.set_up_runners(cx))
@@ -271,16 +271,15 @@ pub(super) fn body(
         proton.as_ref(),
         MenuAction::DefaultProton,
     );
-    let version = ComboRow::new(
-        "default-proton",
-        "Version",
-        proton.clone().unwrap_or_else(|| "Default".to_owned()),
-    )
-    .subtitle("What Windows games use, unless a game picks its own")
-    .on_open(
-        cx.listener(move |cubby, button: &Bounds<Pixels>, window, cx| {
-            cubby.open_menu_at(*button, rows.clone(), window, cx);
-        }),
+    let version = crate::view::menu::chooser(
+        ComboRow::new(
+            "default-proton",
+            "Version",
+            proton.clone().unwrap_or_else(|| "Default".to_owned()),
+        )
+        .subtitle("What Windows games use, unless a game picks its own"),
+        rows,
+        cx,
     )
     .build(theme);
 
@@ -299,7 +298,7 @@ pub(super) fn body(
                 Button::new(SharedString::from(id.clone()))
                     .size(ButtonSize::Small)
                     .label("Copy command")
-                    .build(theme)
+                    .build(&theme.on_card_button())
                     .debug_selector(move || id.clone())
                     .on_click(cx.listener(move |cubby, _, _, cx| {
                         cx.write_to_clipboard(skaera::ClipboardItem::new_string(command.clone()));

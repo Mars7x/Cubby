@@ -12,7 +12,7 @@ mod saves;
 mod settings;
 mod workshop;
 
-use super::art_colours::{GameColours, Rgb, floating, hex, palette};
+use super::art_colours::{floating, palette};
 use super::format::{ago, played, since};
 use super::key_art::Art;
 use super::menu::{MenuAction, MenuRow};
@@ -29,10 +29,10 @@ use overview::overview;
 use saves::saves;
 use settings::settings_tab;
 use skaera::prelude::*;
-use skaera::widgets::navigation::{FloatingRoom, breakpoints};
+use skaera::widgets::navigation::breakpoints;
 use skaera::widgets::preferences::{column, column_width};
 use skaera::widgets::{
-    Button, ButtonSize, MenuButton, ToolbarView, ViewSwitcher, ViewSwitcherBar, ViewSwitcherItem,
+    Button, ButtonSize, ToolbarView, ViewSwitcher, ViewSwitcherBar, ViewSwitcherItem,
 };
 use skaera::widgets::{LinkButton, PreferencesGroup};
 use skaera::{
@@ -58,14 +58,9 @@ pub(super) fn page(
     // (option K): cards and fills shades of its text, its accent the art's.
     let coloured = art.as_deref().map(|art| palette(theme, &art.colours));
     let theme = coloured.as_ref().unwrap_or(theme);
-    // The chosen tab, an accent tint with its text checked against it.
-    let tab_theme = art.as_deref().map(|art| tab_palette(theme, &art.colours));
-    let tab_theme = tab_theme.as_ref().unwrap_or(theme);
     // What floats over the page on a phone stands out from its colour.
     let floats = art.as_deref().map(|art| floating(theme, &art.colours));
     let floats = floats.as_ref().unwrap_or(theme);
-    let foot_theme = art.as_deref().map(|art| foot_palette(floats, &art.colours));
-    let foot_theme = foot_theme.as_ref().unwrap_or(theme);
     let column = column_width(page_width);
     // Narrow, the tabs go along the page's foot, as libadwaita's view
     // switcher bar, rather than among the content.
@@ -84,11 +79,8 @@ pub(super) fn page(
             super::motion::appear(
                 "game-body",
                 &game.id,
-                div()
-                    .id("game-scroll")
-                    .size_full()
-                    .overflow_y_scroll()
-                    .track_scroll(&cubby.page_scroll)
+                skaera::widgets::ScrolledWindow::new("page", &cubby.page_scroll, &cubby.page_bar)
+                    .shadows(false, false)
                     .child(
                         div()
                             .pt(px(8.))
@@ -120,7 +112,7 @@ pub(super) fn page(
                                     .children(shown_starting(cubby, game, theme, cx))
                                     .children(shown_save_notice(cubby, game, theme, cx))
                                     .when(!tabs_at_foot, |column| {
-                                        column.child(tabs(cubby, game, false, tab_theme, cx))
+                                        column.child(tabs(cubby, game, false, theme, cx))
                                     })
                                     .child(
                                         super::motion::appear(
@@ -191,14 +183,9 @@ pub(super) fn page(
                                     ),
                             ),
                     )
-                    .child(FloatingRoom),
+                    .build(theme),
             )
             .rise(),
-        )
-        .children(
-            cubby
-                .page_bar
-                .overlay(cubby.page_scroll.clone(), "page-scrollbar", theme),
         );
     // As every page: Skaera's toolbar view, its header on top and, narrow,
     // the tabs floating over its foot. The header casts the standard shadow
@@ -210,7 +197,7 @@ pub(super) fn page(
         .content(body)
         .scroll(&cubby.page_scroll);
     let page = if tabs_at_foot {
-        page.floating_bar(tabs(cubby, game, true, foot_theme, cx))
+        page.floating_bar(tabs(cubby, game, true, floats, cx))
     } else {
         page
     };
@@ -367,27 +354,6 @@ pub(super) fn ambient(
         )
 }
 
-/// The page's palette for its tabs: the chosen one filled with a tint of
-/// the accent, its text the accent's deeper (or lighter) shade.
-fn tab_palette(theme: &Theme, colours: &GameColours) -> Theme {
-    let mut tabs = theme.clone();
-    if !theme.high_contrast {
-        let colour = |c: Rgb| -> skaera::Hsla { skaera::rgb(hex(c)).into() };
-        tabs.selected = colour(colours.tab);
-        tabs.text = colour(colours.tab_ink);
-    }
-    tabs
-}
-
-/// The same for the tabs floating over a phone's page, in `floats`, its palette.
-fn foot_palette(floats: &Theme, colours: &GameColours) -> Theme {
-    let mut tabs = floats.clone();
-    if !floats.high_contrast {
-        tabs.text = skaera::rgb(hex(colours.float_tab_ink)).into();
-    }
-    tabs
-}
-
 /// The cover's size beside the title, on the desktop and on a phone.
 const COVER: (f32, f32) = (172., 258.);
 const PHONE_COVER: (f32, f32) = (112., 168.);
@@ -416,16 +382,10 @@ fn cover(
             .flex_none()
             .w(px(width.round()))
             .h(px(height.round()))
-            .rounded(px(if phone { 10. } else { 14. }))
+            .rounded(crate::view::parts::artwork_radius(width.min(height)))
             .overflow_hidden()
             .bg(theme.fill)
-            // Soft and below the card, as the library's covers.
-            .shadow(vec![skaera::BoxShadow {
-                color: skaera::black().opacity(if theme.light { 0.18 } else { 0.4 }),
-                offset: skaera::point(px(0.), px(16.)),
-                blur_radius: px(20.),
-                spread_radius: px(-6.),
-            }])
+            .shadow(vec![super::parts::cover_shadow(theme)])
     };
     if let Some(path) = &game.art.cover {
         // Shrunk to the pixels it fills, as the library's covers are.
@@ -505,7 +465,7 @@ fn header(
         .gap(px(8.))
         // Where every page's Back is (`HeaderBar::back`).
         .back(
-            super::parts::back("back", cubby.phone(), floats)
+            super::parts::back("back", cubby.phone(), floats, cx)
                 .on_click(cx.listener(|cubby, _, _, cx| cubby.close_game(cx))),
         )
         .when_some(
@@ -683,20 +643,15 @@ fn title_row(
     }
     // Only when there's something in it: a game not installed, from a
     // service, has nothing to show, check or remove.
-    let more =
-        (!rows.is_empty()).then(|| {
-            MenuButton::new("more")
-                .circular(ButtonSize::Large)
-                .icon("more")
-                .label("More")
-                .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
-                .min_width(220.)
-                .palette(theme)
-                .open(cubby.menu_open_from("more"))
-                .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-                    cubby.toggle_menu_button("more", *open, cx)
-                }))
-        });
+    let more = (!rows.is_empty()).then(|| {
+        super::menu::button("more", cubby, cx)
+            .circular(ButtonSize::Large)
+            .icon("more")
+            .label("More")
+            .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
+            .min_width(220.)
+            .palette(theme)
+    });
 
     // The title, large and heavy, and under it where the game is from.
     let heading = div()

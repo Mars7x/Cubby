@@ -191,7 +191,10 @@ pub(crate) struct Cubby {
     pub(super) compare_filter: super::profile::CompareFilter,
     /// The friends list's scroll, for the shadow under the panel's top.
     pub(super) friends_scroll: skaera::ScrollHandle,
-    /// The install dialog's middle's scroll, for its edge shadows.
+    /// Retain each dialog's viewport and indicator between frames.
+    pub(super) install_bar: skaera::widgets::ScrollBar,
+    pub(super) flatpak_scroll: skaera::ScrollHandle,
+    pub(super) flatpak_bar: skaera::widgets::ScrollBar,
     pub(super) install_scroll: skaera::ScrollHandle,
     /// The store's browser, once the store has been opened.
     pub(super) web: Option<Entity<crate::web::WebView>>,
@@ -561,6 +564,9 @@ impl Cubby {
                 profile_game: None,
                 compare_filter: super::profile::CompareFilter::All,
                 friends_scroll: skaera::ScrollHandle::new(),
+                install_bar: Default::default(),
+                flatpak_scroll: skaera::ScrollHandle::new(),
+                flatpak_bar: Default::default(),
                 install_scroll: skaera::ScrollHandle::new(),
                 web: None,
                 web_focus,
@@ -652,6 +658,16 @@ impl Cubby {
         cx: &mut Context<'_, Cubby>,
     ) {
         self.menu_chosen(super::menu::MenuAction::Sort(sort), window, cx);
+    }
+
+    #[cfg(all(test, feature = "ui-tests"))]
+    pub(crate) fn test_flatpak_list(
+        &mut self,
+        games: Vec<cubby_proto::Flatpak>,
+        cx: &mut Context<'_, Cubby>,
+    ) {
+        self.adding = Some(super::add_game::AddGame::Flatpaks(Some(Ok(games))));
+        cx.notify();
     }
 
     /// Opens the Add a game dialog for `executable`, as the file chooser
@@ -1148,7 +1164,7 @@ impl Cubby {
         !self.something_open() && !in_menu
     }
 
-    /// A key nothing else took: Escape, Backspace and Alt with the arrows
+    /// A key nothing else took: Escape and Backspace
     /// go back a step. Typing over the library starts a search with what's
     /// typed, as GNOME's apps do.
     fn key_down(
@@ -1163,16 +1179,12 @@ impl Cubby {
         if !self.keys_reach_page(window) {
             return;
         }
-        let alt = modifiers.alt && !(modifiers.control || modifiers.platform || modifiers.shift);
         let in_field = window
             .context_stack()
             .iter()
             .any(|context| context.contains(skaera::widgets::text_input::TEXT_INPUT_CONTEXT));
         let on_page = self.game.is_some() || self.profile.is_some();
         match key {
-            // Alt+Left and Alt+Right, as browsers and file managers take them.
-            "left" if alt => self.go_back(cx),
-            "right" if alt => self.go_forward(cx),
             // Escape and Backspace leave a game's page, or a profile, as its
             // Back does (a controller's B button will send the same), unless
             // the caret is in a field: those keys are the field's.
@@ -1676,6 +1688,20 @@ impl Render for Cubby {
                     cubby.drop_files(paths.paths(), window, cx)
                 }),
             )
+            .on_action(cx.listener(|cubby, _: &HistoryBack, window, cx| {
+                if cubby.keys_reach_page(window) {
+                    cubby.go_back(cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
+            .on_action(cx.listener(|cubby, _: &HistoryForward, window, cx| {
+                if cubby.keys_reach_page(window) {
+                    cubby.go_forward(cx)
+                } else {
+                    cx.propagate()
+                }
+            }))
             .on_action(cx.listener(|cubby, _: &ToggleSearch, window, cx| {
                 if !cubby.keys_reach_page(window) {
                     return;
@@ -1790,7 +1816,14 @@ impl Cubby {
 
 skaera::actions!(
     cubby,
-    [ToggleSearch, CloseWindow, ShowShortcuts, ShowSettings]
+    [
+        HistoryBack,
+        HistoryForward,
+        ToggleSearch,
+        CloseWindow,
+        ShowShortcuts,
+        ShowSettings
+    ]
 );
 
 /// Binds the window's own keys. Call once at startup. Ctrl+F opens search,
@@ -1799,6 +1832,8 @@ skaera::actions!(
 /// apps do. The shortcuts dialog lists them (`shortcuts::sections`).
 pub(crate) fn bind_keys(cx: &mut skaera::App) {
     cx.bind_keys([
+        skaera::KeyBinding::new("alt-left", HistoryBack, Some("Cubby")),
+        skaera::KeyBinding::new("alt-right", HistoryForward, Some("Cubby")),
         skaera::KeyBinding::new("ctrl-f", ToggleSearch, Some("Cubby")),
         skaera::KeyBinding::new("ctrl-w", CloseWindow, Some("Cubby")),
         skaera::KeyBinding::new("ctrl-q", CloseWindow, Some("Cubby")),

@@ -13,7 +13,7 @@ use cubby_core::{ServiceParts, Source};
 use cubby_proto::{Request, Response, ServiceInfo, SignInWay};
 use skaera::prelude::*;
 use skaera::widgets::{ActionRow, Banner, BannerKind, Button, ButtonSize, SwitchRow};
-use skaera::{AnyElement, Context, FontWeight, SharedString, Window, div, px};
+use skaera::{AnyElement, Context, SharedString, Window, div, px};
 
 /// A sign-in under way in the store's place: waiting for the service's
 /// page to end, or for the service to take what it ended on.
@@ -294,7 +294,7 @@ fn service_rows(
                 Button::new(SharedString::from(format!("sign-out-{key}")))
                     .size(ButtonSize::Small)
                     .label("Sign out")
-                    .build(theme)
+                    .build(&theme.on_card_button())
                     .track_focus(&button_focus)
                     .debug_selector(move || format!("sign-out-{key}"))
                     .on_click(
@@ -327,7 +327,7 @@ fn service_rows(
             Button::new(SharedString::from(format!("sign-in-{key}")))
                 .primary()
                 .label("Sign in")
-                .build(theme)
+                .build(&theme.on_card_button())
                 .track_focus(&button_focus)
                 .debug_selector(move || format!("sign-in-{key}"))
                 .on_click(cx.listener(move |cubby, _, window, cx| match way {
@@ -348,7 +348,7 @@ fn service_rows(
             Button::new("cancel-sign-in")
                 .size(ButtonSize::Small)
                 .label("Cancel")
-                .build(theme)
+                .build(&theme.on_card_button())
                 .track_focus(&button_focus)
                 .debug_selector(|| "cancel-sign-in".into())
                 .on_click(cx.listener(|cubby, _, _, cx| cubby.cancel_sign_in(cx))),
@@ -357,13 +357,9 @@ fn service_rows(
     // Why the page's answer didn't sign in: the page stays in the store, to
     // try again.
     rows.extend(sign_in.error.clone().map(|error| {
-        super::parts::spoken_error("sign-in-error", &error)
+        skaera::widgets::inline_error("sign-in-error", error, theme)
             .debug_selector(|| "sign-in-error".into())
             .pb(px(12.))
-            .text_size(skaera::widgets::text::CAPTION.px())
-            .font_weight(FontWeight::NORMAL)
-            .text_color(theme.error)
-            .child(error)
             .into_any_element()
     }));
     rows
@@ -478,14 +474,14 @@ fn client_row(
             Button::new("client-waiting")
                 .busy(true)
                 .label(label)
-                .build(theme)
+                .build(&theme.on_card_button())
                 .debug_selector(|| "client-waiting".into())
         }))
         .suffixes(action.map(|label| {
             Button::new(SharedString::from(format!("sign-in-client-{key}")))
                 .primary()
                 .label(label)
-                .build(theme)
+                .build(&theme.on_card_button())
                 .debug_selector(move || format!("sign-in-client-{key}"))
                 .on_click(cx.listener(move |cubby, _, _, cx| {
                     cubby
@@ -521,7 +517,7 @@ fn steam_folder_row(
                 } else {
                     "Choose Steam folder"
                 })
-                .build(theme)
+                .build(&theme.on_card_button())
                 .debug_selector(|| "choose-steam-folder".into())
                 .on_click(
                     cx.listener(|cubby, _, window, cx| cubby.choose_steam_folder(window, cx)),
@@ -534,7 +530,7 @@ fn steam_folder_row(
             Button::new("forget-steam-folder")
                 .size(ButtonSize::Small)
                 .label("Stop")
-                .build(theme)
+                .build(&theme.on_card_button())
                 .debug_selector(|| "forget-steam-folder".into())
                 .on_click(move |_, _, cx| {
                     let forgotten = forgotten.clone();

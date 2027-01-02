@@ -1,6 +1,7 @@
 //! Checks that Cubby's views compose Skaera's widgets and draw no controls of their own (the
 //! "nothing custom" rule: docs/design.md, "Built from widgets"). It fails on, in app code:
 //!
+//! - a pointing hand on a clickable surface, including web content,
 //! - a raw fill that answers hover or a press (`press_fill`, `hover_fill`, `rimmed_*`): a
 //!   hand-built button or row;
 //! - painting on a canvas (`canvas(`);
@@ -83,6 +84,14 @@ fn problems(text: &str) -> Vec<(usize, String)> {
     for (at, line) in lines.iter().enumerate() {
         // Comments say what code does; only code is checked.
         if line.trim_start().starts_with("//") {
+            continue;
+        }
+        // No exception for web content. A site requesting a hand keeps the arrow.
+        if line.contains("PointingHand") || calls(line, "cursor_pointer") {
+            problems.push((
+                at + 1,
+                "use the ordinary arrow for buttons and links".into(),
+            ));
             continue;
         }
         let why = if ["press_fill", "hover_fill"]
@@ -229,6 +238,12 @@ fn kind<'a>(lines: &[&'a str], at: usize) -> Option<&'a str> {
 fn it_finds_what_is_drawn_by_hand() {
     let lines =
         |text: &str| -> Vec<usize> { problems(text).iter().map(|(line, _)| *line).collect() };
+    assert_eq!(lines(".cursor(CursorStyle::PointingHand)"), [1]);
+    assert_eq!(
+        lines("// nothing-custom: web-view, site link\n.cursor_pointer()"),
+        [2]
+    );
+    assert!(lines(".cursor(CursorStyle::IBeam)").is_empty());
     assert_eq!(lines("press_fill(id, fill)"), [1]);
     assert_eq!(lines("rimmed_hover_fill (id)"), [1]);
     assert_eq!(lines("\ncanvas(|_, _, _| {}, draw)"), [2]);

@@ -6,12 +6,10 @@ use crate::store::Status;
 use crate::theme::{Theme, size};
 use cubby_core::{Game, InstallState, Job, JobState, Platform, Source};
 use skaera::prelude::*;
-use skaera::widgets::collections::press_in;
+use skaera::widgets::PictureCard;
 use skaera::widgets::navigation::breakpoints::{self, Layout};
 use skaera::widgets::preferences::page_padding;
-use skaera::widgets::{
-    Button, ButtonSize, GridLayout, GridView, Item, MenuButton, SelectionMode, Windowing,
-};
+use skaera::widgets::{Button, ButtonSize, GridLayout, GridView, Item, SelectionMode, Windowing};
 use skaera::widgets::{SearchBar, SearchEntry, StatusPage, Tag, ToolbarView};
 use skaera::{
     AnyElement, App, Context, FontWeight, InteractiveElement, IntoElement, ObjectFit,
@@ -201,7 +199,7 @@ fn header(
         .gap(px(if phone { 8. } else { 12. }))
         .when(cubby.page_has_back(), |header| {
             header.back(
-                super::parts::back("page-back", phone, theme)
+                super::parts::back("page-back", phone, theme, cx)
                     .track_focus(&cubby.stops.get(super::pages::PAGE_BACK, cx))
                     .on_click(cx.listener(|cubby, _, _, cx| cubby.page_back(cx))),
             )
@@ -277,16 +275,12 @@ fn header(
                                 .checked(cubby.sort == sort)
                             })
                             .to_vec();
-                        let sort = MenuButton::new("sort")
+                        let sort = super::menu::button("sort", cubby, cx)
                             .icon("sort")
                             .label("Sort")
                             .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
                             .min_width(220.)
-                            .palette(theme)
-                            .open(cubby.menu_open_from("sort"))
-                            .on_toggle(cx.listener(|cubby, open: &bool, _, cx| {
-                                cubby.toggle_menu_button("sort", *open, cx)
-                            }));
+                            .palette(theme);
                         if phone { sort.mobile_header() } else { sort }.into_any_element()
                     },
                     round(Button::new("add-game"))
@@ -391,19 +385,7 @@ fn reveal(cubby: &Cubby, games: &[Game], layout: &GridLayout) {
     else {
         return;
     };
-    let room = f32::from(cubby.grid_scroll.bounds().size.height);
-    let row = (index / layout.columns.max(1)) as f32 * layout.pitch();
-    let mut at = cubby.grid_scroll.offset();
-    let top = f32::from(at.y);
-    // The page's own room over the first row and under the last shows too.
-    let shown = top.clamp(
-        (room - row - layout.pitch() - size::PAGE_TOP).min(-row),
-        -row,
-    );
-    if room > 0. && shown != top {
-        at.y = px(shown);
-        cubby.grid_scroll.set_offset(at);
-    }
+    layout.reveal(&cubby.grid_scroll, index, size::PAGE_TOP);
 }
 
 /// The covers in the chosen place, installed games first and the rest
@@ -546,6 +528,7 @@ fn grid(
             badge,
             job,
             &theme_for_items,
+            cx,
             open,
         )
         .on_hover(move |hovered: &bool, _, cx| {
@@ -635,7 +618,7 @@ fn read_width(width: f32) -> f32 {
 /// A card's padding round its cover, and the gap between cards on a phone.
 /// The cover's corners are the card's less its padding, so the two curves
 /// run side by side.
-const CARD_PAD: f32 = 8.;
+const CARD_PAD: f32 = PictureCard::PADDING;
 const PHONE_GAP: f32 = 12.;
 /// A little more room under a card's words than round its cover.
 const CARD_FOOT: f32 = 4.;
@@ -647,7 +630,7 @@ const CARD_FOOT: f32 = 4.;
 /// covers lines up.
 const TILE_TEXT: f32 = 10. + TITLE_LINE + LINE_GAP + STATUS_LINE;
 /// A title line's height under a cover.
-const TITLE_LINE: f32 = 19.;
+const TITLE_LINE: f32 = skaera::widgets::text::BODY.line;
 /// The line under the title, as tall as the store's tag in it, and the room
 /// between the two.
 const STATUS_LINE: f32 = 22.;
@@ -662,6 +645,7 @@ fn tile(
     mark: Option<SharedString>,
     job: Option<Job>,
     theme: &Theme,
+    cx: &App,
     open: impl Fn(&skaera::ClickEvent, &mut Window, &mut App) + 'static,
 ) -> skaera::Stateful<skaera::Div> {
     let installation = game.install.installation();
@@ -780,116 +764,72 @@ fn tile(
             .child(icon("heart-filled", 12., theme.muted))
     });
 
-    let selector = format!("tile-{}", game.id);
-    div()
-        .id(skaera::ElementId::Name(selector.clone().into()))
-        .debug_selector(move || selector)
-        .child(press_in(
-            skaera::ElementId::Name(format!("press-{}", game.id).into()),
-            // nothing-custom: game-art, the cover on a card of its game's
-            // own colour (option G; docs/design.md, the library).
+    let mut card_style = theme.clone();
+    card_style.inset = grey;
+    if !installed && job.is_none() {
+        card_style.text = theme.muted;
+    }
+    PictureCard::new(format!("tile-{}", game.id), game.title.clone())
+        .focus(&focus)
+        .on_click(open)
+        .description(described)
+        .background(colour)
+        .picture(
             div()
-                .id(skaera::ElementId::Name(format!("card-{}", game.id).into()))
+                .debug_selector({
+                    let id = game.id.clone();
+                    move || format!("cover-{id}")
+                })
                 .relative()
+                .w(px(width))
+                .h(px(width * 4. / 3.))
+                .bg(theme.fill)
+                // A game that isn't installed is faded (docs/design.md);
+                // one on its way in, less.
+                .when(!installed, |cover| {
+                    cover.opacity(if job.is_some() { 0.7 } else { 0.45 })
+                })
+                .child(picture)
+                .children(progress.map(|fraction| {
+                    div()
+                        .absolute()
+                        .left(px(10.))
+                        .right(px(10.))
+                        .bottom(px(40.))
+                        .child(super::downloads::bar(
+                            skaera::ElementId::Name(format!("cover-bar-{}", game.id).into()),
+                            fraction,
+                            4.,
+                            theme,
+                        ))
+                })),
+            width * 4. / 3.,
+        )
+        .line(
+            div()
                 .flex()
-                .flex_col()
-                .gap(px(10.))
-                .p(px(CARD_PAD))
-                .pb(px(CARD_PAD + CARD_FOOT))
-                .rounded(px(skaera::widgets::style::radius::SURFACE))
-                .bg(grey)
-                // The card is what the keyboard focuses and opens, so the
-                // focus ring is round it, at its corners, rising with it.
-                .tab_index(0)
-                .track_focus(&focus)
-                .on_click(open)
-                .role(skaera::Role::Button)
-                .aria_label(game.title.clone())
-                .aria_description(described)
-                .child(colour)
-                // nothing-custom: game-art, the cover clipped to its card.
-                .child(
-                    div()
-                        .debug_selector({
-                            let id = game.id.clone();
-                            move || format!("cover-{id}")
-                        })
-                        .relative()
-                        .w(px(width))
-                        .h(px(width * 4. / 3.))
-                        .rounded(size::COVER_RADIUS)
-                        .overflow_hidden()
-                        .bg(theme.fill)
-                        // A game that isn't installed is faded (docs/design.md);
-                        // one on its way in, less.
-                        .when(!installed, |cover| {
-                            cover.opacity(if job.is_some() { 0.7 } else { 0.45 })
-                        })
-                        .child(picture)
-                        .children(progress.map(|fraction| {
-                            div()
-                                .absolute()
-                                .left(px(10.))
-                                .right(px(10.))
-                                .bottom(px(40.))
-                                .child(super::downloads::bar(
-                                    skaera::ElementId::Name(
-                                        format!("cover-bar-{}", game.id).into(),
-                                    ),
-                                    fraction,
-                                    4.,
-                                    theme,
-                                ))
-                        })),
-                )
-                .child(
-                    div()
-                        // The cover's width: a long title ends in an ellipsis there
-                        // rather than running past it.
-                        .w(px(width))
-                        .px(px(2.))
-                        .flex()
-                        .flex_col()
-                        .gap(px(LINE_GAP))
-                        // One line: the cover, wider now, says the rest.
-                        .child(
-                            div()
-                                .h(px(TITLE_LINE))
-                                .line_height(px(TITLE_LINE))
-                                .truncate()
-                                .font_weight(FontWeight::MEDIUM)
-                                // Muted with its faded cover, not installed.
-                                .when(!installed && job.is_none(), |title| {
-                                    title.text_color(theme.muted)
-                                })
-                                .child(game.title.clone()),
-                        )
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(6.))
-                                .text_size(skaera::widgets::text::CAPTION.px())
-                                .text_color(theme.muted)
-                                .font_weight(FontWeight::NORMAL)
-                                .h(px(STATUS_LINE))
-                                .children(heart)
-                                .when(busy, |line| {
-                                    line.child(skaera::widgets::Spinner::new(
-                                        skaera::ElementId::Name(format!("busy-{}", game.id).into()),
-                                        12.,
-                                        theme.muted,
-                                    ))
-                                })
-                                // Its store's mark beside the words, never on the
-                                // cover: nothing goes over a game's art.
-                                .children(
-                                    mark.map(|label| Tag::new(label).max_width(80.).build(theme)),
-                                )
-                                .child(div().min_w_0().truncate().child(status)),
-                        ),
-                ),
-        ))
+                .items_center()
+                .gap(px(6.))
+                .text_size(skaera::widgets::text::CAPTION.px())
+                .text_color(theme.muted)
+                .font_weight(FontWeight::NORMAL)
+                .h(px(STATUS_LINE))
+                .children(heart)
+                .when(busy, |line| {
+                    line.child(skaera::widgets::Spinner::new(
+                        skaera::ElementId::Name(format!("busy-{}", game.id).into()),
+                        12.,
+                        theme.muted,
+                    ))
+                })
+                // Its store's mark beside the words, never on the
+                // cover: nothing goes over a game's art.
+                .children(mark.map(|label| Tag::new(label).max_width(80.).build(theme)))
+                .child(div().min_w_0().truncate().child(status))
+                .mt(px(LINE_GAP)),
+        )
+        .build(&card_style, cx)
+        .text_color(card_style.text)
 }
 
 #[cfg(test)]

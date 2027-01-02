@@ -784,9 +784,8 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
         .size_full()
         .bg(skaera::rgb(page_colour))
         .cursor(match cursor {
-            cubby_web::Cursor::Hand => CursorStyle::PointingHand,
+            cubby_web::Cursor::Hand | cubby_web::Cursor::Arrow => CursorStyle::Arrow,
             cubby_web::Cursor::Text => CursorStyle::IBeam,
-            cubby_web::Cursor::Arrow => CursorStyle::Arrow,
         })
         .on_any_mouse_down(
             cx.listener(move |cubby, event: &skaera::MouseDownEvent, window, cx| {

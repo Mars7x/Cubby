@@ -11,21 +11,20 @@ use cubby_proto::{Friend, Status};
 use skaera::widgets::{MenuButton, Presence};
 use skaera::{Context, Hsla};
 
-/// Every status, in the menu's order.
-const ALL: [Status; 4] = [
-    Status::Online,
-    Status::Away,
-    Status::DoNotDisturb,
-    Status::Offline,
+/// Each choice carries its compact caption and full accessible name.
+pub(super) const STATUSES: [(Status, &str, &str); 4] = [
+    (Status::Online, "Online", "Online"),
+    (Status::Away, "Away", "Away"),
+    (Status::DoNotDisturb, "Busy", "Do not disturb"),
+    (Status::Offline, "Offline", "Appear offline"),
 ];
 
 pub(super) fn label(status: Status) -> &'static str {
-    match status {
-        Status::Online => "Online",
-        Status::Away => "Away",
-        Status::DoNotDisturb => "Do not disturb",
-        Status::Offline => "Appear offline",
-    }
+    STATUSES
+        .iter()
+        .find(|choice| choice.0 == status)
+        .expect("known presence")
+        .2
 }
 
 /// A status as an avatar's dot shows it ([`Presence`]).
@@ -61,24 +60,20 @@ pub(super) fn status_pill(
     } else {
         format!("{}, connecting", label(status))
     };
-    let rows: Vec<MenuRow> = ALL
+    let rows: Vec<MenuRow> = STATUSES
         .into_iter()
-        .map(|choice| {
-            MenuRow::new(label(choice), MenuAction::Status(choice)).checked(choice == status)
+        .map(|(choice, _, name)| {
+            MenuRow::new(name, MenuAction::Status(choice)).checked(choice == status)
         })
         .collect();
     // The status's colour as a dot before its words, which say it too.
-    MenuButton::new(id)
+    super::menu::button(id, cubby, cx)
         .indicator(colour(status, theme))
         .label(shown)
         .menu_label("Status")
         .menu(super::menu::menu_of(&rows, cx.entity().downgrade()))
         .min_width(220.)
         .palette(theme)
-        .open(cubby.menu_open_from(id))
-        .on_toggle(
-            cx.listener(move |cubby, open: &bool, _, cx| cubby.toggle_menu_button(id, *open, cx)),
-        )
 }
 
 /// What a friend shows: what they're doing, their status, or when they

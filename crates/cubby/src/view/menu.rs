@@ -289,3 +289,29 @@ mod tests {
         assert!(!items[0].is_destructive() && items[1].is_destructive());
     }
 }
+
+/// Each trigger participates in the same one-open-menu state.
+pub(super) fn button(
+    id: &'static str,
+    cubby: &Cubby,
+    cx: &mut Context<'_, Cubby>,
+) -> skaera::widgets::MenuButton {
+    skaera::widgets::MenuButton::new(id)
+        .open(cubby.menu_open_from(id))
+        .on_toggle(
+            cx.listener(move |cubby, open: &bool, _, cx| cubby.toggle_menu_button(id, *open, cx)),
+        )
+}
+
+/// Route all settings choosers through the same anchor and focus path.
+pub(super) fn chooser(
+    row: skaera::widgets::ComboRow,
+    rows: Vec<MenuRow>,
+    cx: &mut Context<'_, Cubby>,
+) -> skaera::widgets::ComboRow {
+    row.on_open(
+        cx.listener(move |cubby, button: &Bounds<Pixels>, window, cx| {
+            cubby.open_menu_at(*button, rows.clone(), window, cx)
+        }),
+    )
+}
