@@ -55,7 +55,7 @@ impl ThemeFade {
 
     /// Heads for `to` from wherever it is, over [`MOVE`] when `animate`.
     pub(crate) fn head_for(&mut self, to: &crate::theme::Theme, animate: bool) {
-        if self.to == *to {
+        if self.to == *to && (animate || self.from == self.to) {
             return;
         }
         self.from = if animate { self.sample().0 } else { to.clone() };
@@ -111,6 +111,11 @@ mod tests {
         // With animations off, it changes at once.
         palette.head_for(&dark, false);
         assert_eq!(palette.sample(), (dark, false));
+        palette.head_for(&shop, true);
+        advance(Duration::from_secs_f32(MOVE / 2.));
+        assert!(palette.sample().1);
+        palette.head_for(&shop, false);
+        assert_eq!(palette.sample(), (shop, false));
     }
 
     #[test]

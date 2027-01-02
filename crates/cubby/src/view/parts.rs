@@ -157,3 +157,45 @@ pub(super) fn cover_shadow(theme: &Theme) -> skaera::BoxShadow {
         spread_radius: px(-6.),
     }
 }
+
+/// Award labels share one ink. Use the palette foreground if gold would
+/// be harder to read on this page or its grouped rows.
+pub(super) fn award_ink(theme: &Theme) -> Hsla {
+    if theme.high_contrast {
+        return theme.text;
+    }
+    let gold: Hsla = skaera::rgb(if theme.text.l > 0.5 {
+        0xe8c07a
+    } else {
+        0x9a6a1a
+    })
+    .into();
+    let rgb = |colour: Hsla| {
+        let colour = colour.to_rgb();
+        [colour.r, colour.g, colour.b]
+    };
+    let main = rgb(theme.main);
+    let card = super::art_colours::over(rgb(theme.card), theme.card.a, main);
+    if [main, card]
+        .into_iter()
+        .all(|bg| super::art_colours::contrast(bg, rgb(gold)) >= 4.5)
+    {
+        gold
+    } else {
+        theme.text
+    }
+}
+
+#[test]
+fn awards_honour_high_contrast_and_background() {
+    for appearance in [
+        skaera::WindowAppearance::Light,
+        skaera::WindowAppearance::Dark,
+    ] {
+        let mut theme = Theme::new("Inter".into(), appearance, crate::theme::DEFAULT_ACCENT);
+        let high = theme.with_high_contrast(true);
+        assert_eq!(award_ink(&high), high.text);
+        theme.main = award_ink(&theme);
+        assert_eq!(award_ink(&theme), theme.text);
+    }
+}

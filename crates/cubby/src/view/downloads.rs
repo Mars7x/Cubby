@@ -7,11 +7,11 @@
 //! speed limit is the same preference as on Settings.
 
 use super::format::ago;
-use super::parts::icon;
+use super::parts::{artwork_radius, cover_shadow, icon};
 use super::root::Cubby;
 use super::settings_page::{speed_limit_label, speed_limit_rows};
 use crate::store::{Store, UpdatesCheck};
-use crate::theme::{Theme, size};
+use crate::theme::Theme;
 use cubby_core::{
     ByteCount, Game, InstallState, Job, JobId, JobKind, JobState, ProgressPhase, UnixTime,
 };
@@ -23,6 +23,14 @@ use skaera::widgets::{Button, ButtonSize, PreferencesGroup, ProgressRow, Progres
 use skaera::{
     AnyElement, Context, Entity, FontWeight, ImageSource, ObjectFit, SharedString, div, img, px,
 };
+
+fn waiting_jobs(store: &Store) -> impl Iterator<Item = &Job> {
+    let current = store.current_job().map(|job| job.id);
+    store
+        .jobs()
+        .iter()
+        .filter(move |job| !job.state.is_over() && Some(job.id) != current)
+}
 
 /// The page's body: an empty state, or the current job, the queue and the
 /// finished jobs.
@@ -36,12 +44,7 @@ pub(super) fn body(
     let narrow = page_width < 560.;
     let store = cubby.store.read(cx);
     let current = store.current_job().cloned();
-    let waiting: Vec<Job> = store
-        .jobs()
-        .iter()
-        .filter(|job| !job.state.is_over() && Some(job.id) != current.as_ref().map(|c| c.id))
-        .cloned()
-        .collect();
+    let waiting: Vec<Job> = waiting_jobs(store).cloned().collect();
     let over: Vec<Job> = store
         .jobs()
         .iter()
@@ -49,7 +52,12 @@ pub(super) fn body(
         .cloned()
         .collect();
     let handle = cubby.store.clone();
-    let order: Vec<JobId> = waiting.iter().map(|job| job.id).collect();
+    // Leaving rows can remain mounted briefly. Derive each neighbour
+    // from the service's queue, never an animation index.
+    let previous: std::collections::HashMap<_, _> = waiting
+        .windows(2)
+        .map(|pair| (pair[1].id, pair[0].id))
+        .collect();
     // The current game's colours behind its banner, as its page has them.
     let art = current.as_ref().and_then(|job| {
         let game = job
@@ -131,11 +139,17 @@ pub(super) fn body(
         .queue_rows
         .borrow()
         .rows()
-        .enumerate()
-        .map(|(index, row)| {
+        .map(|row| {
             super::motion::gap(
                 &row,
-                queue_row(row.value, index, &order, store, &handle, theme, cx),
+                queue_row(
+                    row.value,
+                    previous.get(&row.value.id).copied(),
+                    store,
+                    &handle,
+                    theme,
+                    cx,
+                ),
             )
         })
         .collect();
@@ -357,13 +371,13 @@ fn subject<'a>(job: &'a Job, store: &'a Store) -> (SharedString, Option<&'a Game
 }
 
 /// A game's cover, `width` wide at 3:4, or a filled placeholder.
-fn thumb(game: Option<&Game>, width: f32, radius: f32, theme: &Theme) -> AnyElement {
+fn thumb(game: Option<&Game>, width: f32, theme: &Theme) -> AnyElement {
     // nothing-custom: game-art, a cover clipped to its card.
     let frame = div()
         .flex_none()
         .w(px(width))
         .h(px(width * 4. / 3.))
-        .rounded(px(radius))
+        .rounded(artwork_radius(width))
         .bg(theme.fill);
     match game.and_then(|game| game.art.cover.as_ref()) {
         Some(path) => frame
@@ -374,7 +388,7 @@ fn thumb(game: Option<&Game>, width: f32, radius: f32, theme: &Theme) -> AnyElem
                     width,
                 )
                 .size_full()
-                .rounded(px(radius))
+                .rounded(artwork_radius(width))
                 .object_fit(ObjectFit::Cover),
             )
             .into_any_element(),
@@ -503,7 +517,7 @@ fn banner(
         .debug_selector(|| "now".into())
         .relative()
         .overflow_hidden()
-        .rounded(px(18.))
+        .rounded(px(skaera::widgets::style::radius::SURFACE))
         .when(banner.is_none(), |card| card.bg(theme.sidebar))
         // The game's key art, blurred and washed darkest on the left where
         // the text is: one layer, so the rounded edge shows no ring.
@@ -521,12 +535,14 @@ fn banner(
                 .flex()
                 .items_center()
                 .gap(px(if narrow { 14. } else { 18. }))
-                .child(div().flex_none().rounded(px(10.)).shadow_md().child(thumb(
-                    game,
-                    if narrow { 54. } else { 66. },
-                    10.,
-                    theme,
-                )))
+                .child({
+                    let width = if narrow { 54. } else { 66. };
+                    div()
+                        .flex_none()
+                        .rounded(artwork_radius(width))
+                        .shadow(vec![cover_shadow(theme)])
+                        .child(thumb(game, width, theme))
+                })
                 .child(
                     div()
                         .flex_1()
@@ -644,15 +660,15 @@ fn drive_name(job: &Job, game: Option<&Game>) -> Option<String> {
     None
 }
 
-/// A queued job being dragged to a new place: which it is, where it was in
-/// the queue, and its title for the preview under the pointer.
+/// A queued job and its title for the preview. Only the service can commit
+/// a reorder, asynchronously. OrderedRows requires synchronous moves, so
+/// use Skaera's drag source and drop target with a stable id instead.
 ///
 /// Skaera's own drag and drop within the window: the row is the drag source
 /// (`on_drag`) and every row a drop target (`on_drop`).
 #[derive(Clone)]
 struct DraggedJob {
     id: JobId,
-    index: usize,
     title: SharedString,
 }
 
@@ -675,7 +691,6 @@ impl Render for DragPreview {
             .child(icon("grip", 16., theme.muted))
             .child(div().min_w_0().truncate().child(self.0.clone()));
         skaera::widgets::DragIcon::new(card, (280., 44.))
-            .radius(f32::from(size::COVER_RADIUS))
             .label("Move in the queue")
             .build(theme)
     }
@@ -686,8 +701,10 @@ impl Render for DragPreview {
 ///
 /// Dropped on a row below, it goes after that row; on a row above, before
 /// it, so the job lands where the pointer is.
-fn drop_before(order: &[JobId], from: usize, onto: usize) -> Option<Option<JobId>> {
+fn drop_before(order: &[JobId], from: JobId, onto: JobId) -> Option<Option<JobId>> {
     use std::cmp::Ordering;
+    let from = order.iter().position(|&id| id == from)?;
+    let onto = order.iter().position(|&id| id == onto)?;
     match from.cmp(&onto) {
         Ordering::Equal => None,
         Ordering::Less => Some(order.get(onto + 1).copied()),
@@ -697,8 +714,7 @@ fn drop_before(order: &[JobId], from: usize, onto: usize) -> Option<Option<JobId
 
 fn queue_row(
     job: &Job,
-    index: usize,
-    order: &[JobId],
+    before: Option<JobId>,
     store: &Store,
     handle: &Entity<Store>,
     theme: &Theme,
@@ -706,17 +722,14 @@ fn queue_row(
 ) -> AnyElement {
     let (title, game) = subject(job, store);
     let id = job.id;
-    let before = index.checked_sub(1).map(|i| order[i]);
     let (up, remove, dropped, resume) = (
         handle.clone(),
         handle.clone(),
         handle.clone(),
         handle.clone(),
     );
-    let order = order.to_vec();
     let dragged = DraggedJob {
         id,
-        index,
         title: title.clone(),
     };
     let paused = matches!(job.state, JobState::Paused(_));
@@ -742,7 +755,7 @@ fn queue_row(
             JobState::Paused(progress) => ProgressState::Paused(progress.fraction()),
             _ => ProgressState::Waiting,
         })
-        .prefix(thumb(game, 30., 5., theme));
+        .prefix(thumb(game, 30., theme));
     row = if paused {
         row.suffix(
             Button::new("resume-queued")
@@ -793,10 +806,12 @@ fn queue_row(
         cx.new(|_| DragPreview(dragged.title.clone()))
     })
     .on_drop(move |dragged: &DraggedJob, _, cx| {
-        if let Some(before) = drop_before(&order, dragged.index, index) {
-            let job = dragged.id;
-            dropped.update(cx, |store, cx| store.reorder(job, before, cx));
-        }
+        dropped.update(cx, |store, cx| {
+            let order: Vec<_> = waiting_jobs(store).map(|job| job.id).collect();
+            if let Some(before) = drop_before(&order, dragged.id, id) {
+                store.reorder(dragged.id, before, cx);
+            }
+        });
     })
     .into_any_element()
 }
@@ -857,7 +872,7 @@ fn over_row(
         } else {
             ProgressState::Done
         })
-        .prefix(thumb(game, 30., 5., theme));
+        .prefix(thumb(game, 30., theme));
     if let Some(game) = elsewhere {
         let drop_job = handle.clone();
         row = row.suffix(
@@ -919,7 +934,7 @@ fn updates_section(updates: &[Game], handle: &Entity<Store>, theme: &Theme) -> O
                     Some(version) => format!("Version {version} is ready"),
                     None => "A newer version is ready".to_owned(),
                 })
-                .prefix(thumb(Some(game), 30., 5., theme))
+                .prefix(thumb(Some(game), 30., theme))
                 .suffix(
                     Button::new(SharedString::from(selector.clone()))
                         .size(ButtonSize::Small)
@@ -1061,14 +1076,23 @@ mod tests {
     #[test]
     fn a_dropped_job_lands_where_the_pointer_is() {
         let order = [JobId(1), JobId(2), JobId(3)];
+        // Jobs can start or leave while the pointer is down.
+        assert_eq!(drop_before(&order, JobId(9), JobId(2)), None);
+        assert_eq!(drop_before(&order, JobId(2), JobId(9)), None);
         // Onto itself: it stays.
-        assert_eq!(drop_before(&order, 1, 1), None);
+        assert_eq!(drop_before(&order, JobId(2), JobId(2)), None);
         // Up onto the first: before it.
-        assert_eq!(drop_before(&order, 2, 0), Some(Some(JobId(1))));
+        assert_eq!(
+            drop_before(&order, JobId(3), JobId(1)),
+            Some(Some(JobId(1)))
+        );
         // Down onto the middle: after it, so before the last.
-        assert_eq!(drop_before(&order, 0, 1), Some(Some(JobId(3))));
+        assert_eq!(
+            drop_before(&order, JobId(1), JobId(2)),
+            Some(Some(JobId(3)))
+        );
         // Down onto the last: the end of the queue.
-        assert_eq!(drop_before(&order, 0, 2), Some(None));
+        assert_eq!(drop_before(&order, JobId(1), JobId(3)), Some(None));
     }
 
     #[test]

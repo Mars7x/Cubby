@@ -648,9 +648,16 @@ wrap_display_handler! {
             type_: CursorType,
             _custom_cursor_info: Option<&CursorInfo>,
         ) -> ::std::os::raw::c_int {
+            use sys::cef_cursor_type_t::*;
             let cursor = match type_.as_ref() {
-                sys::cef_cursor_type_t::CT_HAND => PageCursor::Hand,
-                sys::cef_cursor_type_t::CT_IBEAM => PageCursor::Text,
+                CT_HAND => PageCursor::Hand,
+                CT_IBEAM => PageCursor::Text,
+                CT_GRAB => PageCursor::Grab,
+                CT_GRABBING => PageCursor::Grabbing,
+                CT_EASTRESIZE | CT_WESTRESIZE | CT_EASTWESTRESIZE | CT_COLUMNRESIZE => PageCursor::Horizontal,
+                CT_NORTHRESIZE | CT_SOUTHRESIZE | CT_NORTHSOUTHRESIZE | CT_ROWRESIZE => PageCursor::Vertical,
+                CT_NORTHWESTRESIZE | CT_SOUTHEASTRESIZE | CT_NORTHWESTSOUTHEASTRESIZE => PageCursor::NorthWestSouthEast,
+                CT_NORTHEASTRESIZE | CT_SOUTHWESTRESIZE | CT_NORTHEASTSOUTHWESTRESIZE => PageCursor::NorthEastSouthWest,
                 _ => PageCursor::Arrow,
             };
             self.handlers.state.borrow().send(FromWeb::Cursor(cursor));

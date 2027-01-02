@@ -417,9 +417,9 @@ fn flatpaks(
             .icon(if flatpak.added { "check" } else { "plus" })
             .label(if flatpak.added { "Added" } else { "Add" })
             .chosen(flatpak.added)
+            .disabled(flatpak.added)
             .build(theme)
             .debug_selector(move || id.clone())
-            .aria_disabled(flatpak.added)
             .when(!flatpak.added, |button| {
                 button.on_click(
                     cx.listener(move |cubby, _, _, cx| cubby.add_flatpak(app.clone(), cx)),

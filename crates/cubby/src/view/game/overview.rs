@@ -7,7 +7,7 @@ use crate::view::parts::readable;
 use cubby_core::Game;
 use cubby_proto::ServiceInfo;
 use skaera::prelude::*;
-use skaera::widgets::{ActionRow, Button, ButtonSize, PreferencesGroup};
+use skaera::widgets::{ActionRow, ButtonRow, PreferencesGroup};
 use skaera::{FontWeight, div, px};
 
 /// The Overview tab: how far through its achievements (`achieved`,
@@ -50,31 +50,17 @@ pub(super) fn overview(
         }
         let folder = installation.path.clone();
         details.push(
-            ActionRow::new("Folder")
+            ButtonRow::new("open-folder", "Folder", "Open folder")
                 .subtitle(installation.path.display().to_string())
-                .suffix(
-                    Button::new("open-folder")
-                        .size(ButtonSize::Small)
-                        .label("Open folder")
-                        .build(theme)
-                        // The desktop's file manager, through Skaera.
-                        .on_click(move |_, _, cx| cx.open_with_system(&folder)),
-                )
+                .on_click(move |_, _, cx| cx.open_with_system(&folder))
                 .build(theme)
                 .into_any_element(),
         );
     }
     if let Some(page) = game.store_page.clone() {
         details.push(
-            ActionRow::new("Store page")
-                .suffix(
-                    Button::new("store-page")
-                        .size(ButtonSize::Small)
-                        .label("Open in browser")
-                        .build(theme)
-                        .debug_selector(|| "store-page".into())
-                        .on_click(move |_, _, cx| cx.open_url(&page)),
-                )
+            ButtonRow::new("store-page", "Store page", "Open in browser")
+                .on_click(move |_, _, cx| cx.open_url(&page))
                 .build(theme)
                 .into_any_element(),
         );

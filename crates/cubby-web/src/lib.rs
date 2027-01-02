@@ -491,6 +491,18 @@ pub enum Cursor {
     Hand,
     /// Text.
     Text,
+    /// A draggable item at rest.
+    Grab,
+    /// A drag in progress.
+    Grabbing,
+    /// East-west resize.
+    Horizontal,
+    /// North-south resize.
+    Vertical,
+    /// Top-left to bottom-right resize.
+    NorthWestSouthEast,
+    /// Top-right to bottom-left resize.
+    NorthEastSouthWest,
 }
 
 /// Sends `bytes` on `socket`, with `fd` alongside if given (the receiver

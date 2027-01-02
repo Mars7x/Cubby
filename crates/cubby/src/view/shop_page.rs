@@ -20,76 +20,32 @@ use skaera::{
 use std::cell::Cell;
 use std::rc::Rc;
 
-/// A wheel notch's glide, as Cubby's own lists scroll (Skaera's
-/// `wheel_motion`): a tenth moves at once, the rest eases in over the next
-/// frames, at most this far waiting per axis.
-const CARRY: f32 = 0.90;
-const CAP: f32 = 480.;
-/// How fast what's left decays, per second.
-const RATE: f32 = 26.;
-/// A glide whose next frame comes later than this is dropped.
-const STALE_SECONDS: f32 = 0.2;
-
-/// The shop page's wheel glide: what's still to move, when it last moved,
-/// what's left of a pixel (Chromium takes whole ones), and where the
-/// pointer is.
+/// Skaera owns the wheel motion. CEF needs whole pixel deltas at the
+/// last pointer position, so retain subpixels between frames.
 #[derive(Debug, Default)]
 pub(crate) struct WebGlide {
-    rest: (f32, f32),
-    frame: Option<std::time::Instant>,
+    motion: skaera::ScrollGlide,
     fraction: (f32, f32),
     at: (i32, i32),
 }
 
 impl WebGlide {
-    fn queue(rest: &mut f32, delta: f32) -> f32 {
-        if delta == 0. {
-            return 0.;
-        }
-        // A turn the other way drops what was still gliding.
-        if *rest != 0. && rest.signum() != delta.signum() {
-            *rest = 0.;
-        }
-        let queued = *rest + delta * CARRY;
-        *rest = queued.clamp(-CAP, CAP);
-        delta * (1. - CARRY) + queued - *rest
-    }
-
-    /// A notch: what moves now; the rest waits for [`WebGlide::step`].
-    fn input(&mut self, (dx, dy): (f32, f32)) -> (f32, f32) {
-        self.frame = Some(std::time::Instant::now());
-        (
-            Self::queue(&mut self.rest.0, dx),
-            Self::queue(&mut self.rest.1, dy),
-        )
-    }
-
-    /// What moves on this frame, if anything is gliding.
-    fn step(&mut self) -> Option<(f32, f32)> {
-        let last = self.frame?;
-        let now = std::time::Instant::now();
-        let dt = now.saturating_duration_since(last).as_secs_f32();
-        if dt > STALE_SECONDS {
-            self.rest = (0., 0.);
-            self.frame = None;
-            return None;
-        }
-        self.frame = Some(now);
-        let decay = 1. - (-RATE * dt).exp();
-        let advance = |rest: &mut f32| {
-            let step = if rest.abs() <= 0.25 {
-                *rest
-            } else {
-                *rest * decay
-            };
-            *rest -= step;
-            step
+    fn notch(&mut self, delta: skaera::Point<skaera::Pixels>, animate: bool) -> Option<ToWeb> {
+        let step = if animate {
+            self.motion.input(delta, super::motion::now())
+        } else {
+            self.motion.finish() + delta
         };
-        let step = (advance(&mut self.rest.0), advance(&mut self.rest.1));
-        if self.rest == (0., 0.) {
-            self.frame = None;
-        }
-        Some(step)
+        self.message(step)
+    }
+
+    fn step(&mut self, animate: bool) -> Option<ToWeb> {
+        let step = if animate {
+            self.motion.step(super::motion::now())?
+        } else {
+            self.motion.finish()
+        };
+        self.message(step)
     }
 
     /// Whole pixels to send for `delta`, keeping what's left of one; once
@@ -98,7 +54,7 @@ impl WebGlide {
     fn whole(&mut self, (dx, dy): (f32, f32)) -> (i32, i32) {
         let x = self.fraction.0 + dx;
         let y = self.fraction.1 + dy;
-        if self.frame.is_none() {
+        if !self.motion.is_moving() {
             self.fraction = (0., 0.);
             return (x.round() as i32, y.round() as i32);
         }
@@ -107,14 +63,28 @@ impl WebGlide {
     }
 
     /// The wheel message for `delta`, or None if it moves less than a pixel.
-    fn message(&mut self, delta: (f32, f32)) -> Option<ToWeb> {
-        let (dx, dy) = self.whole(delta);
+    fn message(&mut self, delta: skaera::Point<skaera::Pixels>) -> Option<ToWeb> {
+        let (dx, dy) = self.whole((delta.x.into(), delta.y.into()));
         (dx != 0 || dy != 0).then_some(ToWeb::Wheel {
             x: self.at.0,
             y: self.at.1,
             dx,
             dy,
         })
+    }
+}
+
+fn page_cursor(cursor: cubby_web::Cursor) -> CursorStyle {
+    use cubby_web::Cursor;
+    match cursor {
+        Cursor::Hand | Cursor::Arrow => CursorStyle::Arrow,
+        Cursor::Text => CursorStyle::IBeam,
+        Cursor::Grab => CursorStyle::OpenHand,
+        Cursor::Grabbing => CursorStyle::ClosedHand,
+        Cursor::Horizontal => CursorStyle::ResizeLeftRight,
+        Cursor::Vertical => CursorStyle::ResizeUpDown,
+        Cursor::NorthWestSouthEast => CursorStyle::ResizeUpLeftDownRight,
+        Cursor::NorthEastSouthWest => CursorStyle::ResizeUpRightDownLeft,
     }
 }
 
@@ -130,6 +100,9 @@ impl Cubby {
         // Back before the browser closed: it carries on.
         self.shop_closing = None;
         let other = self.shop_source != Some(source);
+        if other {
+            *self.web_glide.borrow_mut() = WebGlide::default();
+        }
         self.shop_source = Some(source);
         // Another shop's site: its page shows once drawn, never the last
         // shop's in between.
@@ -702,8 +675,8 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
             // The wheel's glide moves on with each frame.
             let (message, gliding) = {
                 let mut glide = glide.borrow_mut();
-                let message = glide.step().and_then(|step| glide.message(step));
-                (message, glide.frame.is_some())
+                let message = glide.step(super::motion::animate(cx));
+                (message, glide.motion.is_moving())
             };
             if let Some(message) = message {
                 painter.read(cx).send(message);
@@ -783,10 +756,7 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
         .aria_label(format!("{} page", cubby.place.title(cubby.store.read(cx))))
         .size_full()
         .bg(skaera::rgb(page_colour))
-        .cursor(match cursor {
-            cubby_web::Cursor::Hand | cubby_web::Cursor::Arrow => CursorStyle::Arrow,
-            cubby_web::Cursor::Text => CursorStyle::IBeam,
-        })
+        .cursor(page_cursor(cursor))
         .on_any_mouse_down(
             cx.listener(move |cubby, event: &skaera::MouseDownEvent, window, cx| {
                 let Some(which) = button(event.button) else {
@@ -854,14 +824,12 @@ pub(super) fn body(cubby: &Cubby, theme: &Theme, cx: &mut Context<'_, Cubby>) ->
                     match event.delta {
                         // A touchpad moves at once, and stops a glide.
                         ScrollDelta::Pixels(delta) => {
-                            glide.rest = (0., 0.);
-                            glide.frame = None;
-                            glide.message((f32::from(delta.x), f32::from(delta.y)))
+                            glide.motion.cancel();
+                            glide.message(delta)
                         }
                         ScrollDelta::Lines(_) => {
                             let delta = event.delta.pixel_delta(window.line_height());
-                            let now = glide.input((f32::from(delta.x), f32::from(delta.y)));
-                            glide.message(now)
+                            glide.notch(delta, super::motion::animate(cx))
                         }
                     }
                 };
@@ -1026,23 +994,52 @@ mod tests {
     #[test]
     fn a_notch_glides_its_whole_distance_in_whole_pixels() {
         let mut glide = super::WebGlide::default();
-        let mut sent = 0;
-        let mut add = |message: Option<cubby_web::ToWeb>| {
-            if let Some(cubby_web::ToWeb::Wheel { dy, .. }) = message {
-                sent += dy;
-            }
-        };
-        let now = glide.input((0., -60.));
-        assert!(now.1.abs() < 60., "only part moves at once");
-        add(glide.message(now));
-        for _ in 0..200 {
-            std::thread::sleep(std::time::Duration::from_millis(2));
-            match glide.step() {
-                Some(step) => add(glide.message(step)),
-                None => break,
+        let delta = skaera::point(skaera::px(0.), skaera::px(-60.));
+        let mut sent = wheel_y(glide.notch(delta, true));
+        assert!(sent.abs() < 60, "only part moves at once");
+        for _ in 0..120 {
+            skaera::clock::advance(std::time::Duration::from_millis(8));
+            sent += wheel_y(glide.step(true));
+            if !glide.motion.is_moving() {
+                break;
             }
         }
         assert_eq!(sent, -60);
+    }
+
+    fn wheel_y(message: Option<cubby_web::ToWeb>) -> i32 {
+        match message {
+            Some(cubby_web::ToWeb::Wheel { dy, .. }) => dy,
+            None => 0,
+            _ => panic!("expected wheel event"),
+        }
+    }
+
+    #[test]
+    fn disabling_motion_delivers_pending_distance_exactly_once() {
+        let mut glide = super::WebGlide::default();
+        let delta = skaera::point(skaera::px(0.), skaera::px(-57.));
+        let first = wheel_y(glide.notch(delta, true));
+        assert_eq!(first + wheel_y(glide.step(false)), -57);
+        assert!(!glide.motion.is_moving());
+        assert_eq!(wheel_y(glide.notch(delta, false)), -57);
+        assert!(glide.step(true).is_none());
+    }
+
+    #[test]
+    fn web_cursor_is_an_arrow_for_links_and_preserves_editing_and_dragging() {
+        use cubby_web::Cursor;
+        use skaera::CursorStyle;
+        assert_eq!(super::page_cursor(Cursor::Hand), CursorStyle::Arrow);
+        assert_eq!(super::page_cursor(Cursor::Text), CursorStyle::IBeam);
+        assert_eq!(
+            super::page_cursor(Cursor::Grabbing),
+            CursorStyle::ClosedHand
+        );
+        assert_eq!(
+            super::page_cursor(Cursor::Horizontal),
+            CursorStyle::ResizeLeftRight
+        );
     }
 
     #[test]

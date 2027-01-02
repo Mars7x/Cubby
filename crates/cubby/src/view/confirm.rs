@@ -16,6 +16,8 @@ use skaera::{AnyElement, Context, SharedString};
 pub(crate) enum ConfirmAction {
     /// Leave a group chat.
     LeaveChat(Chat),
+    /// Remove an established friendship.
+    Unfriend(cubby_proto::Person),
     /// Block someone.
     Block(cubby_proto::Person),
     /// Sign out of a service (option CA).
@@ -84,6 +86,12 @@ impl Cubby {
         match action {
             ConfirmAction::Launch(game) => self.launch_game(game, false, cx),
             ConfirmAction::LaunchWithoutSaves(game) => self.launch_game(game, true, cx),
+            ConfirmAction::Unfriend(person) => {
+                self.store.update(cx, |store, cx| {
+                    store.send(cubby_proto::Request::Unfriend(person), cx)
+                });
+                self.close_profile(cx);
+            }
             ConfirmAction::Block(person) => {
                 self.store.update(cx, |store, cx| {
                     store.send(
@@ -124,7 +132,7 @@ impl ConfirmAction {
     fn destructive(&self) -> bool {
         matches!(
             self,
-            ConfirmAction::Uninstall(_) | ConfirmAction::LeaveChat(_)
+            ConfirmAction::Uninstall(_) | ConfirmAction::LeaveChat(_) | ConfirmAction::Unfriend(_)
         )
     }
 }

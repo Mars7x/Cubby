@@ -3,18 +3,18 @@
 //! (BG), opened from a game on either.
 
 use super::format::day;
-use super::friends::{avatar, detail, gold, initial_circle, last_online};
-use super::parts::{heading, icon, readable};
+use super::friends::{avatar, detail, initial_circle, last_online};
+use super::parts::{award_ink, heading, icon, readable};
 use super::root::Cubby;
 use crate::store::{ComparedState, ProfileState};
 use crate::theme::{Theme, size};
 use cubby_core::UnixTime;
-use cubby_proto::{Friend, FriendGame, Person, Request};
+use cubby_proto::{Friend, FriendGame, Person};
 use skaera::prelude::*;
 use skaera::widgets::navigation::breakpoints::Layout;
 use skaera::widgets::{
-    Button, ButtonSize, InlineViewSwitcher, PreferencesGroup, ProgressBar, StatusPage, ToolbarView,
-    ViewSwitcherItem,
+    ActionRow, Button, ButtonSize, InlineViewSwitcher, PreferencesGroup, ProgressBar, StatusPage,
+    ToolbarView, ViewSwitcherItem,
 };
 use skaera::{AnyElement, Context, FontWeight, Hsla, SharedString, div, px};
 
@@ -350,6 +350,7 @@ pub(super) fn profile_page(
             },
         )
         .when(is_friend && !own, |row| {
+            let name = friend.name.clone();
             row.child(
                 Button::new("remove-friend")
                     .size(ButtonSize::Small)
@@ -357,11 +358,14 @@ pub(super) fn profile_page(
                     .build(theme)
                     .debug_selector(|| "remove-friend".into())
                     .on_click(cx.listener(move |cubby, _, _, cx| {
-                        let them = them.clone();
-                        cubby
-                            .store
-                            .update(cx, |store, cx| store.send(Request::Unfriend(them), cx));
-                        cubby.close_profile(cx);
+                        cubby.ask(super::confirm::Confirming {
+                            title: format!("Remove {name} as a friend?").into(),
+                            body: "To become friends again, one of you will need to send a new request.".into(),
+                            label: "Remove friend",
+                            action: super::confirm::ConfirmAction::Unfriend(them.clone()),
+                            choice: None,
+                            second: None,
+                        }, cx);
                     })),
             )
         });
@@ -598,7 +602,7 @@ fn game_row(
             .child(line(
                 Some((&friend.id, &friend.name, &friend.name)),
                 Some(game.unlocked),
-                gold(theme),
+                award_ink(theme),
             ))
             .child(line(Some((my_id, my_name, "You")), game.yours, teal(theme)));
     }
@@ -621,57 +625,14 @@ fn game_row(
         achievement_set: game.achievement_set.clone(),
         title: game.title.clone(),
     };
-    div()
-        .id(SharedString::from(format!(
-            "profile-game-{}",
-            game.achievement_set
-        )))
-        .debug_selector({
-            let set = game.achievement_set.clone();
-            move || format!("profile-game-{set}")
-        })
-        .tab_index(0)
-        .track_focus(stop)
-        .role(skaera::Role::Button)
-        .aria_label(game.title.clone())
-        .aria_description(described)
-        .relative()
-        .child(skaera::widgets::preferences::row_fill(
-            format!("profile-game-{}-fill", game.achievement_set),
-            theme,
-        ))
-        .py(px(14.))
-        .flex()
-        .items_center()
-        .gap(px(16.))
-        .child(picture)
-        .child(
-            div()
-                .relative()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap(px(8.))
-                .child(
-                    div()
-                        .flex()
-                        .items_center()
-                        .gap(px(8.))
-                        .child(
-                            div()
-                                .flex_1()
-                                .min_w_0()
-                                .truncate()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .child(game.title.clone()),
-                        )
-                        .child(detail("Achievements", theme))
-                        .child(icon("forward", 14., theme.muted)),
-                )
-                .child(lines),
-        )
+    ActionRow::new(game.title.clone())
+        .id(format!("profile-game-{}", game.achievement_set))
+        .prefix(picture)
+        .detail(lines.mt(px(6.)))
         .on_click(cx.listener(move |cubby, _, _, cx| cubby.open_profile_game(opened.clone(), cx)))
+        .build(theme)
+        .track_focus(stop)
+        .aria_description(described)
         .into_any_element()
 }
 
@@ -695,7 +656,7 @@ fn game_page(
     let column = skaera::widgets::preferences::column_width(page_width);
     let filtered = !own && matches!(compared, Some(ComparedState::Known(_)));
     let header = header(cubby, !filtered, theme, cx);
-    let (gold, teal) = (gold(theme), teal(theme));
+    let (gold, teal) = (award_ink(theme), teal(theme));
 
     let title = div()
         .flex()

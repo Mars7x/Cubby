@@ -50,13 +50,22 @@ Views compose Skaera's widgets and draw no controls of their own. Header and
 footer shadows come from `ToolbarView`.
 
 Only Cubby's own content is drawn by hand, and marked where it's drawn: the
-sign-in QR code, game art, the shop's web view and chat bubbles.
+sign-in QR code, game art, the shop's web view, chat bubbles and the line
+in the cloud sync diagram.
 The check in `crates/cubby/src/view/nothing_custom.rs` flags hand-drawn
 controls and cursor overrides. These exceptions cover content only. Skaera
 owns the hit target, focus and press feedback around each picture.
 
 - Library covers use `PictureCard`. Cubby supplies artwork, job progress and
-  the status line. Compact thumbnails share one size-based crop.
+  the status line. Compact thumbnails share one size-based crop. Raised
+  covers on the game and transfer pages use the same shadow.
+- A profile game uses an `ActionRow` with achievement bars below its title.
+  Skaera handles the focus, press, hover and navigation indicator.
+- Use `ButtonRow` for a single settings action. A row that also displays
+  a value or has several actions uses `ActionRow` and the same card palette
+  on each neutral button. Only the button responds to a press.
+- A locked achievement fades its artwork only. Award labels use the normal
+  foreground in high contrast or if gold lacks contrast on the card or page.
 - The line between local and cloud saves is part of a sync diagram. Its colour
   conveys sync status. Keep that treatment local to the diagram and use
   Skaera separators between ordinary rows.
@@ -212,6 +221,11 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 - Then come updates waiting to be asked for, Up next and Finished.
 - Each row offers the one next step that makes sense for it. A failure says why
   in the error colour, with Retry.
+- The service decides the queue order asynchronously. A queued job uses
+  Skaera's `ProgressRow`, `DragIcon` and drop feedback. Resolve both job IDs
+  against the live queue on drop and ignore jobs that left it. Keep Move up
+  available to keyboard users. `OrderedRows` requires an immediate local
+  reorder, which the service cannot guarantee.
 
 ## Friends and chat
 
@@ -221,6 +235,7 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
   only when the service says so.
 - Your picture at the header's end opens a card with your status and profiles.
 - A friend's profile is a page like a game's, with the games you both have.
+  Removing a friend asks for confirmation by name. Cancel has initial focus.
 
 ## The shops
 
@@ -229,6 +244,10 @@ Losing a save is what players fear most, so the Saves tab is plain about it:
 - The window takes the shop's colours while it shows, dark whatever the
   desktop's style, so nothing grey sits beside the site.
 - Back, Forward and Reload are in the header.
+- Links keep the arrow. Text, resize and drag areas use their usual cursors.
+  Skaera's `ScrollGlide` handles wheel motion. The web bridge converts the
+  movement to whole pixels. Turning animations off finishes pending motion
+  immediately and settles the page colours.
 - On the page of a game you own, a bar at the foot has Play or Install.
 
 ## Settings and Compatibility
@@ -265,8 +284,8 @@ Values live in `crates/cubby/src/theme.rs` and Skaera's `style.rs`.
 - A refusal says why: under the buttons on a game's page, elsewhere in a notice
   at the window's foot for six seconds.
 - A menu row that can't apply is left out, not greyed.
-- A game's name on its page is the one type size of Cubby's own: 40 points, or
-  24 on a phone.
+- Game titles use Skaera's `TITLE_1` on wide pages and `TITLE_2` on phones.
+  Game statistics use `TITLE_2` and `TITLE_3` respectively.
 
 ## Motion
 

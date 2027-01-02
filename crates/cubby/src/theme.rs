@@ -37,8 +37,6 @@ pub(crate) mod size {
     pub(crate) const COVER: f32 = 200.;
     /// The space between cards, across and down alike, at every width.
     pub(crate) const GRID_GAP: f32 = 24.;
-    /// A cover's corners, and a card's.
-    pub(crate) const COVER_RADIUS: Pixels = px(12.);
 }
 
 /// Text fields (Skaera's [`skaera::widgets::TextInput`]) in Cubby's colours, now and as

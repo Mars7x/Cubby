@@ -663,7 +663,14 @@ fn title_row(
             super::parts::heading("game-title", 1, game.title.clone())
                 // Smaller on a phone, beside the smaller cover: there a
                 // short title such as "A Short Hike" keeps to one line.
-                .text_size(px(if phone { 24. } else { 40. }))
+                .text_size(
+                    (if phone {
+                        skaera::widgets::text::TITLE_2
+                    } else {
+                        skaera::widgets::text::TITLE_1
+                    })
+                    .px(),
+                )
                 .line_height(skaera::relative(1.05))
                 .font_weight(FontWeight::EXTRA_BOLD)
                 .debug_selector(|| "game-title".into())
@@ -719,7 +726,7 @@ fn title_row(
             div()
                 .debug_selector(|| "online-wont-work".into())
                 .text_size(skaera::widgets::text::SECONDARY.px())
-                .text_color(super::friends::gold(theme))
+                .text_color(super::parts::award_ink(theme))
                 .child("Online won’t work on Linux")
         });
         if phone {
@@ -1138,7 +1145,14 @@ fn stats(cubby: &Cubby, game: &Game, phone: bool, theme: &Theme, cx: &skaera::Ap
                 .min_w_0()
                 .child(
                     div()
-                        .text_size(px(if phone { 19. } else { 24. }))
+                        .text_size(
+                            (if phone {
+                                skaera::widgets::text::TITLE_3
+                            } else {
+                                skaera::widgets::text::TITLE_2
+                            })
+                            .px(),
+                        )
                         .line_height(skaera::relative(1.15))
                         .font_weight(FontWeight::EXTRA_BOLD)
                         // The play time in the accent: the game's own colour.

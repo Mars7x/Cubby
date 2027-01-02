@@ -13,7 +13,7 @@ use cubby_core::{Game, GameSettings, UnixTime};
 use cubby_proto::{BackupReason, SaveNotice, SaveState};
 use skaera::prelude::*;
 use skaera::widgets::{
-    ActionRow, Banner, BannerKind, Button, ButtonSize, PreferencesGroup, SwitchRow,
+    ActionRow, Banner, BannerKind, Button, ButtonRow, ButtonSize, PreferencesGroup, SwitchRow,
 };
 use skaera::widgets::{Tag, TagTone};
 use skaera::{AnyElement, Context, Div, FontWeight, SharedString, div, px};
@@ -162,23 +162,19 @@ pub(super) fn saves(
             cubby.store.update(cx, |store, cx| store.sync_saves(id, cx));
         };
         let pressing = matches!(status.state, SaveState::CloudNewer | SaveState::LocalNewer);
-        Some(if pressing {
-            Button::new("sync-saves-now")
-                .primary()
-                .label(action)
-                .build(theme)
-                .debug_selector(|| "sync-saves-now".into())
-                .on_click(cx.listener(sync))
-                .into_any_element()
+        let button = Button::new("sync-saves-now").label(action);
+        let button = if pressing {
+            button.primary()
         } else {
-            Button::new("sync-saves-now")
-                .size(ButtonSize::Small)
-                .label(action)
+            button.size(ButtonSize::Small)
+        };
+        Some(
+            button
                 .build(theme)
                 .debug_selector(|| "sync-saves-now".into())
                 .on_click(cx.listener(sync))
-                .into_any_element()
-        })
+                .into_any_element(),
+        )
     };
     let card = status_card(icon_name, heading, detail, action, theme);
 
@@ -370,20 +366,13 @@ pub(super) fn saves(
         .is_some_and(|installation| folder.starts_with(&installation.path));
     if installed {
         rows.push(
-            ActionRow::new("Save files")
+            ButtonRow::new("open-saves", "Save files", "Open folder")
                 .subtitle(if in_game {
                     "In the game’s own folder"
                 } else {
                     "In the game’s Windows folder"
                 })
-                .suffix(
-                    Button::new("open-saves")
-                        .size(ButtonSize::Small)
-                        .label("Open folder")
-                        .build(theme)
-                        .debug_selector(|| "open-saves".into())
-                        .on_click(move |_, _, cx| cx.open_with_system(&folder)),
-                )
+                .on_click(move |_, _, cx| cx.open_with_system(&folder))
                 .build(theme)
                 .into_any_element(),
         );
@@ -639,7 +628,7 @@ fn local_saves(
             Button::new("choose-saves-folder")
                 .size(ButtonSize::Small)
                 .label("Change")
-                .build(theme)
+                .build(&theme.on_card_button())
                 .debug_selector(|| "choose-saves-folder".into())
                 .on_click(cx.listener(move |cubby, _, window, cx| choose(cubby, window, cx))),
         );
@@ -650,7 +639,7 @@ fn local_saves(
                 Button::new("found-saves-folder")
                     .size(ButtonSize::Small)
                     .label("Find it again")
-                    .build(theme)
+                    .build(&theme.on_card_button())
                     .debug_selector(|| "found-saves-folder".into())
                     .on_click(cx.listener(move |cubby, _, _, cx| {
                         cubby.set_saves_folder(id.clone(), None, cx)
@@ -702,7 +691,7 @@ pub(super) fn backups(
                 Button::new(SharedString::from(format!("restore-backup-{index}")))
                     .size(ButtonSize::Small)
                     .label("Restore")
-                    .build(theme)
+                    .build(&theme.on_card_button())
                     .debug_selector(move || format!("restore-backup-{index}"))
                     .on_click(cx.listener(move |cubby, _, _, cx| {
                         cubby.open_restore(id.clone(), backup.clone(), cx)
@@ -731,16 +720,9 @@ pub(super) fn backups(
     } else {
         let folder = folder.to_owned();
         rows.push(
-            ActionRow::new("Backups folder")
+            ButtonRow::new("see-backups", "Backups folder", "Open folder")
                 .subtitle("The newest ten are kept")
-                .suffix(
-                    Button::new("see-backups")
-                        .size(ButtonSize::Small)
-                        .label("Open folder")
-                        .build(theme)
-                        .debug_selector(|| "see-backups".into())
-                        .on_click(move |_, _, cx| cx.open_with_system(&folder)),
-                )
+                .on_click(move |_, _, cx| cx.open_with_system(&folder))
                 .build(theme)
                 .into_any_element(),
         );

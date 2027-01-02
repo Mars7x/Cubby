@@ -94,12 +94,14 @@ fn problems(text: &str) -> Vec<(usize, String)> {
             ));
             continue;
         }
-        let why = if ["press_fill", "hover_fill"]
+        let why = if ["press_fill", "hover_fill", "row_fill"]
             .iter()
             .any(|name| calls(line, name))
             || calls_any(line, "rimmed_")
         {
             "a raw hover or press fill: use a widget (Button, a row, ListView)"
+        } else if line.contains("Role::Button") {
+            "assigning a button role by hand: use Button or ActionRow"
         } else if calls(line, "canvas") {
             "painting on a canvas: use a widget"
         } else if [
@@ -245,6 +247,8 @@ fn it_finds_what_is_drawn_by_hand() {
     );
     assert!(lines(".cursor(CursorStyle::IBeam)").is_empty());
     assert_eq!(lines("press_fill(id, fill)"), [1]);
+    assert_eq!(lines("row_fill(id, theme)"), [1]);
+    assert_eq!(lines(".role(skaera::Role::Button)"), [1]);
     assert_eq!(lines("rimmed_hover_fill (id)"), [1]);
     assert_eq!(lines("\ncanvas(|_, _, _| {}, draw)"), [2]);
     assert_eq!(lines("scroll_shadow(1.)"), [1]);

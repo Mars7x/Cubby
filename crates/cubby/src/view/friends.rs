@@ -18,7 +18,7 @@ use skaera::widgets::{
     ActionRow, Avatar, Button, ButtonSize, Entry, InlineViewSwitcher, NavigationPage,
     NavigationSplitView, Presence, ScrolledWindow, SearchEntry, Tag, ToolbarView, ViewSwitcherItem,
 };
-use skaera::{AnyElement, Context, FontWeight, Hsla, SharedString, Window, div, px};
+use skaera::{AnyElement, Context, FontWeight, SharedString, Window, div, px};
 
 /// The list's three tabs (option DV).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -847,16 +847,6 @@ fn request_rows(
         }
     }
     rows
-}
-
-/// Gold, as the achievements tab has it: readable on the dark palette and
-/// over art, deeper on the light one.
-pub(super) fn gold(theme: &Theme) -> Hsla {
-    if theme.text.l > 0.5 {
-        skaera::rgb(0xe8c07a).into()
-    } else {
-        skaera::rgb(0x9a6a1a).into()
-    }
 }
 
 /// A day as it reads after "Sent": "today" and "yesterday" are lowercase;

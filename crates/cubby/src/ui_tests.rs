@@ -1307,11 +1307,18 @@ fn flatpak_picker_scrolls_only_when_it_needs_to(cx: &mut TestAppContext) {
                 app: format!("games.Game{i}"),
                 name: format!("Game {i}"),
                 icon: None,
-                added: false,
+                added: i == 0,
             })
             .collect();
         cubby.update(window, |cubby, cx| cubby.test_flatpak_list(list, cx));
         window.run_until_parked();
+        assert!(
+            window
+                .a11y_tree()
+                .iter()
+                .any(|node| node.label() == Some("Added") && node.is_disabled()),
+            "the already added Flatpak must be disabled"
+        );
         // The overlay uses the range measured at the preceding layout.
         window.update(|window, _| window.refresh());
         window.run_until_parked();
@@ -2572,7 +2579,10 @@ fn a_friends_profile_shows_their_games_or_that_its_private(cx: &mut TestAppConte
     );
     assert!(window.debug_bounds("profile-page").is_some());
     assert!(window.debug_bounds("profile-games").is_some());
-    assert!(window.debug_bounds("remove-friend").is_some());
+    click(window, "remove-friend");
+    assert!(window.debug_bounds("confirm-action").is_some());
+    click(window, "confirm-cancel");
+    assert!(window.debug_bounds("profile-page").is_some());
     // A game on it opens its achievements, theirs beside yours.
     cubby.update(window, |cubby, cx| {
         cubby.store_for_test().update(cx, |store, cx| {

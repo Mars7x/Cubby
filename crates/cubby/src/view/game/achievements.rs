@@ -76,12 +76,7 @@ pub(super) fn achievements(
             ))
             .into_any_element();
     };
-    // Gold reads on the dark palette and over art; deeper on the light one.
-    let gold: skaera::Hsla = if theme.text.l > 0.5 {
-        skaera::rgb(0xe8c07a).into()
-    } else {
-        skaera::rgb(0x9a6a1a).into()
-    };
+    let gold = crate::view::parts::award_ink(theme);
     let total = list.list.len();
     let (mut unlocked, mut locked): (Vec<&Achievement>, Vec<&Achievement>) =
         list.list.iter().partition(|item| item.unlocked.is_some());
@@ -144,6 +139,9 @@ pub(super) fn achievements(
             .size(px(44.))
             .flex_none()
             .rounded(crate::view::parts::artwork_radius(44.))
+            .when(item.unlocked.is_none() && !theme.high_contrast, |image| {
+                image.opacity(0.65)
+            })
             .object_fit(ObjectFit::Cover)
             .into_any_element(),
             // Without its picture, or hidden: a mark in its place.
@@ -221,7 +219,6 @@ pub(super) fn achievements(
             .flex()
             .items_center()
             .gap(px(14.))
-            .when(item.unlocked.is_none(), |row| row.opacity(0.65))
             .child(picture)
             .child(
                 div()
@@ -233,7 +230,11 @@ pub(super) fn achievements(
                     .child(
                         div()
                             .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(if concealed { theme.muted } else { theme.text })
+                            .text_color(if item.unlocked.is_none() {
+                                theme.muted
+                            } else {
+                                theme.text
+                            })
                             .child(title),
                     )
                     .when(!description.is_empty(), |text| {

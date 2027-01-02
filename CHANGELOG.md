@@ -6,11 +6,15 @@ What changed in Cubby, newest first.
 
 ### Changed
 
+- Profile games, save actions and game details use the same controls as settings. Game titles, cover corners and achievement labels follow shared styles.
+- Removing a friend asks for confirmation by name.
 - Game covers, installation forms, lists and keyboard navigation now use shared Skaera controls. The pointer stays an arrow over store links.
 - Menus and floating actions use solid backgrounds. Floating view tabs keep their blur.
 
 ### Fixed
 
+- Turning off animations immediately settles shop scrolling and colour transitions. Embedded pages preserve resize and drag cursors.
+- Queue drops use the current job order even when downloads change during a drag. Flatpaks already added have a disabled Add control.
 - The highlight on a notification’s close button now follows the circular countdown.
 
 ## 2027.1.1
